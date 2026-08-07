@@ -347,6 +347,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                       'assets/images/organic_blobs.png',
                       fit: BoxFit.contain,
                       alignment: Alignment.topLeft,
+                      filterQuality: FilterQuality.high,
                     ),
                   ),
                 ),
@@ -360,9 +361,10 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                 width: 380,
                 child: IgnorePointer(
                   child: Image.asset(
-                    'assets/images/exact_image_1_vector.png',
+                    'assets/images/baby_growth_exact_vector.png',
                     fit: BoxFit.contain,
                     alignment: Alignment.bottomRight,
+                    filterQuality: FilterQuality.high,
                   ),
                 ),
               ),
