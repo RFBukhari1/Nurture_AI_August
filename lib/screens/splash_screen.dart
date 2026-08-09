@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../widgets/splash_buttons.dart';
 import 'home_dashboard_screen.dart';
+import 'login_screen.dart';
 
 /// Screen 1: Splash Screen
 /// Formatted to fill mobile screens 100% edge-to-edge, and centered in a crisp 
@@ -46,6 +47,22 @@ class _SplashScreenState extends State<SplashScreen>
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
             const HomeDashboardScreen(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: animation,
+            child: child,
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 300),
+      ),
+    );
+  }
+
+  void _navigateToLogin() {
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const LoginScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
             opacity: animation,
@@ -116,6 +133,43 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
 
+                    // LAYER 3.5: Top-Right Log In Quick Action
+                    Positioned(
+                      top: 45,
+                      right: 24,
+                      child: GestureDetector(
+                        onTap: _navigateToLogin,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.06),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.login_rounded, color: Color(0xFFDC6A73), size: 16),
+                              const SizedBox(width: 6),
+                              Text(
+                                "welcome back",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF233219),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
                     // LAYER 4: Text Content (Headline & Paragraph)
                     Positioned(
                       top: height * 0.11,
@@ -159,6 +213,7 @@ class _SplashScreenState extends State<SplashScreen>
                       bottom: 46,
                       child: SplashButtonsRow(
                         onTap: _navigateToScreen2,
+                        onQuizTap: _navigateToLogin,
                       ),
                     ),
                   ],

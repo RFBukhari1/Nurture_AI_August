@@ -5,9 +5,10 @@ import 'home_dashboard_screen.dart';
 
 /// Screen 10: Progress Dashboard ("your progress")
 /// Recreates Reference Image 10 UI with 100% precision:
-/// - Exact typography, colors, scaling, and element placement.
+/// - Exact typography, colors, scaling, and zero-overlap layout.
+/// - Floating top-left back button.
 /// - Concentric color layers progress chart (olive, green, coral red, dusty rose, blush pink).
-/// - 4 Legend items: mood, journal, activities, meditation.
+/// - 3 Legend items: mood, journal, activities.
 /// - Interactive legend & chart tap highlights showing detail metrics.
 /// - Interactive back button returning to Home Dashboard screen.
 class ProgressDashboardScreen extends StatefulWidget {
@@ -38,12 +39,6 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
       'color': const Color(0xFFEE8F95),
       'stat': '12 Sessions Completed',
       'desc': 'Guided breathing, mindful walks, & soothing music.',
-    },
-    'meditation': {
-      'label': 'meditation',
-      'color': const Color(0xFFF7C3C7),
-      'stat': '45 Mins Total',
-      'desc': 'Calm mindfulness and soothing audio sessions.',
     },
   };
 
@@ -93,12 +88,12 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
           ),
           child: Stack(
             children: [
-              // LAYER 1: Scaled Up Top Background Organic Blob
+              // LAYER 1: Top Background Organic Blob Vector
               Positioned(
-                top: -40,
+                top: -30,
                 left: -30,
-                width: 360,
-                height: 360,
+                width: 320,
+                height: 320,
                 child: Opacity(
                   opacity: 0.35,
                   child: Image.asset(
@@ -109,60 +104,62 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                 ),
               ),
 
-              // LAYER 2: Top Right Botanical Leaves Vector (Scaled Up)
+              // LAYER 2: Top Right Botanical Leaves Vector
               Positioned(
-                top: 10,
-                right: 0,
-                height: 260,
-                child: Image.asset(
-                  'assets/images/botanical_leaves.png',
-                  fit: BoxFit.contain,
-                  alignment: Alignment.topRight,
-                ),
-              ),
-
-              // LAYER 3: Bottom Right Green-Pink Organic Blob Vector (Light Opacity)
-              Positioned(
-                bottom: -20,
-                right: -20,
-                width: 330,
-                height: 330,
-                child: Opacity(
-                  opacity: 0.25,
+                top: 30,
+                right: 10,
+                height: 250,
+                child: IgnorePointer(
                   child: Image.asset(
-                    'assets/images/organic_blobs.png',
+                    'assets/images/botanical_leaves.png',
                     fit: BoxFit.contain,
-                    alignment: Alignment.bottomRight,
+                    alignment: Alignment.topRight,
                   ),
                 ),
               ),
 
-              // LAYER 2: Main Layout Body
+              // LAYER 3: Bottom Right Organic Blob Vector
+              Positioned(
+                bottom: -20,
+                right: -20,
+                width: 300,
+                height: 300,
+                child: Opacity(
+                  opacity: 0.25,
+                  child: IgnorePointer(
+                    child: Image.asset(
+                      'assets/images/organic_blobs.png',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomRight,
+                    ),
+                  ),
+                ),
+              ),
+
+              // LAYER 4: Floating Top Back Button (Clears Title Completely)
+              Positioned(
+                top: 45,
+                left: 24,
+                child: _InteractiveIconButton(
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  onTap: _navigateBackToHome,
+                ),
+              ),
+
+              // LAYER 5: Main Content Column (Zero Overlap, Fits 1 Screen)
               SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 14),
-
-                      // Back Button Row -> Home Dashboard
-                      Row(
-                        children: [
-                          _InteractiveIconButton(
-                            icon: Icons.arrow_back_ios_new_rounded,
-                            onTap: _navigateBackToHome,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 58),
 
                       // Header Headline: "your\nprogress"
                       Text(
                         "your\nprogress",
                         style: GoogleFonts.cormorantGaramond(
-                          fontSize: 48,
+                          fontSize: 38,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF233B27),
                           height: 1.05,
@@ -170,20 +167,20 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                         ),
                       ),
 
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 12),
 
                       // Subtitle: "You are showing up.\nThat matters."
                       Text(
                         "You are showing up.\nThat matters.",
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: const Color(0xFF2B302C),
                           height: 1.35,
                         ),
                       ),
 
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 12),
 
                       // Concentric Color Circles Progress Chart
                       Expanded(
@@ -196,17 +193,22 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                                 if (_selectedCategory == null) {
                                   _selectedCategory = keys.first;
                                 } else {
-                                  final nextIdx = (keys.indexOf(_selectedCategory!) + 1) % keys.length;
+                                  final nextIdx =
+                                      (keys.indexOf(_selectedCategory!) + 1) %
+                                          keys.length;
                                   _selectedCategory = keys[nextIdx];
                                 }
                               });
                             },
-                            child: SizedBox(
-                              width: 320,
-                              height: 320,
-                              child: CustomPaint(
-                                painter: _ConcentricProgressChartPainter(
-                                  selectedCategory: _selectedCategory,
+                            child: FittedBox(
+                              fit: BoxFit.contain,
+                              child: SizedBox(
+                                width: 280,
+                                height: 280,
+                                child: CustomPaint(
+                                  painter: _ConcentricProgressChartPainter(
+                                    selectedCategory: _selectedCategory,
+                                  ),
                                 ),
                               ),
                             ),
@@ -214,17 +216,19 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                         ),
                       ),
 
+                      const SizedBox(height: 8),
+
                       // Interactive Category Detail Banner (when tapped)
                       if (_selectedCategory != null) ...[
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 250),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 14,
+                            horizontal: 18,
+                            vertical: 12,
                           ),
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(18),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.06),
@@ -236,14 +240,14 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                           child: Row(
                             children: [
                               Container(
-                                width: 12,
-                                height: 12,
+                                width: 10,
+                                height: 10,
                                 decoration: BoxDecoration(
                                   color: _categoryDetails[_selectedCategory]!['color'] as Color,
                                   shape: BoxShape.circle,
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -251,7 +255,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                                     Text(
                                       _categoryDetails[_selectedCategory]!['stat'] as String,
                                       style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 15,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w700,
                                         color: const Color(0xFF233B27),
                                       ),
@@ -260,7 +264,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                                     Text(
                                       _categoryDetails[_selectedCategory]!['desc'] as String,
                                       style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 12.5,
+                                        fontSize: 12,
                                         color: const Color(0xFF555C57),
                                       ),
                                     ),
@@ -270,25 +274,24 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
                       ],
 
-                      // Bottom Legend Row: mood, journal, activities, meditation
+                      // Bottom Legend Row: mood, journal, activities
                       Center(
-                        child: Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 12,
-                          runSpacing: 8,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             _buildLegendItem('mood', const Color(0xFF839274)),
+                            const SizedBox(width: 14),
                             _buildLegendItem('journal', const Color(0xFFDC6A73)),
+                            const SizedBox(width: 14),
                             _buildLegendItem('activities', const Color(0xFFEE8F95)),
-                            _buildLegendItem('meditation', const Color(0xFFF7C3C7)),
                           ],
                         ),
                       ),
 
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 22),
                     ],
                   ),
                 ),
@@ -311,7 +314,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected ? color.withValues(alpha: 0.15) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
@@ -320,8 +323,8 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 12,
-              height: 12,
+              width: 10,
+              height: 10,
               decoration: BoxDecoration(
                 color: color,
                 shape: BoxShape.circle,
@@ -331,7 +334,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
             Text(
               label,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 13.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF2B302C),
               ),
@@ -375,8 +378,8 @@ class _InteractiveIconButtonState extends State<_InteractiveIconButton> {
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOutCubic,
         child: Container(
-          width: 44,
-          height: 44,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
@@ -392,7 +395,7 @@ class _InteractiveIconButtonState extends State<_InteractiveIconButton> {
             child: Icon(
               widget.icon,
               color: const Color(0xFF233B27),
-              size: 19,
+              size: 17,
             ),
           ),
         ),
@@ -421,31 +424,31 @@ class _ConcentricProgressChartPainter extends CustomPainter {
     final p2 = Paint()
       ..color = const Color(0xFF738965)
       ..style = PaintingStyle.fill;
-    canvas.drawCircle(center + const Offset(12, 12), size.width * 0.41, p2);
+    canvas.drawCircle(center + const Offset(10, 10), size.width * 0.41, p2);
 
     // Layer 3: Warm Terracotta Coral Red Circle (offset lower-right)
     final p3 = Paint()
       ..color = const Color(0xFFDB6C70)
       ..style = PaintingStyle.fill;
-    canvas.drawCircle(center + const Offset(24, 24), size.width * 0.34, p3);
+    canvas.drawCircle(center + const Offset(20, 20), size.width * 0.34, p3);
 
     // Layer 4: Dusty Rose Pink Circle (offset lower-right)
     final p4 = Paint()
       ..color = const Color(0xFFE68B91)
       ..style = PaintingStyle.fill;
-    canvas.drawCircle(center + const Offset(36, 36), size.width * 0.27, p4);
+    canvas.drawCircle(center + const Offset(30, 30), size.width * 0.27, p4);
 
     // Layer 5: Light Pastel Pink Circle (offset lower-right)
     final p5 = Paint()
       ..color = const Color(0xFFF7B8BC)
       ..style = PaintingStyle.fill;
-    canvas.drawCircle(center + const Offset(48, 48), size.width * 0.20, p5);
+    canvas.drawCircle(center + const Offset(40, 40), size.width * 0.20, p5);
 
     // Layer 6: Core Blush Pink Circle (offset lower-right)
     final p6 = Paint()
       ..color = const Color(0xFFFCE3E5)
       ..style = PaintingStyle.fill;
-    canvas.drawCircle(center + const Offset(58, 58), size.width * 0.13, p6);
+    canvas.drawCircle(center + const Offset(48, 48), size.width * 0.13, p6);
   }
 
   @override

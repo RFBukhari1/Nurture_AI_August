@@ -211,10 +211,11 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const sageBackgroundColor = Color(0xFF859567);
+    // Rich deep olive forest background
+    const backgroundColor = Color(0xFF2F3B20);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFECE7DF),
+      backgroundColor: const Color(0xFF1E2614),
       body: Center(
         child: Container(
           constraints: const BoxConstraints(
@@ -225,40 +226,64 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
           height: double.infinity,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: sageBackgroundColor,
+            color: backgroundColor,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
+                color: Colors.black.withValues(alpha: 0.15),
                 blurRadius: 25,
                 offset: const Offset(0, 8),
               ),
             ],
           ),
-          child: SafeArea(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: _isSubmitted ? _buildResultView() : _buildQuizView(),
-            ),
+          child: Stack(
+            children: [
+              // Background organic blob artwork
+              Positioned(
+                right: -60,
+                bottom: -40,
+                width: 320,
+                height: 380,
+                child: IgnorePointer(
+                  child: Image.asset(
+                    'assets/images/organic_blobs.png',
+                    fit: BoxFit.contain,
+                    color: Colors.white.withValues(alpha: 0.05),
+                    colorBlendMode: BlendMode.modulate,
+                  ),
+                ),
+              ),
+
+              SafeArea(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  child: _isSubmitted
+                      ? _buildResultView()
+                      : _buildQuestionView(),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildQuizView() {
+  /// Single Screen Question View (Fits 100% without scrolling)
+  Widget _buildQuestionView() {
     final question = kEpdsQuestions[_currentIndex];
     final selectedOptionIndex = _selectedOptionIndices[_currentIndex];
 
     return Padding(
       key: ValueKey<int>(_currentIndex),
-      padding: const EdgeInsets.symmetric(horizontal: 26.0, vertical: 20.0),
+      padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.max,
         children: [
           // Header Row with "epds assessment" title and top right lotus icon button
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,7 +291,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                   Text(
                     "epds",
                     style: GoogleFonts.cormorantGaramond(
-                      fontSize: 38,
+                      fontSize: 30,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                       height: 1.05,
@@ -276,7 +301,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                   Text(
                     "assessment",
                     style: GoogleFonts.cormorantGaramond(
-                      fontSize: 38,
+                      fontSize: 30,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                       height: 1.05,
@@ -288,12 +313,11 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
               // Top Right Circle Outline Icon
               GestureDetector(
                 onTap: () {
-                  // Quick exit or info
                   Navigator.of(context).pop();
                 },
                 child: Container(
-                  width: 44,
-                  height: 44,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
@@ -305,7 +329,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                     child: Icon(
                       Icons.spa_outlined,
                       color: Colors.white,
-                      size: 20,
+                      size: 18,
                     ),
                   ),
                 ),
@@ -313,41 +337,39 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
             ],
           ),
 
-          const SizedBox(height: 32),
+          const SizedBox(height: 16),
 
           // Question progress ("Question X of 10")
           Text(
             "Question ${_currentIndex + 1} of ${kEpdsQuestions.length}",
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 15,
+              fontSize: 13.5,
               fontWeight: FontWeight.w600,
               color: Colors.white.withValues(alpha: 0.90),
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
 
           // Main Question Prompt Text
           Text(
             question.question,
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 22,
+              fontSize: 18.5,
               fontWeight: FontWeight.bold,
               color: Colors.white,
-              height: 1.35,
+              height: 1.28,
               letterSpacing: -0.1,
             ),
           ),
 
-          const SizedBox(height: 32),
+          const SizedBox(height: 16),
 
-          // 4 Options List
+          // 4 Options List (Clean compact Column fitting 100% in 1 screen)
           Expanded(
-            child: ListView.separated(
-              physics: const BouncingScrollPhysics(),
-              itemCount: question.options.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 14),
-              itemBuilder: (context, index) {
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: List.generate(question.options.length, (index) {
                 final option = question.options[index];
                 final isSelected = selectedOptionIndex == index;
 
@@ -355,15 +377,16 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                   onTap: () => _onSelectOption(_currentIndex, index),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
+                    width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 22,
-                      vertical: 16,
+                      horizontal: 18,
+                      vertical: 13,
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? Colors.white
                           : Colors.white.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(24),
                       border: isSelected
                           ? null
                           : Border.all(
@@ -383,7 +406,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                     child: Text(
                       option.text,
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 15.5,
+                        fontSize: 14,
                         fontWeight:
                             isSelected ? FontWeight.bold : FontWeight.w600,
                         color: isSelected
@@ -393,11 +416,11 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                     ),
                   ),
                 );
-              },
+              }),
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           // Bottom Action Row (Back outline pill & White solid Circle Arrow button)
           Row(
@@ -407,11 +430,11 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
               GestureDetector(
                 onTap: _previousQuestion,
                 child: Container(
-                  height: 52,
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  height: 46,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: BorderRadius.circular(24),
                     border: Border.all(
                       color: Colors.white.withValues(alpha: 0.40),
                       width: 1.2,
@@ -421,7 +444,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                     child: Text(
                       "Back",
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 15.5,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                         color: Colors.white,
                       ),
@@ -447,16 +470,16 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                   duration: const Duration(milliseconds: 200),
                   opacity: selectedOptionIndex != null ? 1.0 : 0.6,
                   child: Container(
-                    width: 56,
-                    height: 56,
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
                       color: Colors.white,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
                         ),
                       ],
                     ),
@@ -464,7 +487,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                       child: Icon(
                         Icons.arrow_forward_rounded,
                         color: Color(0xFF243015),
-                        size: 24,
+                        size: 22,
                       ),
                     ),
                   ),
@@ -472,13 +495,13 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
         ],
       ),
     );
   }
 
-  /// Results Screen shown upon completing all 10 EPDS questions
+  /// Results Screen shown upon completing all 10 EPDS questions (Fits 100% in 1 screen)
   Widget _buildResultView() {
     final score = _totalScore;
 
@@ -504,7 +527,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
     }
 
     return Padding(
-      padding: const EdgeInsets.all(28.0),
+      padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 20.0),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -512,7 +535,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
           Text(
             "assessment",
             style: GoogleFonts.cormorantGaramond(
-              fontSize: 36,
+              fontSize: 32,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -520,21 +543,21 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
           Text(
             "complete",
             style: GoogleFonts.cormorantGaramond(
-              fontSize: 36,
+              fontSize: 32,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Container(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(22),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.10),
-                  blurRadius: 20,
+                  blurRadius: 18,
                   offset: const Offset(0, 6),
                 ),
               ],
@@ -544,26 +567,26 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                 Text(
                   "YOUR EPDS SCORE",
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.2,
                     color: const Color(0xFF6B726E),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   "$score / 30",
                   style: GoogleFonts.cormorantGaramond(
-                    fontSize: 48,
+                    fontSize: 42,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF243015),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
-                    vertical: 6,
+                    vertical: 5,
                   ),
                   decoration: BoxDecoration(
                     color: alertColor,
@@ -572,19 +595,19 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                   child: Text(
                     categoryTitle,
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14,
+                      fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF243015),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Text(
                   description,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
-                    height: 1.4,
+                    fontSize: 13,
+                    height: 1.35,
                     color: const Color(0xFF555555),
                   ),
                 ),
@@ -600,22 +623,22 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                   onPressed: _restartQuiz,
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: Colors.white, width: 1.5),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: BorderRadius.circular(24),
                     ),
                   ),
                   child: Text(
                     "Retake",
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                 child: ElevatedButton(
                   onPressed: () {
@@ -628,16 +651,16 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: const Color(0xFF243015),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: BorderRadius.circular(24),
                     ),
                   ),
                   child: Text(
                     "Done",
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -645,7 +668,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
         ],
       ),
     );
