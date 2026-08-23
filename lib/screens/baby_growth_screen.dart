@@ -55,6 +55,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
@@ -233,6 +234,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) => Container(
         padding: const EdgeInsets.all(28),
         decoration: const BoxDecoration(
@@ -359,10 +361,19 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                 bottom: 0,
                 width: 380,
                 child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/exact_image_1_vector.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.bottomRight,
+                  child: Stack(
+                    children: [
+                      Image.asset(
+                        'assets/images/baby_growth_exact_vector.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomRight,
+                      ),
+                      Image.asset(
+                        'assets/images/baby_growth_exact_vector.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomRight,
+                      ),
+                    ],
                   ),
                 ),
               ),

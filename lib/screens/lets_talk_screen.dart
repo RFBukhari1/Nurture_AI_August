@@ -44,6 +44,7 @@ class _LetsTalkScreenState extends State<LetsTalkScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) => const _ConversationalAssessmentModal(),
     );
   }

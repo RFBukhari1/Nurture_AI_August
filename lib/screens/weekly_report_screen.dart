@@ -78,6 +78,7 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
@@ -182,6 +183,7 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) {
         return Container(
           padding: EdgeInsets.only(
@@ -429,34 +431,28 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
           ),
           child: Stack(
             children: [
-              // LAYER 0: Top-Left Green & Pink Organic Watercolor Blob (Behind Top Text)
+              // LAYER 0: Combined High-Res Background Vector (watercolor blobs, moon cloud, and leaf branch)
               Positioned(
-                top: -45,
-                left: -35,
-                width: 420,
-                height: 420,
-                child: Opacity(
-                  opacity: 0.32,
-                  child: IgnorePointer(
-                    child: Image.asset(
-                      'assets/images/organic_blobs.png',
-                      fit: BoxFit.contain,
-                      alignment: Alignment.topLeft,
-                    ),
-                  ),
-                ),
-              ),
-
-              // LAYER 1: Top-Right Moon & Stars Cloud Vector
-              Positioned(
-                top: 25,
-                right: -10,
-                width: 220,
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 340,
                 child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/weekly_report_moon_cloud.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.topRight,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Image.asset(
+                          'assets/images/weekly_report_vector.png',
+                          fit: BoxFit.fill,
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: Image.asset(
+                          'assets/images/weekly_report_vector.png',
+                          fit: BoxFit.fill,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -562,21 +558,6 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
                       ),
                     ),
                   ],
-                ),
-              ),
-
-              // LAYER 3: Middle-Left Leaf Branch Vector (Placed below date, above metrics)
-              Positioned(
-                top: 220,
-                left: 28,
-                width: 90,
-                height: 50,
-                child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/weekly_report_leaf_branch.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.centerLeft,
-                  ),
                 ),
               ),
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
+import 'epds_result_screen.dart';
 
 /// Single EPDS Option model
 class EpdsOption {
@@ -146,7 +147,6 @@ class EpdsQuizScreen extends StatefulWidget {
 class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
   late int _currentIndex;
   final Map<int, int> _selectedOptionIndices = {};
-  bool _isSubmitted = false;
 
   @override
   void initState() {
@@ -166,10 +166,16 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
         _currentIndex++;
       });
     } else {
-      // Completed all 10 questions -> show result
-      setState(() {
-        _isSubmitted = true;
-      });
+      // Completed all 10 questions -> navigate to EpdsResultScreen
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => EpdsResultScreen(
+            totalScore: _totalScore,
+            anxietyScore: _anxietyScore,
+            q10Score: _q10Score,
+          ),
+        ),
+      );
     }
   }
 
@@ -201,21 +207,32 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
     return score;
   }
 
-  void _restartQuiz() {
-    setState(() {
-      _currentIndex = 0;
-      _selectedOptionIndices.clear();
-      _isSubmitted = false;
-    });
+  int get _anxietyScore {
+    int score = 0;
+    // Questions 3, 4, 5 correspond to indices 2, 3, 4
+    for (int i = 2; i <= 4; i++) {
+      final selectedOpt = _selectedOptionIndices[i];
+      if (selectedOpt != null) {
+        score += kEpdsQuestions[i].options[selectedOpt].points;
+      }
+    }
+    return score;
+  }
+
+  int get _q10Score {
+    final selectedOpt = _selectedOptionIndices[9];
+    if (selectedOpt != null) {
+      return kEpdsQuestions[9].options[selectedOpt].points;
+    }
+    return 0;
   }
 
   @override
   Widget build(BuildContext context) {
-    // Rich deep olive forest background
-    const backgroundColor = Color(0xFF2F3B20);
+    const backgroundColor = Color(0xFF859567);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1E2614),
+      backgroundColor: const Color(0xFFECE7DF),
       body: Center(
         child: Container(
           constraints: const BoxConstraints(
@@ -235,33 +252,8 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
               ),
             ],
           ),
-          child: Stack(
-            children: [
-              // Background organic blob artwork
-              Positioned(
-                right: -60,
-                bottom: -40,
-                width: 320,
-                height: 380,
-                child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/organic_blobs.png',
-                    fit: BoxFit.contain,
-                    color: Colors.white.withValues(alpha: 0.05),
-                    colorBlendMode: BlendMode.modulate,
-                  ),
-                ),
-              ),
-
-              SafeArea(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: _isSubmitted
-                      ? _buildResultView()
-                      : _buildQuestionView(),
-                ),
-              ),
-            ],
+          child: SafeArea(
+            child: _buildQuestionView(),
           ),
         ),
       ),
@@ -496,179 +488,6 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
             ],
           ),
           const SizedBox(height: 6),
-        ],
-      ),
-    );
-  }
-
-  /// Results Screen shown upon completing all 10 EPDS questions (Fits 100% in 1 screen)
-  Widget _buildResultView() {
-    final score = _totalScore;
-
-    String categoryTitle;
-    String description;
-    Color alertColor;
-
-    if (score <= 9) {
-      categoryTitle = "Minimal Symptoms";
-      description =
-          "Your responses suggest low symptoms of distress or depression. Continue taking care of yourself and reaching out for support when needed.";
-      alertColor = const Color(0xFFDFF0D8);
-    } else if (score <= 12) {
-      categoryTitle = "Mild to Moderate Symptoms";
-      description =
-          "Your score indicates mild to moderate symptoms. It is very common post-birth. Sharing your feelings with a partner, friend, or doctor can be very helpful.";
-      alertColor = const Color(0xFFFCF8E3);
-    } else {
-      categoryTitle = "High Symptom Level";
-      description =
-          "Your responses indicate significant feelings of stress or sadness. You are not alone, mama. We strongly encourage talking with a healthcare professional.";
-      alertColor = const Color(0xFFF2DEDE);
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 20.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Spacer(),
-          Text(
-            "assessment",
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          Text(
-            "complete",
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.10),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Text(
-                  "YOUR EPDS SCORE",
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
-                    color: const Color(0xFF6B726E),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  "$score / 30",
-                  style: GoogleFonts.cormorantGaramond(
-                    fontSize: 42,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF243015),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: alertColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    categoryTitle,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF243015),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  description,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
-                    height: 1.35,
-                    color: const Color(0xFF555555),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          // Action Buttons
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _restartQuiz,
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Colors.white, width: 1.5),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                  ),
-                  child: Text(
-                    "Retake",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (context) => const HomeDashboardScreen(),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF243015),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                  ),
-                  child: Text(
-                    "Done",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
         ],
       ),
     );

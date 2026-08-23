@@ -92,6 +92,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) => _ResourceDetailSheet(item: item),
     );
   }

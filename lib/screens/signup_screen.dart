@@ -268,12 +268,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
               // LAYER 5: Main Content (Fits 100% inside 1 Screen Without Scrolling)
               SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 22.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 22.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                       const SizedBox(height: 52),
 
                       // Header Title: "create your\naccount 🌸"
@@ -793,6 +795,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                 ),
               ),
+            ),
             ],
           ),
         ),
