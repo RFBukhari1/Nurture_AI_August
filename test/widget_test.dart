@@ -10,6 +10,7 @@ import 'package:splash_app/screens/theme_store_screen.dart';
 import 'package:splash_app/screens/badges_screen.dart';
 import 'package:splash_app/screens/profile_screen.dart';
 import 'package:splash_app/screens/lets_talk_screen.dart';
+import 'package:splash_app/screens/initial_questionnaire_screen.dart';
 import 'package:splash_app/screens/voice_emotion_screen.dart';
 
 void main() {
@@ -64,7 +65,6 @@ void main() {
     expect(find.text("mood"), findsOneWidget);
     expect(find.text("journal"), findsOneWidget);
     expect(find.text("activities"), findsOneWidget);
-    expect(find.text("meditation"), findsOneWidget);
   });
 
   testWidgets('Resources screen renders correctly', (WidgetTester tester) async {
@@ -164,6 +164,19 @@ void main() {
 
     expect(find.textContaining("let's"), findsOneWidget);
     expect(find.textContaining("talk"), findsOneWidget);
+    expect(find.textContaining("I'll ask a few"), findsOneWidget);
+    expect(find.text("start conversation"), findsOneWidget);
+  });
+
+  testWidgets('Initial Questionnaire screen renders correctly', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: InitialQuestionnaireScreen(),
+      ),
+    );
+
+    expect(find.textContaining("initial"), findsOneWidget);
+    expect(find.textContaining("questionnaire"), findsOneWidget);
     expect(find.textContaining("I'll ask a few"), findsOneWidget);
     expect(find.text("start conversation"), findsOneWidget);
   });

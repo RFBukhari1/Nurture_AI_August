@@ -279,13 +279,13 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
 
                       // Bottom Legend Row: mood, journal, activities
                       Center(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 12,
+                          runSpacing: 8,
                           children: [
                             _buildLegendItem('mood', const Color(0xFF839274)),
-                            const SizedBox(width: 14),
                             _buildLegendItem('journal', const Color(0xFFDC6A73)),
-                            const SizedBox(width: 14),
                             _buildLegendItem('activities', const Color(0xFFEE8F95)),
                           ],
                         ),

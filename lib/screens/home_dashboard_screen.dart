@@ -13,6 +13,7 @@ import 'theme_store_screen.dart';
 import 'badges_screen.dart';
 import 'profile_screen.dart';
 import 'lets_talk_screen.dart';
+import 'initial_questionnaire_screen.dart';
 import 'voice_emotion_screen.dart';
 import 'baby_growth_screen.dart';
 import 'weekly_report_screen.dart';
@@ -346,6 +347,21 @@ class HomeDashboardScreen extends StatelessWidget {
                             Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (context) => const LetsTalkScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        _buildFeatureCard(
+                          context: context,
+                          icon: Icons.assignment_outlined,
+                          title: "Initial Questionnaire",
+                          subtitle: "Set your wellbeing baseline profile",
+                          color: const Color(0xFF5A7258),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) => const InitialQuestionnaireScreen(),
                               ),
                             );
                           },

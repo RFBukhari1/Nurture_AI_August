@@ -366,42 +366,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
 
-              // LAYER 4: Top Header Navigation Bar with Back Button
-              Positioned(
-                top: 45,
-                left: 24,
-                right: 24,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Back Button to Home Dashboard
-                    GestureDetector(
-                      onTap: _navigateBackToHome,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: textColor,
-                          size: 17,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
               // LAYER 5: Main Content (Header Text & Login Form Card)
               SafeArea(
                 child: Padding(
@@ -685,6 +649,43 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                   ),
+                ),
+              ),
+
+              // LAYER 4: Top Header Navigation Bar with Back Button (Positioned ON TOP of SafeArea)
+              Positioned(
+                top: 45,
+                left: 24,
+                right: 24,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Back Button to Home Dashboard
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _navigateBackToHome,
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: textColor,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
