@@ -9,6 +9,7 @@ import 'package:splash_app/screens/talk_sessions_screen.dart';
 import 'package:splash_app/screens/theme_store_screen.dart';
 import 'package:splash_app/screens/badges_screen.dart';
 import 'package:splash_app/screens/profile_screen.dart';
+import 'package:splash_app/screens/community_screen.dart';
 import 'package:splash_app/screens/lets_talk_screen.dart';
 import 'package:splash_app/screens/initial_questionnaire_screen.dart';
 import 'package:splash_app/screens/voice_emotion_screen.dart';
@@ -195,5 +196,19 @@ void main() {
     expect(find.text("sad"), findsOneWidget);
     expect(find.text("anxious"), findsOneWidget);
     expect(find.text("tired"), findsOneWidget);
+  });
+
+  testWidgets('Community screen renders correctly', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: CommunityScreen(),
+      ),
+    );
+
+    expect(find.text("community"), findsOneWidget);
+    expect(find.text("Supporting each other"), findsOneWidget);
+    expect(find.text("Feed"), findsOneWidget);
+    expect(find.text("Explore"), findsOneWidget);
+    expect(find.text("Me"), findsOneWidget);
   });
 }
