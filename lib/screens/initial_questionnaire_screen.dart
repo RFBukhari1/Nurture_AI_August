@@ -100,13 +100,14 @@ final List<AssessmentQuestion> kAssessmentQuestions = [
     englishQuestion: "Which feeling has been closest to you lately?",
     urduQuestion: "حال ہی میں آپ کے سب سے قریب کون سا احساس رہا ہے؟",
     options: [
-      AssessmentOption(emoji: "🪷", englishText: "Peaceful", urduText: "پُرسکون"),
-      AssessmentOption(emoji: "🪨", englishText: "Heavy-hearted", urduText: "دل پر بوجھ محسوس ہونا"),
-      AssessmentOption(emoji: "🌪️", englishText: "Worried", urduText: "پریشانی / فکر"),
-      AssessmentOption(emoji: "🧶", englishText: "Tangled up", urduText: "الجھن / ذہنی الجھاؤ"),
-      AssessmentOption(emoji: "🔥", englishText: "Irritated", urduText: "چڑچڑاپن"),
-      AssessmentOption(emoji: "🕳️", englishText: "Empty or numb", urduText: "خالی پن یا بے حسی"),
-      AssessmentOption(emoji: "🎢", englishText: "Up and down", urduText: "جذبات میں اتار چڑھاؤ"),
+      AssessmentOption(emoji: "😌", englishText: "Peaceful", urduText: "پُرسکون"),
+      AssessmentOption(emoji: "🥹", englishText: "Emotionally sensitive", urduText: "جذباتی طور پر حساس"),
+      AssessmentOption(emoji: "😔", englishText: "Sad", urduText: "اداس"),
+      AssessmentOption(emoji: "😟", englishText: "Worried", urduText: "پریشان"),
+      AssessmentOption(emoji: "😣", englishText: "Overwhelmed", urduText: "بہت زیادہ بوجھ محسوس کرنا"),
+      AssessmentOption(emoji: "😤", englishText: "Irritated", urduText: "چڑچڑا پن"),
+      AssessmentOption(emoji: "😶‍🌫️", englishText: "Numb / disconnected", urduText: "بے حسی / جذباتی دوری"),
+      AssessmentOption(emoji: "😵‍💫", englishText: "All over the place", urduText: "ذہنی الجھن / خیالات کا بکھراؤ"),
     ],
   ),
   const AssessmentQuestion(
@@ -115,11 +116,12 @@ final List<AssessmentQuestion> kAssessmentQuestions = [
     englishQuestion: "How often do you enjoy things you normally like?",
     urduQuestion: "آپ کو اپنی پسندیدہ چیزوں سے کتنی بار لطف آتا ہے؟",
     options: [
-      AssessmentOption(emoji: "🎈", englishText: "Almost always", urduText: "تقریباً ہمیشہ"),
-      AssessmentOption(emoji: "🌷", englishText: "Most of the time", urduText: "زیادہ تر"),
-      AssessmentOption(emoji: "🌱", englishText: "Sometimes", urduText: "کبھی کبھی"),
-      AssessmentOption(emoji: "🍂", englishText: "Rarely", urduText: "بہت کم"),
-      AssessmentOption(emoji: "🕯️", englishText: "Almost never", urduText: "تقریباً کبھی نہیں"),
+      AssessmentOption(emoji: "🥰", englishText: "Almost always", urduText: "تقریباً ہمیشہ"),
+      AssessmentOption(emoji: "😊", englishText: "Most of the time", urduText: "زیادہ تر"),
+      AssessmentOption(emoji: "🙂", englishText: "Sometimes", urduText: "کبھی کبھی"),
+      AssessmentOption(emoji: "😕", englishText: "Rarely", urduText: "بہت کم"),
+      AssessmentOption(emoji: "😔", englishText: "Almost never", urduText: "تقریباً کبھی نہیں"),
+      AssessmentOption(emoji: "😶‍🌫️", englishText: "I don't really feel much enjoyment anymore", urduText: "اب مجھے زیادہ چیزوں میں خوشی محسوس نہیں ہوتی"),
     ],
   ),
   const AssessmentQuestion(
@@ -168,11 +170,12 @@ final List<AssessmentQuestion> kAssessmentQuestions = [
     englishQuestion: "How easy is it for you to concentrate?",
     urduQuestion: "کسی کام پر توجہ مرکوز کرنا آپ کے لیے کتنا آسان ہے؟",
     options: [
-      AssessmentOption(emoji: "🎯", englishText: "I can focus easily", urduText: "میں آسانی سے توجہ مرکوز کر لیتی ہوں"),
-      AssessmentOption(emoji: "🧵", englishText: "I lose focus sometimes", urduText: "کبھی کبھی توجہ ہٹ جاتی ہے"),
-      AssessmentOption(emoji: "🦋", englishText: "My attention keeps wandering", urduText: "میری توجہ بار بار بھٹکتی ہے"),
-      AssessmentOption(emoji: "🌀", englishText: "My thoughts jump around", urduText: "میرے خیالات بہت تیزی سے بدلتے رہتے ہیں"),
-      AssessmentOption(emoji: "🌫️", englishText: "I can barely focus", urduText: "میں بمشکل توجہ مرکوز کر پاتی ہوں"),
+      AssessmentOption(emoji: "🤓", englishText: "Very easy", urduText: "بہت آسان"),
+      AssessmentOption(emoji: "🙂", englishText: "Usually easy", urduText: "عام طور پر آسان"),
+      AssessmentOption(emoji: "😕", englishText: "I lose focus sometimes", urduText: "کبھی کبھی توجہ ہٹ جاتی ہے"),
+      AssessmentOption(emoji: "😵‍💫", englishText: "My thoughts jump everywhere", urduText: "میرے خیالات ہر طرف بھٹکتے ہیں"),
+      AssessmentOption(emoji: "😣", englishText: "It's very difficult", urduText: "بہت مشکل ہے"),
+      AssessmentOption(emoji: "😶‍🌫️", englishText: "I can barely concentrate", urduText: "میں بمشکل توجہ دے پاتی ہوں"),
     ],
   ),
   // SECTION 4 — SLEEP
@@ -361,13 +364,13 @@ final List<AssessmentQuestion> kAssessmentQuestions = [
     englishQuestion: "When everything becomes quiet, what happens in your mind?",
     urduQuestion: "جب سب کچھ پرسکون ہو جاتا ہے تو آپ کے ذہن میں عموماً کیا ہوتا ہے؟",
     options: [
-      AssessmentOption(emoji: "🪷", englishText: "My mind becomes peaceful", urduText: "میرا ذہن پرسکون ہو جاتا ہے"),
-      AssessmentOption(emoji: "📼", englishText: "I replay things that happened", urduText: "میں گزری ہوئی باتیں سوچتی رہتی ہوں"),
-      AssessmentOption(emoji: "🍼", englishText: "I worry about my baby", urduText: "مجھے اپنے بچے کی فکر ہونے لگتی ہے"),
-      AssessmentOption(emoji: "🔮", englishText: "I worry about the future", urduText: "مجھے مستقبل کی فکر ہونے لگتی ہے"),
-      AssessmentOption(emoji: "🔍", englishText: "I think about things I did wrong", urduText: "میں اپنی غلطیوں کے بارے میں سوچتی ہوں"),
-      AssessmentOption(emoji: "🌪️", englishText: "My thoughts race everywhere", urduText: "میرے خیالات بہت تیزی سے چلنے لگتے ہیں"),
-      AssessmentOption(emoji: "🕳️", englishText: "I feel empty or numb", urduText: "میں خالی پن یا بے حسی محسوس کرتی ہوں"),
+      AssessmentOption(emoji: "😌", englishText: "My mind becomes peaceful", urduText: "میرا ذہن پرسکون ہو جاتا ہے"),
+      AssessmentOption(emoji: "😔", englishText: "I replay things that happened", urduText: "میں گزری ہوئی باتیں سوچتی رہتی ہوں"),
+      AssessmentOption(emoji: "😟", englishText: "I worry about my baby", urduText: "مجھے اپنے بچے کی فکر ہونے لگتی ہے"),
+      AssessmentOption(emoji: "😰", englishText: "I worry about the future", urduText: "مجھے مستقبل کی فکر ہونے لگتی ہے"),
+      AssessmentOption(emoji: "🥺", englishText: "I think about things I did wrong", urduText: "میں اپنی غلطیوں کے بارے میں سوچتی ہوں"),
+      AssessmentOption(emoji: "😵‍💫", englishText: "My thoughts race everywhere", urduText: "میرے خیالات بہت تیزی سے چلنے لگتے ہیں"),
+      AssessmentOption(emoji: "😶‍🌫️", englishText: "I feel empty or numb", urduText: "میں خالی پن یا بے حسی محسوس کرتی ہوں"),
     ],
   ),
   const AssessmentQuestion(
@@ -392,12 +395,12 @@ final List<AssessmentQuestion> kAssessmentQuestions = [
     englishQuestion: "Before motherhood, how would you describe your mental wellbeing?",
     urduQuestion: "ماں بننے سے پہلے آپ اپنی ذہنی صحت کو کیسے بیان کریں گی؟",
     options: [
-      AssessmentOption(emoji: "🌤️", englishText: "Mostly good", urduText: "زیادہ تر اچھی"),
-      AssessmentOption(emoji: "🌦️", englishText: "Some difficult periods", urduText: "کبھی کبھار مشکل وقت آتا تھا"),
-      AssessmentOption(emoji: "🌧️", englishText: "Frequently difficult", urduText: "اکثر مشکل رہتی تھی"),
-      AssessmentOption(emoji: "🩺", englishText: "I sought professional help", urduText: "میں نے ماہر سے مدد لی"),
+      AssessmentOption(emoji: "😌", englishText: "Mostly good", urduText: "زیادہ تر اچھی"),
+      AssessmentOption(emoji: "🙂", englishText: "Some difficult periods", urduText: "کبھی کبھار مشکل وقت آتا تھا"),
+      AssessmentOption(emoji: "😔", englishText: "Frequently difficult", urduText: "اکثر مشکل رہتی تھی"),
+      AssessmentOption(emoji: "🥺", englishText: "I sought professional help", urduText: "میں نے ماہر سے مدد لی"),
       AssessmentOption(emoji: "💊", englishText: "I received treatment or medication", urduText: "میں نے علاج یا دوا لی"),
-      AssessmentOption(emoji: "🧩", englishText: "I'm not sure", urduText: "مجھے یقین نہیں"),
+      AssessmentOption(emoji: "🤷🏻‍♀️", englishText: "I'm not sure", urduText: "مجھے یقین نہیں"),
     ],
   ),
   const AssessmentQuestion(
@@ -610,7 +613,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
     }
     if (_answers.containsKey(5)) {
       int ans5 = _answers[5]!;
-      if (ans5 == 1) heavyDay = true; // Heavy-hearted
+      if (ans5 == 2 || ans5 == 4 || ans5 == 6) heavyDay = true; // Sad, Overwhelmed, Numb
     }
 
     if (heavyDay) {
@@ -629,7 +632,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
     bool racingThoughts = false;
     if (_answers.containsKey(5)) {
       int ans5 = _answers[5]!;
-      if (ans5 == 2 || ans5 == 3 || ans5 == 6) racingThoughts = true; // Worried, Tangled, Up & down
+      if (ans5 == 3 || ans5 == 7) racingThoughts = true; // Worried, All over the place
     }
     if (_answers.containsKey(22)) {
       int ans22 = _answers[22]!;
