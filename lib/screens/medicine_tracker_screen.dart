@@ -38,6 +38,22 @@ class _MedicineItem {
 
 enum IconType { pillBottle, dropperBottle, medicineBag }
 
+class _MedicineHistoryEntry {
+  final String title;
+  final String dateStr;
+  final String timeStr;
+  final String status;
+  final IconType iconType;
+
+  _MedicineHistoryEntry({
+    required this.title,
+    required this.dateStr,
+    required this.timeStr,
+    required this.status,
+    required this.iconType,
+  });
+}
+
 class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
   final List<_MedicineItem> _medicines = [
     _MedicineItem(
@@ -66,9 +82,63 @@ class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
     ),
   ];
 
+  final List<_MedicineHistoryEntry> _historyLogs = [
+    _MedicineHistoryEntry(
+      title: 'Iron Tablet',
+      dateStr: 'Today, Aug 26',
+      timeStr: '8:00 AM',
+      status: 'Taken',
+      iconType: IconType.pillBottle,
+    ),
+    _MedicineHistoryEntry(
+      title: 'Iron Tablet',
+      dateStr: 'Yesterday, Aug 25',
+      timeStr: '8:05 AM',
+      status: 'Taken',
+      iconType: IconType.pillBottle,
+    ),
+    _MedicineHistoryEntry(
+      title: 'Calcium Tablet',
+      dateStr: 'Yesterday, Aug 25',
+      timeStr: '8:12 PM',
+      status: 'Taken',
+      iconType: IconType.dropperBottle,
+    ),
+    _MedicineHistoryEntry(
+      title: 'Iron Tablet',
+      dateStr: 'Monday, Aug 24',
+      timeStr: '8:02 AM',
+      status: 'Taken',
+      iconType: IconType.pillBottle,
+    ),
+    _MedicineHistoryEntry(
+      title: 'Calcium Tablet',
+      dateStr: 'Monday, Aug 24',
+      timeStr: '8:15 PM',
+      status: 'Taken',
+      iconType: IconType.dropperBottle,
+    ),
+  ];
+
   void _toggleItem(int index) {
     setState(() {
-      _medicines[index].isCompleted = !_medicines[index].isCompleted;
+      final item = _medicines[index];
+      item.isCompleted = !item.isCompleted;
+      if (item.isCompleted) {
+        _historyLogs.insert(
+          0,
+          _MedicineHistoryEntry(
+            title: item.title,
+            dateStr: 'Today, Aug 26',
+            timeStr: item.time,
+            status: 'Taken',
+            iconType: item.iconType,
+          ),
+        );
+      } else {
+        _historyLogs.removeWhere((entry) =>
+            entry.title == item.title && entry.dateStr == 'Today, Aug 26');
+      }
     });
   }
 
@@ -233,144 +303,288 @@ class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
     // Warm ivory screen background identical to Image 2
     const backgroundColor = Color(0xFFFAF6F0);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFECE7DF),
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 430,
-            maxHeight: 932,
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFECE7DF),
+        body: Center(
+          child: Container(
+            constraints: const BoxConstraints(
+              maxWidth: 430,
+              maxHeight: 932,
+            ),
+            width: double.infinity,
+            height: double.infinity,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 25,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Stack(
+              children: [
+                // LAYER 0: Scaled Up Top Background Texture Blob
+                Positioned(
+                  top: -40,
+                  left: -30,
+                  width: 360,
+                  height: 360,
+                  child: Opacity(
+                    opacity: 0.35,
+                    child: Image.asset(
+                      'assets/images/organic_blobs.png',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.topLeft,
+                    ),
+                  ),
+                ),
+
+                // LAYER 1: Botanical Leaf Vector Asset (Top Right - Scaled Up)
+                Positioned(
+                  top: 10,
+                  right: 0,
+                  width: 290,
+                  height: 290,
+                  child: Image.asset(
+                    'assets/images/botanical_leaves.png',
+                    fit: BoxFit.contain,
+                    alignment: Alignment.topRight,
+                  ),
+                ),
+
+                // LAYER 2: Bottom Right Green-Pink Organic Blob Vector (Light Opacity)
+                Positioned(
+                  bottom: -20,
+                  right: -20,
+                  width: 330,
+                  height: 330,
+                  child: Opacity(
+                    opacity: 0.25,
+                    child: Image.asset(
+                      'assets/images/organic_blobs.png',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomRight,
+                    ),
+                  ),
+                ),
+
+                // LAYER 2: Main Layout Body
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 22.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 14),
+
+                        // Navigation Row with Interactive Back Button -> Home Dashboard
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _InteractiveIconButton(
+                              icon: Icons.arrow_back_ios_new_rounded,
+                              onTap: _navigateBackToHome,
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 18),
+
+                        // Header Headline: "medicine\nreminder" (Scaled Up)
+                        Text(
+                          "medicine\nreminder",
+                          style: GoogleFonts.cormorantGaramond(
+                            fontSize: 48,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF223A25),
+                            height: 1.04,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // Green/Pink theme matching TabBar
+                        TabBar(
+                          dividerColor: const Color(0xFFEEE8DF),
+                          indicatorColor: const Color(0xFF849467),
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          labelColor: const Color(0xFF223A25),
+                          unselectedLabelColor: const Color(0xFF7A827D),
+                          labelStyle: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14.5,
+                          ),
+                          unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14.5,
+                          ),
+                          tabs: const [
+                            Tab(text: "Reminders"),
+                            Tab(text: "History"),
+                          ],
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // Tab views for medicine list and history log
+                        Expanded(
+                          child: TabBarView(
+                            physics: const BouncingScrollPhysics(),
+                            children: [
+                              // Tab 1: Reminders list and Add button
+                              Column(
+                                children: [
+                                  Expanded(
+                                    child: ListView.separated(
+                                      physics: const BouncingScrollPhysics(),
+                                      itemCount: _medicines.length,
+                                      separatorBuilder: (context, index) =>
+                                          const SizedBox(height: 14),
+                                      itemBuilder: (context, index) {
+                                        final item = _medicines[index];
+                                        return _InteractiveMedicineCard(
+                                          item: item,
+                                          onToggle: () => _toggleItem(index),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _InteractivePillButton(
+                                    label: "+ add medicine",
+                                    onTap: _showAddMedicineSheet,
+                                  ),
+                                ],
+                              ),
+                              // Tab 2: Completed History list
+                              _buildHistoryList(),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 32),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          width: double.infinity,
-          height: double.infinity,
-          clipBehavior: Clip.antiAlias,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryList() {
+    if (_historyLogs.isEmpty) {
+      return Center(
+        child: Text(
+          "No history yet. Log your first medicine! 🌸",
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 14,
+            color: const Color(0xFF7A827D),
+            fontStyle: FontStyle.italic,
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      physics: const BouncingScrollPhysics(),
+      itemCount: _historyLogs.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final entry = _historyLogs[index];
+        return Container(
+          height: 84,
           decoration: BoxDecoration(
-            color: backgroundColor,
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFEEE8DF)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 25,
-                offset: const Offset(0, 8),
+                color: Colors.black.withValues(alpha: 0.02),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
-          child: Stack(
+          child: Row(
             children: [
-              // LAYER 0: Scaled Up Top Background Texture Blob
-              Positioned(
-                top: -40,
-                left: -30,
-                width: 360,
-                height: 360,
-                child: Opacity(
-                  opacity: 0.35,
-                  child: Image.asset(
-                    'assets/images/organic_blobs.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.topLeft,
+              // Left Light Green Accent Box
+              Container(
+                width: 68,
+                height: double.infinity,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFAF6F0),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(20),
+                    bottomLeft: Radius.circular(20),
+                    topRight: Radius.circular(6),
+                    bottomRight: Radius.circular(6),
+                  ),
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    color: Color(0xFF6B805E),
+                    size: 28,
                   ),
                 ),
               ),
-
-              // LAYER 1: Botanical Leaf Vector Asset (Top Right - Scaled Up)
-              Positioned(
-                top: 10,
-                right: 0,
-                width: 290,
-                height: 290,
-                child: Image.asset(
-                  'assets/images/botanical_leaves.png',
-                  fit: BoxFit.contain,
-                  alignment: Alignment.topRight,
-                ),
-              ),
-
-              // LAYER 2: Bottom Right Green-Pink Organic Blob Vector (Light Opacity)
-              Positioned(
-                bottom: -20,
-                right: -20,
-                width: 330,
-                height: 330,
-                child: Opacity(
-                  opacity: 0.25,
-                  child: Image.asset(
-                    'assets/images/organic_blobs.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.bottomRight,
-                  ),
-                ),
-              ),
-
-              // LAYER 2: Main Layout Body
-              SafeArea(
+              // Content
+              Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 22.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 14.0),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 14),
-
-                      // Navigation Row with Interactive Back Button -> Home Dashboard
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _InteractiveIconButton(
-                            icon: Icons.arrow_back_ios_new_rounded,
-                            onTap: _navigateBackToHome,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 18),
-
-                      // Header Headline: "medicine\nreminder" (Scaled Up)
                       Text(
-                        "medicine\nreminder",
-                        style: GoogleFonts.cormorantGaramond(
-                          fontSize: 48,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF223A25),
-                          height: 1.04,
-                          letterSpacing: -0.4,
+                        entry.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF232825),
                         ),
                       ),
-
-                      const SizedBox(height: 32),
-
-                      // List of Medicine Reminder Cards (Scaled Up Sizing & Spacing)
-                      Expanded(
-                        child: ListView.separated(
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: _medicines.length,
-                          separatorBuilder: (context, index) =>
-                              const SizedBox(height: 14),
-                          itemBuilder: (context, index) {
-                            final item = _medicines[index];
-                            return _InteractiveMedicineCard(
-                              item: item,
-                              onToggle: () => _toggleItem(index),
-                            );
-                          },
+                      const SizedBox(height: 3),
+                      Text(
+                        "Taken at ${entry.timeStr}",
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF849467),
                         ),
                       ),
-
-                      const SizedBox(height: 24),
-
-                      // Dusty Rose Pill Action Button: "+ add medicine" (Scaled Up)
-                      _InteractivePillButton(
-                        label: "+ add medicine",
-                        onTap: _showAddMedicineSheet,
-                      ),
-
-                      const SizedBox(height: 32),
                     ],
                   ),
                 ),
               ),
+              // Date
+              Padding(
+                padding: const EdgeInsets.only(right: 18.0),
+                child: Text(
+                  entry.dateStr,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF7A827D),
+                  ),
+                ),
+              ),
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

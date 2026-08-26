@@ -20,6 +20,7 @@ import 'weekly_report_screen.dart';
 import 'community_screen.dart';
 import 'login_screen.dart';
 import 'signup_screen.dart';
+import 'crisis_contacts_screen.dart';
 
 /// Screen 2 (Home Dashboard) destination screen full screen.
 class HomeDashboardScreen extends StatelessWidget {
@@ -422,6 +423,21 @@ class HomeDashboardScreen extends StatelessWidget {
                             Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (context) => const CommunityScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        _buildFeatureCard(
+                          context: context,
+                          icon: Icons.contact_phone_outlined,
+                          title: "Crisis Support",
+                          subtitle: "Immediate local & national help",
+                          color: const Color(0xFFDC6A73),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) => const CrisisContactsScreen(),
                               ),
                             );
                           },

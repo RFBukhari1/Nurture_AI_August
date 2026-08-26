@@ -5,6 +5,22 @@ import 'package:google_fonts/google_fonts.dart';
 import 'home_dashboard_screen.dart';
 
 // --- Models ---
+class CommunityComment {
+  final String id;
+  final String userName;
+  final String avatarEmoji;
+  final String text;
+  final String timeAgo;
+
+  CommunityComment({
+    required this.id,
+    required this.userName,
+    required this.avatarEmoji,
+    required this.text,
+    required this.timeAgo,
+  });
+}
+
 class CommunityPost {
   final String id;
   final String userName;
@@ -18,6 +34,8 @@ class CommunityPost {
   bool isSupported;
   bool isCongratulated;
   bool isSame;
+  final List<CommunityComment> comments;
+  bool isCommentsExpanded;
 
   CommunityPost({
     required this.id,
@@ -32,7 +50,9 @@ class CommunityPost {
     this.isSupported = false,
     this.isCongratulated = false,
     this.isSame = false,
-  });
+    List<CommunityComment>? comments,
+    this.isCommentsExpanded = false,
+  }) : this.comments = comments != null ? List<CommunityComment>.from(comments) : <CommunityComment>[];
 }
 
 class ExploreCategory {
@@ -60,6 +80,21 @@ class _CommunityScreenState extends State<CommunityScreen> {
   // Collapsible Our Values state
   bool _isValuesExpanded = false;
 
+  // Text controllers for comments/replies
+  final Map<String, TextEditingController> _commentControllers = {};
+
+  TextEditingController _getCommentController(String postId) {
+    return _commentControllers.putIfAbsent(postId, () => TextEditingController());
+  }
+
+  @override
+  void dispose() {
+    for (var controller in _commentControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
   // Custom Posts Data State
   final List<CommunityPost> _feedPosts = [
     CommunityPost(
@@ -72,6 +107,22 @@ class _CommunityScreenState extends State<CommunityScreen> {
       supportCount: 3,
       congratsCount: 1,
       sameCount: 5,
+      comments: [
+        CommunityComment(
+          id: "c1",
+          userName: "blooming_mama",
+          avatarEmoji: "🌸",
+          text: "I've started focusing more on my mental health since having a baby. Self-care is so important! ❤️",
+          timeAgo: "10h ago",
+        ),
+        CommunityComment(
+          id: "c2",
+          userName: "jess_parenting",
+          avatarEmoji: "🌻",
+          text: "Career was #1 before, but now my little one is my absolute priority. Time flies so fast!",
+          timeAgo: "6h ago",
+        ),
+      ],
     ),
     CommunityPost(
       id: "2",
@@ -83,6 +134,15 @@ class _CommunityScreenState extends State<CommunityScreen> {
       supportCount: 12,
       congratsCount: 0,
       sameCount: 8,
+      comments: [
+        CommunityComment(
+          id: "c3",
+          userName: "supportive_sis",
+          avatarEmoji: "💪",
+          text: "Try chewing sugar-free gum or using a stress ball when you get cravings. You've got this! 🙌",
+          timeAgo: "2d ago",
+        ),
+      ],
     ),
     CommunityPost(
       id: "3",
@@ -94,6 +154,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
       supportCount: 7,
       congratsCount: 4,
       sameCount: 2,
+      comments: [],
     ),
   ];
 
@@ -943,9 +1004,196 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     },
                   ),
                 ),
+                Expanded(
+                  child: _buildReactionButton(
+                    icon: "💬",
+                    label: post.comments.length == 1 ? "reply" : "replies",
+                    count: post.comments.length,
+                    isActive: post.isCommentsExpanded,
+                    onTap: () {
+                      setState(() {
+                        post.isCommentsExpanded = !post.isCommentsExpanded;
+                      });
+                    },
+                  ),
+                ),
               ],
             ),
           ),
+
+          // Collapsible Comment/Reply Section
+          if (post.isCommentsExpanded) ...[
+            const Divider(height: 1, color: Color(0xFFEEE8DF)),
+            
+            // Comment list
+            if (post.comments.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16.0),
+                child: Center(
+                  child: Text(
+                    "Be the first to reply! 🌸",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12.5,
+                      color: const Color(0xFF7A827D),
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 12.0, bottom: 4.0),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: post.comments.length,
+                  itemBuilder: (context, commentIndex) {
+                    final comment = post.comments[commentIndex];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFAF6EE),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(comment.avatarEmoji, style: const TextStyle(fontSize: 14)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      comment.userName,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFF2C3E2D),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      comment.timeAgo,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 10,
+                                        color: const Color(0xFF9E9E9E),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  comment.text,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    color: const Color(0xFF2C3E2D),
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+            // Comment Input row
+            Padding(
+              padding: const EdgeInsets.only(left: 16.0, right: 16.0, bottom: 16.0, top: 4.0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _getCommentController(post.id),
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        color: const Color(0xFF2C3E2D),
+                      ),
+                      decoration: InputDecoration(
+                        hintText: "Write a reply...",
+                        hintStyle: GoogleFonts.plusJakartaSans(
+                          color: const Color(0xFF9E9E9E),
+                          fontSize: 12.5,
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFFFAF6EE),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: Color(0xFF849467), width: 1.0),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFE07A7F),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.send_rounded, color: Colors.white, size: 16),
+                      padding: EdgeInsets.zero,
+                      onPressed: () {
+                        final controller = _getCommentController(post.id);
+                        final commentText = controller.text.trim();
+                        if (commentText.isEmpty) return;
+
+                        setState(() {
+                          post.comments.add(
+                            CommunityComment(
+                              id: DateTime.now().millisecondsSinceEpoch.toString(),
+                              userName: "you",
+                              avatarEmoji: "🐱",
+                              text: commentText,
+                              timeAgo: "just now",
+                            ),
+                          );
+                          controller.clear();
+                        });
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: const Color(0xFF2C3E2D),
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            duration: const Duration(seconds: 1),
+                            content: Text(
+                              "Reply posted! 🌸",
+                              style: GoogleFonts.plusJakartaSans(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1061,6 +1309,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   // --- 3. Me Tab View ---
   Widget _buildMeTabContent() {
+    final myPosts = _feedPosts.where((p) => p.userName == "you").toList();
+    
+    int myRepliesCount = 0;
+    final List<MapEntry<CommunityComment, CommunityPost>> myReplies = [];
+    for (var post in _feedPosts) {
+      for (var comment in post.comments) {
+        if (comment.userName == "you") {
+          myRepliesCount++;
+          myReplies.add(MapEntry(comment, post));
+        }
+      }
+    }
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
@@ -1088,7 +1349,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 ),
                 const Divider(height: 18),
                 Text(
-                  "You've made 0 posts and 0 replies. Keep it up! 🌸",
+                  "You've made ${myPosts.length} posts and $myRepliesCount replies. Keep it up! 🌸",
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -1125,29 +1386,173 @@ class _CommunityScreenState extends State<CommunityScreen> {
           ),
           const SizedBox(height: 28),
 
-          // Empty state placeholder
-          const Text("🌸", style: TextStyle(fontSize: 48)),
-          const SizedBox(height: 12),
-          Text(
-            _myActivityTab == 'posts' ? "No posts, yet!" : "No replies, yet!",
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF2C3E2D),
-            ),
+          // Content or Empty state list
+          if (_myActivityTab == 'posts') ...[
+            if (myPosts.isEmpty) ...[
+              const Text("🌸", style: TextStyle(fontSize: 48)),
+              const SizedBox(height: 12),
+              Text(
+                "No posts, yet!",
+                style: GoogleFonts.cormorantGaramond(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF2C3E2D),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                "Tap the edit button below to share your first message.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13.5,
+                  color: const Color(0xFF7A827D),
+                ),
+              ),
+            ] else ...[
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: myPosts.length,
+                itemBuilder: (context, index) {
+                  return _buildPostCard(myPosts[index]);
+                },
+              ),
+            ],
+          ] else ...[
+            if (myReplies.isEmpty) ...[
+              const Text("🌸", style: TextStyle(fontSize: 48)),
+              const SizedBox(height: 12),
+              Text(
+                "No replies, yet!",
+                style: GoogleFonts.cormorantGaramond(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF2C3E2D),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                "Replied messages will show up here.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13.5,
+                  color: const Color(0xFF7A827D),
+                ),
+              ),
+            ] else ...[
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: myReplies.length,
+                itemBuilder: (context, index) {
+                  final replyEntry = myReplies[index];
+                  final comment = replyEntry.key;
+                  final post = replyEntry.value;
+                  return _buildUserReplyCard(comment, post);
+                },
+              ),
+            ],
+          ],
+          const SizedBox(height: 80),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUserReplyCard(CommunityComment comment, CommunityPost post) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEEE8DF)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
-          const SizedBox(height: 6),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFAF6EE),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Text(comment.avatarEmoji, style: const TextStyle(fontSize: 14)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                "You commented",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF2C3E2D),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                comment.timeAgo,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  color: const Color(0xFF9E9E9E),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
           Text(
-            _myActivityTab == 'posts' 
-                ? "Tap the edit button below to share your first message."
-                : "Replied messages will show up here.",
-            textAlign: TextAlign.center,
+            comment.text,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 13.5,
-              color: const Color(0xFF7A827D),
+              color: const Color(0xFF2C3E2D),
+              fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 80),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAF6EE),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFEEE8DF)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "On ${post.userName}'s post:",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF849467),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  post.text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    color: const Color(0xFF5A665E),
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
