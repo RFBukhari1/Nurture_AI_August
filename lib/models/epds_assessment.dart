@@ -20,17 +20,21 @@ class EpdsAssessment {
   });
 
   factory EpdsAssessment.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = doc.data() as Map<String, dynamic>? ?? <String, dynamic>{};
+    final rawAnswers = data['answers'];
+    final rawCompletedAt = data['completedAt'];
     return EpdsAssessment(
       id: doc.id,
-      userId: data['userId'] ?? '',
-      score: data['score'] ?? 0,
-      answers: List<int>.from(data['answers'] ?? []),
-      riskLevel: data['riskLevel'] ?? '',
-      selfHarmFlag: data['selfHarmFlag'] ?? false,
-      completedAt: data['completedAt'] != null
-          ? (data['completedAt'] as Timestamp).toDate()
-          : null,
+      userId: data['userId'] is String ? data['userId'] as String : '',
+      score: data['score'] is num ? (data['score'] as num).toInt() : 0,
+      answers: rawAnswers is List
+          ? rawAnswers.whereType<num>().map((answer) => answer.toInt()).toList()
+          : <int>[],
+      riskLevel: data['riskLevel'] is String ? data['riskLevel'] as String : '',
+      selfHarmFlag: data['selfHarmFlag'] is bool
+          ? data['selfHarmFlag'] as bool
+          : false,
+      completedAt: rawCompletedAt is Timestamp ? rawCompletedAt.toDate() : null,
     );
   }
 

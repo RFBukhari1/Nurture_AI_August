@@ -1,8 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/epds_assessment.dart';
 
 class EpdsService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore? _firestore;
+  final FirebaseAuth? _auth;
+
+  EpdsService({FirebaseFirestore? firestore, FirebaseAuth? auth})
+    : _firestore = firestore,
+      _auth = auth;
+
+  FirebaseFirestore get _database => _firestore ?? FirebaseFirestore.instance;
 
   /// Validates and calculates the EPDS score from a list of exactly 10 answers (0-3).
   /// Questions 9 and 10 (indices 8 and 9) are reverse scored.
@@ -25,7 +33,23 @@ class EpdsService {
         totalScore += answer;
       }
     }
+    if (totalScore < 0 || totalScore > 30) {
+      throw ArgumentError('EPDS score must be between 0 and 30.');
+    }
     return totalScore;
+  }
+
+  String _requireCurrentUser(String userId) {
+    final currentUser = (_auth ?? FirebaseAuth.instance).currentUser;
+    if (currentUser == null) {
+      throw StateError('You must be signed in to access EPDS assessments.');
+    }
+    if (currentUser.uid != userId) {
+      throw StateError(
+        'EPDS assessments can only be accessed for the signed-in user.',
+      );
+    }
+    return currentUser.uid;
   }
 
   /// Determines risk level categorization from EPDS score
@@ -49,19 +73,20 @@ class EpdsService {
     required String userId,
     required List<int> answers,
   }) async {
+    final authenticatedUserId = _requireCurrentUser(userId);
     final score = calculateScore(answers);
     final riskLevel = getRiskLevel(score);
     final selfHarmFlag = checkSelfHarm(answers);
 
-    final assessmentRef = _firestore
+    final assessmentRef = _database
         .collection('users')
-        .doc(userId)
+        .doc(authenticatedUserId)
         .collection('epds_assessments')
         .doc();
 
     final assessment = EpdsAssessment(
       id: assessmentRef.id,
-      userId: userId,
+      userId: authenticatedUserId,
       score: score,
       answers: answers,
       riskLevel: riskLevel,
@@ -73,15 +98,32 @@ class EpdsService {
 
   /// Retrieve user's previous EPDS assessments
   Future<List<EpdsAssessment>> getAssessmentHistory(String userId) async {
-    final snapshot = await _firestore
+    final authenticatedUserId = _requireCurrentUser(userId);
+    final snapshot = await _database
         .collection('users')
-        .doc(userId)
+        .doc(authenticatedUserId)
         .collection('epds_assessments')
-        .orderBy('completedAt', descending: true)
         .get();
 
-    return snapshot.docs
+    final assessments = snapshot.docs
         .map((doc) => EpdsAssessment.fromFirestore(doc))
+        .where((assessment) => assessment.userId == authenticatedUserId)
         .toList();
+    assessments.sort((first, second) {
+      if (first.completedAt == null && second.completedAt == null) return 0;
+      if (first.completedAt == null) return 1;
+      if (second.completedAt == null) return -1;
+      return second.completedAt!.compareTo(first.completedAt!);
+    });
+    return assessments;
+  }
+
+  /// Retrieves the most recent assessment with a stored completion timestamp.
+  Future<EpdsAssessment?> getLatestAssessment(String userId) async {
+    final history = await getAssessmentHistory(userId);
+    for (final assessment in history) {
+      if (assessment.completedAt != null) return assessment;
+    }
+    return null;
   }
 }
