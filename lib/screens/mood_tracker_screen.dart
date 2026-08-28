@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../services/journal_service.dart';
 import 'home_dashboard_screen.dart';
 
 /// Screen: Mood Tracker ("what does today feel like?")
@@ -246,13 +247,32 @@ class _MoodTrackerScreenState extends State<MoodTrackerScreen> {
                                 ),
                               ),
                               ElevatedButton(
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          const HomeDashboardScreen(),
-                                    ),
-                                  );
+                                onPressed: () async {
+                                  try {
+                                    await JournalService().createEntry(mood: _selectedMood!);
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Mood saved successfully!'),
+                                          backgroundColor: Color(0xFF839274),
+                                        ),
+                                      );
+                                      Navigator.of(context).pushReplacement(
+                                        MaterialPageRoute(
+                                          builder: (context) => const HomeDashboardScreen(),
+                                        ),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Failed to save mood: $e'),
+                                          backgroundColor: Colors.red,
+                                        ),
+                                      );
+                                    }
+                                  }
                                 },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFF233219),
