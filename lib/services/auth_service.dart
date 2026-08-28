@@ -170,12 +170,71 @@ class AuthService {
     }
   }
 
+  /// Registers a new user with Email and Password.
+  Future<UserCredential> registerWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final credential = await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      return credential;
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(e.code);
+    } catch (_) {
+      throw const AuthException('verification-failed');
+    }
+  }
+
+  /// Logs in an existing user with Email and Password.
+  Future<UserCredential> loginWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final credential = await _auth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      return credential;
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(e.code);
+    } catch (_) {
+      throw const AuthException('verification-failed');
+    }
+  }
+
+  /// Sends a password reset email.
+  Future<void> sendPasswordResetEmail(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(e.code);
+    } catch (_) {
+      throw const AuthException('verification-failed');
+    }
+  }
+
   /// Saves the user's profile in Firestore.
   ///
   /// The document ID is the Firebase Authentication UID.
+  ///
+  /// Firestore schema:
+  ///   users/{uid}
+  ///     ├── uid
+  ///     ├── name
+  ///     ├── phoneNumber (nullable)
+  ///     ├── email (nullable)
+  ///     ├── authMethod ('phone' or 'email')
+  ///     ├── createdAt
+  ///     └── updatedAt
   Future<void> saveUserProfile({
     required String name,
-    required String phoneNumber,
+    String? phoneNumber,
+    String? email,
+    required String authMethod,
   }) async {
     final user = _auth.currentUser;
 
@@ -185,13 +244,12 @@ class AuthService {
       );
     }
 
-    final normalizedNumber =
-        normalizePakistaniPhoneNumber(phoneNumber);
-
-    if (normalizedNumber == null) {
-      throw const AuthException(
-        'invalid-phone-number',
-      );
+    String? normalizedNumber;
+    if (authMethod == 'phone' && phoneNumber != null) {
+      normalizedNumber = normalizePakistaniPhoneNumber(phoneNumber);
+      if (normalizedNumber == null) {
+        throw const AuthException('invalid-phone-number');
+      }
     }
 
     if (name.trim().isEmpty) {
@@ -200,17 +258,88 @@ class AuthService {
       );
     }
 
-    await _firestore
+    final docRef = _firestore
+        .collection('users')
+        .doc(user.uid);
+
+    final docSnapshot = await docRef.get();
+
+    if (docSnapshot.exists) {
+      // Update existing profile — preserve createdAt.
+      final updateData = <String, dynamic>{
+        'uid': user.uid,
+        'name': name.trim(),
+        'authMethod': authMethod,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      if (normalizedNumber != null) updateData['phoneNumber'] = normalizedNumber;
+      if (email != null) updateData['email'] = email;
+
+      await docRef.set(
+        updateData,
+        SetOptions(merge: true),
+      );
+    } else {
+      // Create new profile.
+      final createData = <String, dynamic>{
+        'uid': user.uid,
+        'name': name.trim(),
+        'authMethod': authMethod,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      if (normalizedNumber != null) createData['phoneNumber'] = normalizedNumber;
+      if (email != null) createData['email'] = email;
+
+      await docRef.set(createData);
+    }
+  }
+
+  /// Checks whether the currently authenticated Firebase user
+  /// has a corresponding profile document in Firestore.
+  ///
+  /// Returns `true` if the document `users/{uid}` exists.
+  /// Returns `false` if there is no current user or no document.
+  Future<bool> isRegisteredUser() async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      return false;
+    }
+
+    try {
+      final document = await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
+      return document.exists;
+    } on FirebaseException catch (e) {
+      throw AuthException(e.code);
+    }
+  }
+
+  /// Retrieves the current user's profile from Firestore.
+  ///
+  /// Returns the profile data as a Map, or `null` if the user
+  /// is not signed in or has no profile document.
+  Future<Map<String, dynamic>?> getCurrentUserProfile() async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      return null;
+    }
+
+    final document = await _firestore
         .collection('users')
         .doc(user.uid)
-        .set(
-      {
-        'name': name.trim(),
-        'phoneNumber': normalizedNumber,
-        'createdAt': FieldValue.serverTimestamp(),
-      },
-      SetOptions(merge: true),
-    );
+        .get();
+
+    if (!document.exists) {
+      return null;
+    }
+
+    return document.data();
   }
 
   /// Returns the currently authenticated Firebase user.
@@ -233,10 +362,83 @@ class AuthService {
 }
 
 /// Application-level authentication exception.
+///
+/// Use [userFriendlyMessage] to get a display-ready error string.
 class AuthException implements Exception {
   final String code;
 
   const AuthException(this.code);
+
+  /// Returns a user-friendly error message for the given [code].
+  ///
+  /// This centralizes all error-to-message mapping so that
+  /// screens do not need to duplicate switch statements.
+  String get userFriendlyMessage {
+    switch (code) {
+      case 'invalid-phone-number':
+        return 'Please enter a valid Pakistani phone number.';
+
+      case 'invalid-verification-code':
+        return 'The OTP is incorrect. Please check the code and try again.';
+
+      case 'session-expired':
+        return 'This OTP has expired. Please request a new OTP.';
+
+      case 'too-many-requests':
+        return 'Too many attempts. Please wait a while and try again.';
+
+      case 'quota-exceeded':
+        return 'SMS limit reached. Please try again later.';
+
+      case 'network-request-failed':
+        return 'Please check your internet connection and try again.';
+
+      case 'operation-not-allowed':
+        return 'Phone authentication is not enabled in Firebase.';
+
+      case 'verification-id-missing':
+        return 'Your verification session has expired. Please request a new OTP.';
+
+      case 'verification-failed':
+        return 'Verification failed. Please try again.';
+
+      case 'user-not-authenticated':
+        return 'Your session could not be verified. Please log in again.';
+
+      case 'name-required':
+        return 'Please enter your name.';
+
+      case 'otp-send-failed':
+        return 'We couldn\u2019t send the OTP. Please try again.';
+
+      // Email auth specific errors
+      case 'email-already-in-use':
+        return 'An account already exists with this email.';
+
+      case 'invalid-email':
+        return 'Please enter a valid email address.';
+
+      case 'weak-password':
+        return 'Please choose a stronger password.';
+
+      case 'user-not-found':
+        return 'No account was found with this email.';
+
+      case 'wrong-password':
+      case 'invalid-credential':
+        return 'Incorrect email or password.';
+
+      // Firestore-specific errors.
+      case 'permission-denied':
+        return 'You don\u2019t have permission to access your profile.';
+
+      case 'unavailable':
+        return 'Unable to connect to the server. Please check your internet connection.';
+
+      default:
+        return 'Something went wrong. Please try again.';
+    }
+  }
 
   @override
   String toString() {

@@ -1,6 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../services/auth_service.dart';
 import 'home_dashboard_screen.dart';
@@ -34,24 +34,21 @@ class SignUpScreen extends StatefulWidget {
 }
 
 class _SignUpScreenState extends State<SignUpScreen> {
-  final TextEditingController _phoneController =
-      TextEditingController();
-
-  final TextEditingController _nameController =
-      TextEditingController();
-
-  final TextEditingController _passwordController =
-      TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _confirmPasswordController = TextEditingController();
 
   bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
   bool _agreeToTerms = true;
   bool _isLoading = false;
+  bool _isEmailAuth = false;
 
   @override
   void initState() {
     super.initState();
-
-    _phoneController.text = '+92 300 1234567';
   }
 
   @override
@@ -59,7 +56,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _phoneController.dispose();
     _nameController.dispose();
     _passwordController.dispose();
-
+    _emailController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -183,35 +181,93 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   // ------------------------------------------------------------
+  // SIGN UP: EMAIL
+  // ------------------------------------------------------------
+
+  Future<void> _handleEmailSignUp() async {
+    FocusScope.of(context).unfocus();
+
+    if (!_agreeToTerms) {
+      _showError('Please agree to the Terms of Service & Privacy Policy.');
+      return;
+    }
+
+    final name = _nameController.text.trim();
+    if (name.isEmpty || name.length < 2) {
+      _showError('Please enter a valid name.');
+      return;
+    }
+
+    final email = _emailController.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      _showError('Please enter a valid email address.');
+      return;
+    }
+
+    final password = _passwordController.text;
+    final confirmPassword = _confirmPasswordController.text;
+
+    if (password.isEmpty || password.length < 6) {
+      _showError('Password must be at least 6 characters.');
+      return;
+    }
+
+    if (password != confirmPassword) {
+      _showError('Passwords do not match.');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await widget.authService.registerWithEmail(
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
+
+      await _completeRegistration(
+        name: name,
+        email: email,
+        authMethod: 'email',
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      _showFirebaseError(e.code);
+    } catch (e) {
+      if (!mounted) return;
+      _showError('Something went wrong. Please try again.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------
   // SAVE USER TO FIRESTORE
   // ------------------------------------------------------------
 
   Future<void> _completeRegistration({
     required String name,
-    required String phoneNumber,
+    String? phoneNumber,
+    String? email,
+    String authMethod = 'phone',
   }) async {
-    final user = widget.authService.currentUser;
-
-    if (user == null) {
-      _showError(
-        'Authentication completed, but user information was not found.',
-      );
-      return;
-    }
-
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .set(
-        {
-          'uid': user.uid,
-          'name': name,
-          'phoneNumber': phoneNumber,
-          'createdAt': FieldValue.serverTimestamp(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        },
-        SetOptions(merge: true),
+      // Save user profile to Firestore via AuthService.
+      // This creates the users/{uid} document with the
+      // complete schema: uid, name, phoneNumber, email, authMethod, createdAt, updatedAt.
+      await widget.authService.saveUserProfile(
+        name: name,
+        phoneNumber: phoneNumber,
+        email: email,
+        authMethod: authMethod,
       );
 
       if (!mounted) return;
@@ -245,18 +301,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
         ),
         (route) => false,
       );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      _showError(e.userFriendlyMessage);
     } on FirebaseException catch (e) {
       if (!mounted) return;
 
-      _showError(
-        'Account verified, but your profile could not be saved. '
-        'Please try again. (${e.code})',
-      );
+      _showError(AuthException(e.code).userFriendlyMessage);
     } catch (e) {
       if (!mounted) return;
 
       _showError(
-        'Account verified, but your profile could not be saved.',
+        'Account verified, but your profile could not be saved. '
+        'Please try again.',
       );
     }
   }
@@ -266,50 +324,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   // ------------------------------------------------------------
 
   void _showFirebaseError(String code) {
-    String message;
-
-    switch (code) {
-      case 'invalid-phone-number':
-        message =
-            'Please enter a valid Pakistani phone number.';
-        break;
-
-      case 'invalid-verification-code':
-        message =
-            'The OTP is incorrect. Please try again.';
-        break;
-
-      case 'session-expired':
-        message =
-            'The OTP has expired. Please request a new OTP.';
-        break;
-
-      case 'too-many-requests':
-        message =
-            'Too many attempts. Please wait and try again later.';
-        break;
-
-      case 'quota-exceeded':
-        message =
-            'SMS quota has been exceeded. Please try again later.';
-        break;
-
-      case 'network-request-failed':
-        message =
-            'Please check your internet connection and try again.';
-        break;
-
-      case 'operation-not-allowed':
-        message =
-            'Phone authentication is not enabled in Firebase.';
-        break;
-
-      default:
-        message =
-            'OTP could not be sent. Please try again.';
-    }
-
-    _showError(message);
+    _showError(
+      AuthException(code).userFriendlyMessage,
+    );
   }
 
   // ------------------------------------------------------------
@@ -552,484 +569,83 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           crossAxisAlignment:
                               CrossAxisAlignment.start,
                           children: [
+                            _buildToggle(textColor),
+                            const SizedBox(height: 18),
+                            
                             // ------------------------------------------------
-                            // PHONE NUMBER
+                            // FULL NAME (Shared)
                             // ------------------------------------------------
-
-                            Text(
-                              'phone number',
-                              style:
-                                  GoogleFonts.plusJakartaSans(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                                color: textColor,
-                              ),
-                            ),
-
-                            const SizedBox(height: 4),
-
-                            TextField(
-                              controller: _phoneController,
-                              keyboardType:
-                                  TextInputType.phone,
-                              style:
-                                  GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
-                                color: textColor,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              decoration: InputDecoration(
-                                hintText:
-                                    '+92 300 1234567',
-                                hintStyle:
-                                    GoogleFonts.plusJakartaSans(
-                                  color:
-                                      const Color(0xFFA5ACA8),
-                                  fontSize: 13,
-                                ),
-                                prefixIcon: const Icon(
-                                  Icons.smartphone_outlined,
-                                  color:
-                                      Color(0xFF5A665E),
-                                  size: 18,
-                                ),
-                                filled: true,
-                                fillColor:
-                                    const Color(0xFFFAF8F5),
-                                contentPadding:
-                                    const EdgeInsets.symmetric(
-                                  vertical: 9,
-                                  horizontal: 12,
-                                ),
-                                enabledBorder:
-                                    OutlineInputBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(12),
-                                  borderSide:
-                                      const BorderSide(
-                                    color:
-                                        Color(0xFFEEE8DF),
-                                  ),
-                                ),
-                                focusedBorder:
-                                    OutlineInputBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(12),
-                                  borderSide:
-                                      const BorderSide(
-                                    color: textColor,
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 4),
-
-                            Row(
-                              children: [
-                                const Text(
-                                  '🌱 ',
-                                  style:
-                                      TextStyle(fontSize: 10.5),
-                                ),
-                                Text(
-                                  "we'll send you a 6-digit otp to verify",
-                                  style:
-                                      GoogleFonts.plusJakartaSans(
-                                    fontSize: 11,
-                                    fontWeight:
-                                        FontWeight.w500,
-                                    color:
-                                        const Color(0xFF5A7258),
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            const SizedBox(height: 12),
-
-                            // ------------------------------------------------
-                            // FULL NAME
-                            // ------------------------------------------------
-
                             Text(
                               'full name',
-                              style:
-                                  GoogleFonts.plusJakartaSans(
+                              style: GoogleFonts.plusJakartaSans(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.bold,
                                 color: textColor,
                               ),
                             ),
-
                             const SizedBox(height: 4),
-
                             TextField(
                               controller: _nameController,
-                              textCapitalization:
-                                  TextCapitalization.words,
-                              style:
-                                  GoogleFonts.plusJakartaSans(
+                              textCapitalization: TextCapitalization.words,
+                              style: GoogleFonts.plusJakartaSans(
                                 fontSize: 13,
                                 color: textColor,
                                 fontWeight: FontWeight.w500,
                               ),
                               decoration: InputDecoration(
                                 hintText: 'your name',
-                                hintStyle:
-                                    GoogleFonts.plusJakartaSans(
-                                  color:
-                                      const Color(0xFFA5ACA8),
+                                hintStyle: GoogleFonts.plusJakartaSans(
+                                  color: const Color(0xFFA5ACA8),
                                   fontSize: 13,
                                 ),
                                 prefixIcon: const Icon(
                                   Icons.person_outline_rounded,
-                                  color:
-                                      Color(0xFF5A665E),
+                                  color: Color(0xFF5A665E),
                                   size: 18,
                                 ),
                                 filled: true,
-                                fillColor:
-                                    const Color(0xFFFAF8F5),
-                                contentPadding:
-                                    const EdgeInsets.symmetric(
+                                fillColor: const Color(0xFFFAF8F5),
+                                contentPadding: const EdgeInsets.symmetric(
                                   vertical: 9,
                                   horizontal: 12,
                                 ),
-                                enabledBorder:
-                                    OutlineInputBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(12),
-                                  borderSide:
-                                      const BorderSide(
-                                    color:
-                                        Color(0xFFEEE8DF),
-                                  ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(color: Color(0xFFEEE8DF)),
                                 ),
-                                focusedBorder:
-                                    OutlineInputBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(12),
-                                  borderSide:
-                                      const BorderSide(
-                                    color: textColor,
-                                    width: 1.5,
-                                  ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: textColor, width: 1.5),
                                 ),
                               ),
                             ),
-
                             const SizedBox(height: 9),
 
-                            // ------------------------------------------------
-                            // PASSWORD
-                            // ------------------------------------------------
-
-                            Text(
-                              'create password',
-                              style:
-                                  GoogleFonts.plusJakartaSans(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                                color: textColor,
-                              ),
-                            ),
-
-                            const SizedBox(height: 4),
-
-                            TextField(
-                              controller: _passwordController,
-                              obscureText: _obscurePassword,
-                              style:
-                                  GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
-                                color: textColor,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: '••••••••',
-                                hintStyle:
-                                    GoogleFonts.plusJakartaSans(
-                                  color:
-                                      const Color(0xFFA5ACA8),
-                                  fontSize: 13,
-                                ),
-                                prefixIcon: const Icon(
-                                  Icons.lock_outline_rounded,
-                                  color:
-                                      Color(0xFF5A665E),
-                                  size: 18,
-                                ),
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? Icons
-                                            .visibility_off_outlined
-                                        : Icons
-                                            .visibility_outlined,
-                                    color:
-                                        const Color(0xFF5A665E),
-                                    size: 18,
-                                  ),
-                                  onPressed: () {
-                                    setState(() {
-                                      _obscurePassword =
-                                          !_obscurePassword;
-                                    });
-                                  },
-                                ),
-                                filled: true,
-                                fillColor:
-                                    const Color(0xFFFAF8F5),
-                                contentPadding:
-                                    const EdgeInsets.symmetric(
-                                  vertical: 9,
-                                  horizontal: 12,
-                                ),
-                                enabledBorder:
-                                    OutlineInputBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(12),
-                                  borderSide:
-                                      const BorderSide(
-                                    color:
-                                        Color(0xFFEEE8DF),
-                                  ),
-                                ),
-                                focusedBorder:
-                                    OutlineInputBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(12),
-                                  borderSide:
-                                      const BorderSide(
-                                    color: textColor,
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 10),
-
-                            // ------------------------------------------------
-                            // TERMS AND CONDITIONS
-                            // ------------------------------------------------
-
-                            GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _agreeToTerms =
-                                      !_agreeToTerms;
-                                });
-                              },
-                              child: Row(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    width: 18,
-                                    height: 18,
-                                    margin:
-                                        const EdgeInsets.only(
-                                      top: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _agreeToTerms
-                                          ? const Color(
-                                              0xFF768E71,
-                                            )
-                                          : Colors.white,
-                                      borderRadius:
-                                          BorderRadius.circular(5),
-                                      border: Border.all(
-                                        color: _agreeToTerms
-                                            ? const Color(
-                                                0xFF768E71,
-                                              )
-                                            : const Color(
-                                                0xFFC7C0B5,
-                                              ),
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                    child: _agreeToTerms
-                                        ? const Icon(
-                                            Icons.check_rounded,
-                                            size: 13,
-                                            color: Colors.white,
-                                          )
-                                        : null,
-                                  ),
-
-                                  const SizedBox(width: 8),
-
-                                  Expanded(
-                                    child: RichText(
-                                      text: TextSpan(
-                                        text:
-                                            'I agree to the ',
-                                        style:
-                                            GoogleFonts
-                                                .plusJakartaSans(
-                                          fontSize: 11.5,
-                                          color: textColor,
-                                          fontWeight:
-                                              FontWeight.w500,
-                                        ),
-                                        children: [
-                                          TextSpan(
-                                            text:
-                                                'Terms of Service',
-                                            style:
-                                                GoogleFonts
-                                                    .plusJakartaSans(
-                                              fontSize: 11.5,
-                                              color:
-                                                  const Color(
-                                                0xFFDC6A73,
-                                              ),
-                                              fontWeight:
-                                                  FontWeight.bold,
-                                            ),
-                                          ),
-                                          TextSpan(
-                                            text: ' and ',
-                                            style:
-                                                GoogleFonts
-                                                    .plusJakartaSans(
-                                              fontSize: 11.5,
-                                              color: textColor,
-                                            ),
-                                          ),
-                                          TextSpan(
-                                            text:
-                                                'Privacy Policy',
-                                            style:
-                                                GoogleFonts
-                                                    .plusJakartaSans(
-                                              fontSize: 11.5,
-                                              color:
-                                                  const Color(
-                                                0xFFDC6A73,
-                                              ),
-                                              fontWeight:
-                                                  FontWeight.bold,
-                                            ),
-                                          ),
-                                          TextSpan(
-                                            text: '.',
-                                            style:
-                                                GoogleFonts
-                                                    .plusJakartaSans(
-                                              fontSize: 11.5,
-                                              color: textColor,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            const SizedBox(height: 12),
-
-                            // ------------------------------------------------
-                            // SIGN UP BUTTON
-                            // ------------------------------------------------
-
-                            SizedBox(
-                              width: double.infinity,
-                              height: 44,
-                              child: ElevatedButton(
-                                onPressed: _isLoading
-                                    ? null
-                                    : _handleSignUp,
-                                style:
-                                    ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                      const Color(0xFFDC6A73),
-                                  disabledBackgroundColor:
-                                      const Color(0xFFE5A5AA),
-                                  elevation: 0,
-                                  shape:
-                                      RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(14),
-                                  ),
-                                ),
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child:
-                                            CircularProgressIndicator(
-                                          color: Colors.white,
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment
-                                                .center,
-                                        children: [
-                                          Text(
-                                            'sign up',
-                                            style: GoogleFonts
-                                                .plusJakartaSans(
-                                              fontSize: 14.5,
-                                              fontWeight:
-                                                  FontWeight.bold,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          const Icon(
-                                            Icons
-                                                .arrow_forward_rounded,
-                                            color: Colors.white,
-                                            size: 16,
-                                          ),
-                                        ],
-                                      ),
-                              ),
-                            ),
+                            if (!_isEmailAuth) _buildPhoneForm(textColor) else _buildEmailForm(textColor),
 
                             const SizedBox(height: 10),
 
                             // ------------------------------------------------
                             // LOGIN LINK
                             // ------------------------------------------------
-
                             Center(
                               child: GestureDetector(
                                 onTap: _navigateToLogin,
                                 child: RichText(
                                   text: TextSpan(
-                                    text:
-                                        'already have an account? ',
-                                    style: GoogleFonts
-                                        .plusJakartaSans(
+                                    text: 'already have an account? ',
+                                    style: GoogleFonts.plusJakartaSans(
                                       fontSize: 12,
-                                      color:
-                                          const Color(0xFF6B726E),
-                                      fontWeight:
-                                          FontWeight.w500,
+                                      color: const Color(0xFF6B726E),
+                                      fontWeight: FontWeight.w500,
                                     ),
                                     children: [
                                       TextSpan(
                                         text: 'log in',
-                                        style: GoogleFonts
-                                            .plusJakartaSans(
+                                        style: GoogleFonts.plusJakartaSans(
                                           fontSize: 12,
-                                          color:
-                                              const Color(
-                                            0xFFDC6A73,
-                                          ),
-                                          fontWeight:
-                                              FontWeight.bold,
+                                          color: const Color(0xFFDC6A73),
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ],
@@ -1047,6 +663,451 @@ class _SignUpScreenState extends State<SignUpScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildToggle(Color textColor) {
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAF8F5),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFEEE8DF)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _isEmailAuth = false),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: !_isEmailAuth ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: !_isEmailAuth
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          )
+                        ]
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  "Phone",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: !_isEmailAuth ? FontWeight.bold : FontWeight.w500,
+                    color: !_isEmailAuth ? textColor : const Color(0xFFA5ACA8),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _isEmailAuth = true),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: _isEmailAuth ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: _isEmailAuth
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          )
+                        ]
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  "Email",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: _isEmailAuth ? FontWeight.bold : FontWeight.w500,
+                    color: _isEmailAuth ? textColor : const Color(0xFFA5ACA8),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPhoneForm(Color textColor) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'phone number',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11.5,
+            fontWeight: FontWeight.bold,
+            color: textColor,
+          ),
+        ),
+        const SizedBox(height: 4),
+        TextField(
+          controller: _phoneController,
+          keyboardType: TextInputType.phone,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13,
+            color: textColor,
+            fontWeight: FontWeight.w500,
+          ),
+          decoration: InputDecoration(
+            hintText: '+92 300 1234567',
+            hintStyle: GoogleFonts.plusJakartaSans(
+              color: const Color(0xFFA5ACA8),
+              fontSize: 13,
+            ),
+            prefixIcon: const Icon(
+              Icons.smartphone_outlined,
+              color: Color(0xFF5A665E),
+              size: 18,
+            ),
+            filled: true,
+            fillColor: const Color(0xFFFAF8F5),
+            contentPadding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFEEE8DF)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: textColor, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            const Text('🌱 ', style: TextStyle(fontSize: 10.5)),
+            Text(
+              "we'll send you a 6-digit otp to verify",
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF5A7258),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _buildTermsCheckbox(textColor),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          height: 44,
+          child: ElevatedButton(
+            onPressed: _isLoading ? null : _handleSignUp,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC6A73),
+              disabledBackgroundColor: const Color(0xFFE5A5AA),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: _isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'sign up',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 16),
+                    ],
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmailForm(Color textColor) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'email',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11.5,
+            fontWeight: FontWeight.bold,
+            color: textColor,
+          ),
+        ),
+        const SizedBox(height: 4),
+        TextField(
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13,
+            color: textColor,
+            fontWeight: FontWeight.w500,
+          ),
+          decoration: InputDecoration(
+            hintText: 'you@example.com',
+            hintStyle: GoogleFonts.plusJakartaSans(
+              color: const Color(0xFFA5ACA8),
+              fontSize: 13,
+            ),
+            prefixIcon: const Icon(
+              Icons.email_outlined,
+              color: Color(0xFF5A665E),
+              size: 18,
+            ),
+            filled: true,
+            fillColor: const Color(0xFFFAF8F5),
+            contentPadding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFEEE8DF)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: textColor, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 9),
+        Text(
+          'create password',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11.5,
+            fontWeight: FontWeight.bold,
+            color: textColor,
+          ),
+        ),
+        const SizedBox(height: 4),
+        TextField(
+          controller: _passwordController,
+          obscureText: _obscurePassword,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13,
+            color: textColor,
+            fontWeight: FontWeight.w500,
+          ),
+          decoration: InputDecoration(
+            hintText: '••••••••',
+            hintStyle: GoogleFonts.plusJakartaSans(
+              color: const Color(0xFFA5ACA8),
+              fontSize: 13,
+            ),
+            prefixIcon: const Icon(
+              Icons.lock_outline_rounded,
+              color: Color(0xFF5A665E),
+              size: 18,
+            ),
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                color: const Color(0xFF5A665E),
+                size: 18,
+              ),
+              onPressed: () {
+                setState(() {
+                  _obscurePassword = !_obscurePassword;
+                });
+              },
+            ),
+            filled: true,
+            fillColor: const Color(0xFFFAF8F5),
+            contentPadding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFEEE8DF)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: textColor, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 9),
+        Text(
+          'confirm password',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11.5,
+            fontWeight: FontWeight.bold,
+            color: textColor,
+          ),
+        ),
+        const SizedBox(height: 4),
+        TextField(
+          controller: _confirmPasswordController,
+          obscureText: _obscureConfirmPassword,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13,
+            color: textColor,
+            fontWeight: FontWeight.w500,
+          ),
+          decoration: InputDecoration(
+            hintText: '••••••••',
+            hintStyle: GoogleFonts.plusJakartaSans(
+              color: const Color(0xFFA5ACA8),
+              fontSize: 13,
+            ),
+            prefixIcon: const Icon(
+              Icons.lock_outline_rounded,
+              color: Color(0xFF5A665E),
+              size: 18,
+            ),
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                color: const Color(0xFF5A665E),
+                size: 18,
+              ),
+              onPressed: () {
+                setState(() {
+                  _obscureConfirmPassword = !_obscureConfirmPassword;
+                });
+              },
+            ),
+            filled: true,
+            fillColor: const Color(0xFFFAF8F5),
+            contentPadding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFEEE8DF)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: textColor, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _buildTermsCheckbox(textColor),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          height: 44,
+          child: ElevatedButton(
+            onPressed: _isLoading ? null : _handleEmailSignUp,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF2C3E2D), // Deep green for email registration
+              disabledBackgroundColor: const Color(0xFF2C3E2D).withValues(alpha: 0.6),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: _isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'sign up',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 16),
+                    ],
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTermsCheckbox(Color textColor) {
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _agreeToTerms = !_agreeToTerms;
+        });
+      },
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 18,
+            height: 18,
+            margin: const EdgeInsets.only(top: 1),
+            decoration: BoxDecoration(
+              color: _agreeToTerms ? const Color(0xFF768E71) : Colors.white,
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(
+                color: _agreeToTerms ? const Color(0xFF768E71) : const Color(0xFFC7C0B5),
+                width: 1.5,
+              ),
+            ),
+            child: _agreeToTerms ? const Icon(Icons.check_rounded, size: 13, color: Colors.white) : null,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                text: 'I agree to the ',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11.5,
+                  color: textColor,
+                  fontWeight: FontWeight.w500,
+                ),
+                children: [
+                  TextSpan(
+                    text: 'Terms of Service',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      color: const Color(0xFFDC6A73),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' and ',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      color: textColor,
+                    ),
+                  ),
+                  TextSpan(
+                    text: 'Privacy Policy',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      color: const Color(0xFFDC6A73),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  TextSpan(
+                    text: '.',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      color: textColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

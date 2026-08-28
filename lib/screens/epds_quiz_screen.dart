@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-
+import 'package:firebase_auth/firebase_auth.dart';
+import '../services/epds_service.dart';
 import 'home_dashboard_screen.dart';
+import 'login_screen.dart';
 
 /// Single EPDS Option model
 class EpdsOption {
@@ -148,6 +150,11 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
   final Map<int, int> _selectedOptionIndices = {};
   bool _isSubmitted = false;
 
+  bool _isLoading = false;
+  int? _finalScore;
+  String? _finalRiskLevel;
+  bool? _finalSelfHarmFlag;
+
   @override
   void initState() {
     super.initState();
@@ -160,16 +167,81 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
     });
   }
 
+  Future<void> _saveAndShowResult() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Please log in to save your assessment."),
+          backgroundColor: Color(0xFF4A5634),
+        ),
+      );
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final epdsService = EpdsService();
+      
+      // Build the 10-item answers array for the service.
+      // The service explicitly reverse-scores indices 8 and 9 (Q9 and Q10).
+      // Since kEpdsQuestions already has correct points mapped, we "un-reverse"
+      // 8 and 9 here so the service correctly reverses them back.
+      List<int> answersForService = [];
+      for (int i = 0; i < 10; i++) {
+        int selectedOptionIndex = _selectedOptionIndices[i]!;
+        int correctPoints = kEpdsQuestions[i].options[selectedOptionIndex].points;
+        if (i == 8 || i == 9) {
+          answersForService.add(3 - correctPoints);
+        } else {
+          answersForService.add(correctPoints);
+        }
+      }
+
+      await epdsService.saveAssessment(
+        userId: user.uid,
+        answers: answersForService,
+      );
+
+      final score = epdsService.calculateScore(answersForService);
+      final riskLevel = epdsService.getRiskLevel(score);
+      final selfHarmFlag = epdsService.checkSelfHarm(answersForService);
+
+      setState(() {
+        _finalScore = score;
+        _finalRiskLevel = riskLevel;
+        _finalSelfHarmFlag = selfHarmFlag;
+        _isSubmitted = true;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("We couldn't save your assessment. Please check your internet connection and try again."),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
   void _nextQuestion() {
     if (_currentIndex < kEpdsQuestions.length - 1) {
       setState(() {
         _currentIndex++;
       });
     } else {
-      // Completed all 10 questions -> show result
-      setState(() {
-        _isSubmitted = true;
-      });
+      // Completed all 10 questions -> save and show result
+      _saveAndShowResult();
     }
   }
 
@@ -191,15 +263,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
     }
   }
 
-  int get _totalScore {
-    int score = 0;
-    _selectedOptionIndices.forEach((questionIdx, optionIdx) {
-      if (questionIdx < kEpdsQuestions.length) {
-        score += kEpdsQuestions[questionIdx].options[optionIdx].points;
-      }
-    });
-    return score;
-  }
+
 
   void _restartQuiz() {
     setState(() {
@@ -453,18 +517,20 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                 ),
               ),
 
-              // Next / Proceed Button (White Circle with Arrow)
+              // Next / Proceed Button (White Circle with Arrow or Loading)
               GestureDetector(
-                onTap: selectedOptionIndex != null
+                onTap: (selectedOptionIndex != null && !_isLoading)
                     ? _nextQuestion
                     : () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text("Please select an option to proceed"),
-                            duration: Duration(seconds: 1),
-                            backgroundColor: Color(0xFF4A5634),
-                          ),
-                        );
+                        if (selectedOptionIndex == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("Please answer all questions before continuing."),
+                              duration: Duration(seconds: 1),
+                              backgroundColor: Color(0xFF4A5634),
+                            ),
+                          );
+                        }
                       },
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 200),
@@ -483,12 +549,21 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                         ),
                       ],
                     ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.arrow_forward_rounded,
-                        color: Color(0xFF243015),
-                        size: 22,
-                      ),
+                    child: Center(
+                      child: _isLoading && _currentIndex == kEpdsQuestions.length - 1
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                color: Color(0xFF243015),
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.arrow_forward_rounded,
+                              color: Color(0xFF243015),
+                              size: 22,
+                            ),
                     ),
                   ),
                 ),
@@ -503,35 +578,30 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
 
   /// Results Screen shown upon completing all 10 EPDS questions (Fits 100% in 1 screen)
   Widget _buildResultView() {
-    final score = _totalScore;
+    final score = _finalScore ?? 0;
+    final categoryTitle = _finalRiskLevel ?? '';
+    final selfHarmFlag = _finalSelfHarmFlag ?? false;
 
-    String categoryTitle;
     String description;
     Color alertColor;
 
     if (score <= 9) {
-      categoryTitle = "Minimal Symptoms";
-      description =
-          "Your responses suggest low symptoms of distress or depression. Continue taking care of yourself and reaching out for support when needed.";
+      description = "Your responses suggest a lower level of concern at this time. Continue taking care of yourself and reaching out for support when needed.";
       alertColor = const Color(0xFFDFF0D8);
     } else if (score <= 12) {
-      categoryTitle = "Mild to Moderate Symptoms";
-      description =
-          "Your score indicates mild to moderate symptoms. It is very common post-birth. Sharing your feelings with a partner, friend, or doctor can be very helpful.";
+      description = "Your score indicates possible concern. It is very common post-birth. Sharing your feelings with a partner, friend, or doctor can be very helpful.";
       alertColor = const Color(0xFFFCF8E3);
     } else {
-      categoryTitle = "High Symptom Level";
-      description =
-          "Your responses indicate significant feelings of stress or sadness. You are not alone, mama. We strongly encourage talking with a healthcare professional.";
+      description = "Your responses indicate a higher likelihood of depression and professional assessment is recommended. You are not alone, mama.";
       alertColor = const Color(0xFFF2DEDE);
     }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 20.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Spacer(),
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+          const SizedBox(height: 8),
           Text(
             "assessment",
             style: GoogleFonts.cormorantGaramond(
@@ -611,10 +681,50 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                     color: const Color(0xFF555555),
                   ),
                 ),
+                const SizedBox(height: 10),
+                Text(
+                  "This questionnaire is a screening tool and is not a diagnosis. If you are concerned about how you are feeling, consider speaking with a qualified healthcare professional.",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 10,
+                    height: 1.3,
+                    fontStyle: FontStyle.italic,
+                    color: const Color(0xFF888888),
+                  ),
+                ),
+                if (selfHarmFlag) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF0F0),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFFFCCCC)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.favorite, color: Colors.redAccent, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            "We're glad you told us. Your safety matters. Please consider reaching out to a qualified healthcare professional or a trusted person for immediate support.",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              height: 1.4,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFFB30000),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          const Spacer(),
+          const SizedBox(height: 20),
           // Action Buttons
           Row(
             children: [
@@ -670,6 +780,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
           ),
           const SizedBox(height: 10),
         ],
+      ),
       ),
     );
   }

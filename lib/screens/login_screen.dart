@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../services/auth_service.dart';
 import 'home_dashboard_screen.dart';
+import 'otp_verification_screen.dart';
 import 'signup_screen.dart';
 
 /// Screen: Welcome Back / Log In Screen
@@ -16,16 +18,32 @@ import 'signup_screen.dart';
 /// - "don't have an account? sign up" footer link.
 /// - Interactive back button navigating to Home Dashboard screen.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final AuthService authService;
+
+  const LoginScreen({
+    super.key,
+    this.authService = const AuthService(),
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _phoneController =
-      TextEditingController(text: "+92 300 1234567");
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _isEmailAuth = false; // Toggle between phone and email auth
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   void _navigateBackToHome() {
     if (Navigator.of(context).canPop()) {
@@ -45,209 +63,343 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _handleSendOtp() {
+  // ------------------------------------------------------------
+  // LOGIN: SEND OTP
+  // ------------------------------------------------------------
+
+  Future<void> _handleSendOtp() async {
+    FocusScope.of(context).unfocus();
+
+    // Validate the phone number using the existing AuthService method.
+    final normalizedPhone =
+        widget.authService.normalizePakistaniPhoneNumber(
+      _phoneController.text,
+    );
+
+    if (normalizedPhone == null) {
+      _showError(
+        _phoneController.text.trim().isEmpty
+            ? 'Please enter your phone number.'
+            : 'Please enter a valid Pakistani phone number.',
+      );
+      return;
+    }
+
     setState(() {
       _isLoading = true;
     });
 
-    Future.delayed(const Duration(milliseconds: 500), () {
+    try {
+      // Send a REAL Firebase SMS OTP.
+      await widget.authService.sendOtp(normalizedPhone);
+
       if (!mounted) return;
+
       setState(() {
         _isLoading = false;
       });
 
-      _showOtpVerificationModal();
-    });
+      // Navigate to the existing OtpVerificationScreen.
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) {
+            return OtpVerificationScreen(
+              phoneNumber: normalizedPhone,
+              authService: widget.authService,
+              onVerified: () async {
+                await _completeLogin();
+              },
+            );
+          },
+        ),
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+      });
+
+      _showFirebaseError(e.code);
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+      });
+
+      _showError('Something went wrong. Please try again.');
+    }
   }
 
-  void _showOtpVerificationModal() {
-    final List<TextEditingController> otpControllers =
-        List.generate(4, (_) => TextEditingController());
-    bool isVerifying = false;
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final scaffoldMessenger = ScaffoldMessenger.maybeOf(context);
+  // ------------------------------------------------------------
+  // LOGIN: POST-OTP VERIFICATION
+  // ------------------------------------------------------------
 
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Container(
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 24,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 28,
+  Future<void> _completeLogin() async {
+    try {
+      // Check whether the authenticated user has a Firestore profile.
+      final isRegistered =
+          await widget.authService.isRegisteredUser();
+
+      if (!mounted) return;
+
+      if (isRegistered) {
+        // User exists in Firestore — login successful.
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF2C3E2D),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            content: Text(
+              'Welcome back! You are now logged in 🌸',
+              style: GoogleFonts.plusJakartaSans(
+                color: Colors.white,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
-          decoration: const BoxDecoration(
-            color: Color(0xFFFAF6EE),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        );
+
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => const HomeDashboardScreen(),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD6CFC4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                "Enter Verification Code 📱",
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF2C3E2D),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                "We sent a 4-digit OTP code to ${_phoneController.text}:",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  color: const Color(0xFF6B726E),
-                ),
-              ),
-              const SizedBox(height: 24),
+          (route) => false,
+        );
+      } else {
+        // Phone authenticated but no NurtureAI account exists.
+        // Sign out and redirect to sign up.
+        await widget.authService.signOut();
 
-              // 4-Digit OTP Boxes
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: List.generate(4, (index) {
-                  return SizedBox(
-                    width: 55,
-                    height: 60,
-                    child: TextField(
-                      controller: otpControllers[index],
-                      autofocus: index == 0,
-                      textAlign: TextAlign.center,
-                      keyboardType: TextInputType.number,
-                      maxLength: 1,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF2C3E2D),
-                      ),
-                      decoration: InputDecoration(
-                        counterText: "",
-                        filled: true,
-                        fillColor: Colors.white,
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: Color(0xFFE2DBD0)),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF2C3E2D),
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                      onChanged: (value) {
-                        if (value.isNotEmpty && index < 3) {
-                          FocusScope.of(context).nextFocus();
-                        }
-                      },
-                    ),
-                  );
-                }),
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFFDC6A73),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            content: Text(
+              'This phone number is not registered. Please create an account first.',
+              style: GoogleFonts.plusJakartaSans(
+                color: Colors.white,
               ),
-              const SizedBox(height: 24),
+            ),
+          ),
+        );
 
-              // Verify & Log In Button
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: isVerifying
-                      ? null
-                      : () {
-                          setModalState(() {
-                            isVerifying = true;
-                          });
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => const SignUpScreen(),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
 
-                          Future.delayed(const Duration(milliseconds: 600), () {
-                            if (!mounted) return;
-                            if (navigator.canPop()) {
-                              navigator.pop();
-                            }
+      _showError(
+        'Login verification failed. Please try again.',
+      );
+    }
+  }
 
-                            scaffoldMessenger?.showSnackBar(
-                              SnackBar(
-                                backgroundColor: const Color(0xFF2C3E2D),
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                content: Text(
-                                  "Welcome back, Aisha! Phone verified & logged in 🌸",
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            );
+  // ------------------------------------------------------------
+  // LOGIN: EMAIL
+  // ------------------------------------------------------------
 
-                            _navigateBackToHome();
-                          });
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFDC6A73),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                  ),
-                  child: isVerifying
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2.5,
-                          ),
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              "verify & log in",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Icon(
-                              Icons.arrow_forward_rounded,
-                              color: Colors.white,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                ),
+  Future<void> _handleEmailLogin() async {
+    FocusScope.of(context).unfocus();
+
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (email.isEmpty || !email.contains('@')) {
+      _showError('Please enter a valid email address.');
+      return;
+    }
+
+    if (password.isEmpty) {
+      _showError('Please enter your password.');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await widget.authService.loginWithEmail(
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
+
+      final isRegistered = await widget.authService.isRegisteredUser();
+
+      if (!mounted) return;
+
+      if (isRegistered) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF2C3E2D),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            content: Text(
+              'Welcome back! You are now logged in \uD83C\uDF38',
+              style: GoogleFonts.plusJakartaSans(
+                color: Colors.white,
+                fontWeight: FontWeight.w500,
               ),
-            ],
+            ),
+          ),
+        );
+
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => const HomeDashboardScreen(),
+          ),
+          (route) => false,
+        );
+      } else {
+        await widget.authService.signOut();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFFDC6A73),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            content: Text(
+              'This email is not registered with a NurtureAI profile. Please create an account first.',
+              style: GoogleFonts.plusJakartaSans(
+                color: Colors.white,
+              ),
+            ),
+          ),
+        );
+
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => const SignUpScreen(),
+          ),
+        );
+      }
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      _showFirebaseError(e.code);
+    } catch (e) {
+      if (!mounted) return;
+      _showError('Something went wrong. Please try again.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleForgotPassword() async {
+    final email = _emailController.text.trim();
+
+    if (email.isEmpty || !email.contains('@')) {
+      _showError('Please enter a valid email address to reset your password.');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await widget.authService.sendPasswordResetEmail(email);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFF2C3E2D),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          content: Text(
+            'Password reset email sent. Please check your inbox.',
+            style: GoogleFonts.plusJakartaSans(
+              color: Colors.white,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      _showFirebaseError(e.code);
+    } catch (e) {
+      if (!mounted) return;
+      _showError('Something went wrong. Please try again.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------
+  // FIREBASE ERROR HANDLING
+  // ------------------------------------------------------------
+
+  void _showFirebaseError(String code) {
+    _showError(
+      AuthException(code).userFriendlyMessage,
+    );
+  }
+
+  // ------------------------------------------------------------
+  // ERROR SNACKBAR
+  // ------------------------------------------------------------
+
+  void _showError(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: const Color(0xFFDC6A73),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        content: Text(
+          message,
+          style: GoogleFonts.plusJakartaSans(
+            color: Colors.white,
           ),
         ),
       ),
     );
   }
 
+  // ------------------------------------------------------------
+  // NAVIGATION
+  // ------------------------------------------------------------
+
   void _showSignUpModal() {
     Navigator.of(context).push(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            SignUpScreen(),
+            const SignUpScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },
@@ -371,7 +523,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
               // LAYER 5: Main Content (Header Text & Login Form Card)
               SafeArea(
-                child: Padding(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,103 +605,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Field: "phone number"
-                            Text(
-                              "phone number",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: textColor,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            TextField(
-                              controller: _phoneController,
-                              keyboardType: TextInputType.phone,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13.5,
-                                color: textColor,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: "+92 300 1234567",
-                                hintStyle: GoogleFonts.plusJakartaSans(
-                                  color: const Color(0xFFA5ACA8),
-                                  fontSize: 13.5,
-                                ),
-                                prefixIcon: const Icon(
-                                  Icons.smartphone_outlined,
-                                  color: Color(0xFF5A665E),
-                                  size: 19,
-                                ),
-                                filled: true,
-                                fillColor: const Color(0xFFFAF8F5),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                  horizontal: 14,
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFEEE8DF),
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  borderSide: const BorderSide(
-                                    color: textColor,
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 18),
-
-                            // Primary Action Button: "send otp ->"
-                            SizedBox(
-                              width: double.infinity,
-                              height: 48,
-                              child: ElevatedButton(
-                                onPressed: _isLoading ? null : _handleSendOtp,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFDC6A73), // Coral pink button color
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  shadowColor: const Color(0xFFDC6A73).withValues(alpha: 0.25),
-                                ),
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          color: Colors.white,
-                                          strokeWidth: 2.2,
-                                        ),
-                                      )
-                                    : Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            "send otp",
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          const Icon(
-                                            Icons.arrow_forward_rounded,
-                                            color: Colors.white,
-                                            size: 17,
-                                          ),
-                                        ],
-                                      ),
-                              ),
-                            ),
+                            _buildToggle(textColor),
+                            const SizedBox(height: 20),
+                            if (!_isEmailAuth) _buildPhoneForm(textColor) else _buildEmailForm(textColor),
 
                             const SizedBox(height: 20),
 
@@ -583,6 +641,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 // Google Button
+                                // TODO: Implement Google Sign-In when required.
                                 _buildSocialButton(
                                   child: Text(
                                     "G",
@@ -592,29 +651,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                       color: const Color(0xFF4285F4),
                                     ),
                                   ),
-                                  onTap: _handleSendOtp,
                                 ),
                                 const SizedBox(width: 16),
 
-                                // Apple Button
+                                // TODO: Implement Apple Sign-In when required.
                                 _buildSocialButton(
                                   child: const Icon(
                                     Icons.apple_rounded,
                                     color: textColor,
                                     size: 22,
                                   ),
-                                  onTap: _handleSendOtp,
                                 ),
                                 const SizedBox(width: 16),
 
-                                // Leaf Guest Button
+                                // TODO: Implement guest/leaf login when required.
                                 _buildSocialButton(
                                   child: const Icon(
                                     Icons.eco_outlined,
                                     color: Color(0xFF536E52),
                                     size: 20,
                                   ),
-                                  onTap: _handleSendOtp,
                                 ),
                               ],
                             ),
@@ -674,6 +730,332 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         child: Center(child: child),
       ),
+    );
+  }
+
+  Widget _buildToggle(Color textColor) {
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAF8F5),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFEEE8DF)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _isEmailAuth = false),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: !_isEmailAuth ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: !_isEmailAuth
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          )
+                        ]
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  "Phone",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: !_isEmailAuth ? FontWeight.bold : FontWeight.w500,
+                    color: !_isEmailAuth ? textColor : const Color(0xFFA5ACA8),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _isEmailAuth = true),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: _isEmailAuth ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: _isEmailAuth
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          )
+                        ]
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  "Email",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: _isEmailAuth ? FontWeight.bold : FontWeight.w500,
+                    color: _isEmailAuth ? textColor : const Color(0xFFA5ACA8),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPhoneForm(Color textColor) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          "phone number",
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: textColor,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _phoneController,
+          keyboardType: TextInputType.phone,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13.5,
+            color: textColor,
+            fontWeight: FontWeight.w500,
+          ),
+          decoration: InputDecoration(
+            hintText: "+92 300 1234567",
+            hintStyle: GoogleFonts.plusJakartaSans(
+              color: const Color(0xFFA5ACA8),
+              fontSize: 13.5,
+            ),
+            prefixIcon: const Icon(
+              Icons.smartphone_outlined,
+              color: Color(0xFF5A665E),
+              size: 19,
+            ),
+            filled: true,
+            fillColor: const Color(0xFFFAF8F5),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 12,
+              horizontal: 14,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: Color(0xFFEEE8DF)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: textColor, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: ElevatedButton(
+            onPressed: _isLoading ? null : _handleSendOtp,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC6A73),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              shadowColor: const Color(0xFFDC6A73).withValues(alpha: 0.25),
+            ),
+            child: _isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2.2,
+                    ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "send otp",
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        color: Colors.white,
+                        size: 17,
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmailForm(Color textColor) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          "email",
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: textColor,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13.5,
+            color: textColor,
+            fontWeight: FontWeight.w500,
+          ),
+          decoration: InputDecoration(
+            hintText: "you@example.com",
+            hintStyle: GoogleFonts.plusJakartaSans(
+              color: const Color(0xFFA5ACA8),
+              fontSize: 13.5,
+            ),
+            prefixIcon: const Icon(
+              Icons.email_outlined,
+              color: Color(0xFF5A665E),
+              size: 19,
+            ),
+            filled: true,
+            fillColor: const Color(0xFFFAF8F5),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 12,
+              horizontal: 14,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: Color(0xFFEEE8DF)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: textColor, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "password",
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: textColor,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _passwordController,
+          obscureText: _obscurePassword,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13.5,
+            color: textColor,
+            fontWeight: FontWeight.w500,
+          ),
+          decoration: InputDecoration(
+            hintText: "••••••••",
+            hintStyle: GoogleFonts.plusJakartaSans(
+              color: const Color(0xFFA5ACA8),
+              fontSize: 13.5,
+            ),
+            prefixIcon: const Icon(
+              Icons.lock_outline_rounded,
+              color: Color(0xFF5A665E),
+              size: 19,
+            ),
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                color: const Color(0xFF5A665E),
+                size: 19,
+              ),
+              onPressed: () {
+                setState(() {
+                  _obscurePassword = !_obscurePassword;
+                });
+              },
+            ),
+            filled: true,
+            fillColor: const Color(0xFFFAF8F5),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 12,
+              horizontal: 14,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: Color(0xFFEEE8DF)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: textColor, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: GestureDetector(
+            onTap: _isLoading ? null : _handleForgotPassword,
+            child: Text(
+              "forgot password?",
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFFDC6A73),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: ElevatedButton(
+            onPressed: _isLoading ? null : _handleEmailLogin,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF2C3E2D), // Deep green for email login
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              shadowColor: const Color(0xFF2C3E2D).withValues(alpha: 0.25),
+            ),
+            child: _isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2.2,
+                    ),
+                  )
+                : Text(
+                    "login",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+          ),
+        ),
+      ],
     );
   }
 }
