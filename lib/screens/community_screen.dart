@@ -1,19 +1,74 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
 
-/// Screen: Community ("community")
-/// Recreates Reference Image 3 UI with 100% pixel precision:
-/// - Top-left lowercase serif title: "community"
-/// - Subtitle: "You're not alone here."
-/// - Interactive filter chips: "all", "following", "saved".
-/// - Top-right green hill with pink flowers & leaves vector artwork (community_top_vector.png).
-/// - Bottom-left botanical leaves branch vector artwork (community_bottom_vector.png).
-/// - Interactive community encouragement cards ("You've got this 💜...", "A reminder to be kind to yourself today 🌸").
-/// - Interactive heart like counter buttons.
-/// - Floating action button (+) to post new encouragement.
-/// - Top-left back button navigating directly to Home Dashboard.
+// --- Models ---
+class CommunityComment {
+  final String id;
+  final String userName;
+  final String avatarEmoji;
+  final String text;
+  final String timeAgo;
+
+  CommunityComment({
+    required this.id,
+    required this.userName,
+    required this.avatarEmoji,
+    required this.text,
+    required this.timeAgo,
+  });
+}
+
+class CommunityPost {
+  final String id;
+  final String userName;
+  final String avatarEmoji;
+  final String categoryTag;
+  final String timeAgo;
+  final String text;
+  int supportCount;
+  int congratsCount;
+  int sameCount;
+  bool isSupported;
+  bool isCongratulated;
+  bool isSame;
+  final List<CommunityComment> comments;
+  bool isCommentsExpanded;
+
+  CommunityPost({
+    required this.id,
+    required this.userName,
+    required this.avatarEmoji,
+    required this.categoryTag,
+    required this.timeAgo,
+    required this.text,
+    this.supportCount = 0,
+    this.congratsCount = 0,
+    this.sameCount = 0,
+    this.isSupported = false,
+    this.isCongratulated = false,
+    this.isSame = false,
+    List<CommunityComment>? comments,
+    this.isCommentsExpanded = false,
+  }) : this.comments = comments != null ? List<CommunityComment>.from(comments) : <CommunityComment>[];
+}
+
+class ExploreCategory {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+
+  const ExploreCategory({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+  });
+}
+
 class CommunityScreen extends StatefulWidget {
   const CommunityScreen({super.key});
 
@@ -22,16 +77,141 @@ class CommunityScreen extends StatefulWidget {
 }
 
 class _CommunityScreenState extends State<CommunityScreen> {
-  // Filter chips state
-  String _selectedFilter = "all";
+  // Collapsible Our Values state
+  bool _isValuesExpanded = false;
 
-  // Post 1 state
-  int _post1Likes = 24;
-  bool _post1Liked = false;
+  // Text controllers for comments/replies
+  final Map<String, TextEditingController> _commentControllers = {};
 
-  // Post 2 state
-  int _post2Likes = 18;
-  bool _post2Liked = false;
+  TextEditingController _getCommentController(String postId) {
+    return _commentControllers.putIfAbsent(postId, () => TextEditingController());
+  }
+
+  @override
+  void dispose() {
+    for (var controller in _commentControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  // Custom Posts Data State
+  final List<CommunityPost> _feedPosts = [
+    CommunityPost(
+      id: "1",
+      userName: "DailyQuestion",
+      avatarEmoji: "🌈",
+      categoryTag: "In General",
+      timeAgo: "23h",
+      text: "How have your priorities changed in the last few years?",
+      supportCount: 3,
+      congratsCount: 1,
+      sameCount: 5,
+      comments: [
+        CommunityComment(
+          id: "c1",
+          userName: "blooming_mama",
+          avatarEmoji: "🌸",
+          text: "I've started focusing more on my mental health since having a baby. Self-care is so important! ❤️",
+          timeAgo: "10h ago",
+        ),
+        CommunityComment(
+          id: "c2",
+          userName: "jess_parenting",
+          avatarEmoji: "🌻",
+          text: "Career was #1 before, but now my little one is my absolute priority. Time flies so fast!",
+          timeAgo: "6h ago",
+        ),
+      ],
+    ),
+    CommunityPost(
+      id: "2",
+      userName: "grumpyhoney",
+      avatarEmoji: "🎭",
+      categoryTag: "In Ask a Question",
+      timeAgo: "3d",
+      text: "do yall have any tips to quit vaping???",
+      supportCount: 12,
+      congratsCount: 0,
+      sameCount: 8,
+      comments: [
+        CommunityComment(
+          id: "c3",
+          userName: "supportive_sis",
+          avatarEmoji: "💪",
+          text: "Try chewing sugar-free gum or using a stress ball when you get cravings. You've got this! 🙌",
+          timeAgo: "2d ago",
+        ),
+      ],
+    ),
+    CommunityPost(
+      id: "3",
+      userName: "Cleo Clawscratch",
+      avatarEmoji: "🐈‍⬛",
+      categoryTag: "In General",
+      timeAgo: "4d",
+      text: "For people with ADHD and autism: Okay, so do you have problems understanding yourself? Do you ever wonder why you're different? Well, guess what, you're not alone! Let's build a safe space to share.",
+      supportCount: 7,
+      congratsCount: 4,
+      sameCount: 2,
+      comments: [],
+    ),
+  ];
+
+  // Explore Categories list
+  final List<ExploreCategory> _exploreCategories = const [
+    ExploreCategory(
+      title: "General",
+      subtitle: "What's up?",
+      icon: Icons.chat_bubble_outline_rounded,
+      color: Color(0xFFF3C471), // Warm amber yellow
+    ),
+    ExploreCategory(
+      title: "Ask a Question",
+      subtitle: "Get & give advice",
+      icon: Icons.help_outline_rounded,
+      color: Color(0xFF9E77C2), // Pastel violet
+    ),
+    ExploreCategory(
+      title: "Words of Affirmation",
+      subtitle: "Positive words to uplift",
+      icon: Icons.notifications_none_rounded,
+      color: Color(0xFFDC6A73), // Coral pink
+    ),
+    ExploreCategory(
+      title: "Space to Vent",
+      subtitle: "Get it out of your head",
+      icon: Icons.air_rounded,
+      color: Color(0xFF839274), // Sage olive
+    ),
+    ExploreCategory(
+      title: "Motivational Quotes",
+      subtitle: "Words to inspire",
+      icon: Icons.card_giftcard_rounded,
+      color: Color(0xFF5CA39D), // Soft teal
+    ),
+    ExploreCategory(
+      title: "Gratitude",
+      subtitle: "What do you appreciate?",
+      icon: Icons.favorite_border_rounded,
+      color: Color(0xFFEE8F95), // Blush rose
+    ),
+    ExploreCategory(
+      title: "Struggling Lately",
+      subtitle: "We've been there.",
+      icon: Icons.cloud_queue_rounded,
+      color: Color(0xFFD3626D), // Deep coral
+    ),
+    ExploreCategory(
+      title: "Combatting Loneliness",
+      subtitle: "You are not alone.",
+      icon: Icons.radar_rounded,
+      color: Color(0xFF5D8EA2), // Muted slate blue
+    ),
+  ];
+
+  // User tab selection in "Me" page: 'posts' or 'replies'
+  String _myActivityTab = 'posts';
 
   void _navigateBackToHome() {
     if (Navigator.of(context).canPop()) {
@@ -39,10 +219,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
     } else {
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              const HomeDashboardScreen(),
-          transitionsBuilder:
-              (context, animation, secondaryAnimation, child) {
+          pageBuilder: (context, animation, secondaryAnimation) => const HomeDashboardScreen(),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
             return FadeTransition(opacity: animation, child: child);
           },
           transitionDuration: const Duration(milliseconds: 200),
@@ -52,124 +230,187 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   void _openCreatePostModal() {
-    final controller = TextEditingController();
+    final textController = TextEditingController();
+    String selectedTag = "General";
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) {
-        return Container(
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 24,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 28,
-          ),
-          decoration: const BoxDecoration(
-            color: Color(0xFFFAF6EE),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD6CFC4),
-                    borderRadius: BorderRadius.circular(2),
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 24,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 28,
+              ),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFAF6EE),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD6CFC4),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                "Share Encouragement 💜",
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF2C3E2D),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                "Send a gentle note of love to fellow mamas.",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  color: const Color(0xFF6B726E),
-                ),
-              ),
-              const SizedBox(height: 20),
+                  const SizedBox(height: 20),
+                  Text(
+                    "create a post 🌸",
+                    style: GoogleFonts.cormorantGaramond(
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF2C3E2D),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
 
-              // Post Text Input
-              TextField(
-                controller: controller,
-                maxLines: 4,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15,
-                  color: const Color(0xFF2C3E2D),
-                ),
-                decoration: InputDecoration(
-                  hintText: "Write your message of love & support...",
-                  hintStyle: GoogleFonts.plusJakartaSans(
-                    color: const Color(0xFF9E9E9E),
-                    fontSize: 14,
+                  // Tag dropdown selection
+                  Text(
+                    "Select Category",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF5A665E),
+                    ),
                   ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.all(16),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide.none,
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFEEE8DF)),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: selectedTag,
+                        isExpanded: true,
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF2C3E2D)),
+                        items: _exploreCategories.map((cat) {
+                          return DropdownMenuItem<String>(
+                            value: cat.title,
+                            child: Text(
+                              cat.title,
+                              style: GoogleFonts.plusJakartaSans(fontSize: 14, color: const Color(0xFF2C3E2D)),
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setModalState(() {
+                              selectedTag = val;
+                            });
+                          }
+                        },
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 24),
+                  const SizedBox(height: 16),
 
-              // Post Button
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        backgroundColor: const Color(0xFF2C3E2D),
-                        behavior: SnackBarBehavior.floating,
+                  // Post Input
+                  TextField(
+                    controller: textController,
+                    maxLines: 4,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14.5,
+                      color: const Color(0xFF2C3E2D),
+                    ),
+                    decoration: InputDecoration(
+                      hintText: "What's on your mind today, mama?",
+                      hintStyle: GoogleFonts.plusJakartaSans(
+                        color: const Color(0xFF9E9E9E),
+                        fontSize: 14,
+                      ),
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.all(16),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: const BorderSide(color: Color(0xFFEEE8DF)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: const BorderSide(color: Color(0xFF849467), width: 1.5),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Post Action Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (textController.text.trim().isEmpty) return;
+                        Navigator.pop(context);
+
+                        // Dynamically insert post in local feed state
+                        setState(() {
+                          _feedPosts.insert(
+                            0,
+                            CommunityPost(
+                              id: DateTime.now().millisecondsSinceEpoch.toString(),
+                              userName: "you",
+                              avatarEmoji: "✨",
+                              categoryTag: "In $selectedTag",
+                              timeAgo: "just now",
+                              text: textController.text.trim(),
+                            ),
+                          );
+                        });
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: const Color(0xFF2C3E2D),
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            content: Text(
+                              "Your post has been shared! 🌸",
+                              style: GoogleFonts.plusJakartaSans(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFE07A7F), // Nurture pink/coral color
+                        elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        content: Text(
-                          "Your message was shared with the community! 🌸",
-                          style: GoogleFonts.plusJakartaSans(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w500,
-                          ),
+                      ),
+                      child: Text(
+                        "Share to Feed",
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
                         ),
                       ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2C3E2D),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  child: Text(
-                    "Post to Community",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -180,343 +421,1168 @@ class _CommunityScreenState extends State<CommunityScreen> {
     const backgroundColor = Color(0xFFFAF6EE); // Warm soft off-white cream
     const textColor = Color(0xFF2C3E2D); // Deep forest olive green
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFECE7DF),
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 430,
-            maxHeight: 932,
-          ),
-          width: double.infinity,
-          height: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.10),
-                blurRadius: 25,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              // LAYER 0: Top-Left Green & Pink Organic Watercolor Blob (Behind Top Text)
-              Positioned(
-                top: -45,
-                left: -35,
-                width: 420,
-                height: 420,
-                child: Opacity(
-                  opacity: 0.32,
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFECE7DF),
+        body: Center(
+          child: Container(
+            constraints: const BoxConstraints(
+              maxWidth: 430,
+              maxHeight: 932,
+            ),
+            width: double.infinity,
+            height: double.infinity,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.10),
+                  blurRadius: 25,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Stack(
+              children: [
+                // --- Background Vectors ---
+                Positioned(
+                  top: -45,
+                  left: -35,
+                  width: 420,
+                  height: 420,
+                  child: Opacity(
+                    opacity: 0.28,
+                    child: IgnorePointer(
+                      child: Image.asset(
+                        'assets/images/organic_blobs.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.topLeft,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 120,
+                  right: -10,
+                  width: 290,
                   child: IgnorePointer(
                     child: Image.asset(
-                      'assets/images/organic_blobs.png',
+                      'assets/images/community_top_vector.png',
                       fit: BoxFit.contain,
-                      alignment: Alignment.topLeft,
+                      alignment: Alignment.bottomRight,
                     ),
                   ),
                 ),
-              ),
-
-              // LAYER 1: Right-Side Green Hill Vector Artwork (Bottom Touches Bottom of Screen)
-              Positioned(
-                top: 100,
-                bottom: 0,
-                right: -10,
-                width: 290,
-                child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/community_top_vector.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.bottomRight,
+                Positioned(
+                  bottom: -10,
+                  left: -25,
+                  width: 170,
+                  child: IgnorePointer(
+                    child: Image.asset(
+                      'assets/images/community_bottom_vector.png',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomLeft,
+                    ),
                   ),
                 ),
-              ),
 
-              // LAYER 2: Bottom-Left Botanical Leaves Branch Vector Artwork
-              Positioned(
-                bottom: -10,
-                left: -25,
-                width: 170,
-                child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/community_bottom_vector.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.bottomLeft,
-                  ),
-                ),
-              ),
-
-              // LAYER 3: Top Navigation Bar with Back Button
-              Positioned(
-                top: 45,
-                left: 24,
-                right: 24,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Back Button to Home Dashboard
-                    GestureDetector(
-                      onTap: _navigateBackToHome,
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: textColor,
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // LAYER 4: Title & Subtitle
-              Positioned(
-                top: 100,
-                left: 28,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Title: "community"
-                    Text(
-                      "community",
-                      style: GoogleFonts.cormorantGaramond(
-                        fontSize: 38,
-                        fontWeight: FontWeight.bold,
-                        height: 1.0,
-                        color: textColor,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Subtitle: "You're not alone here."
-                    Text(
-                      "You're not alone here.",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Filter Chips Bar (all, following, saved)
-                    Row(
-                      children: [
-                        _buildFilterChip("all"),
-                        const SizedBox(width: 20),
-                        _buildFilterChip("following"),
-                        const SizedBox(width: 20),
-                        _buildFilterChip("saved"),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              // LAYER 5: Community Post Card 1 ("You've got this 💜...")
-              Positioned(
-                top: 240,
-                left: 24,
-                width: 175,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFDEAE8), // Soft pastel pink card color
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
+                // --- Layout Content ---
+                SafeArea(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        "You've got this 💜\nparenting is love,\nlearning and growth-\none day at a time.",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          height: 1.4,
-                          color: textColor,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
+                      // Navigation Bar Header
+                      _buildHeaderNavigation(textColor),
 
-                      // Heart Like Counter Button
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _post1Liked = !_post1Liked;
-                            _post1Likes += _post1Liked ? 1 : -1;
-                          });
-                        },
-                        child: Row(
+                      // Lowercase serif title & description
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.favorite_rounded,
-                              color: const Color(0xFFDC6A73),
-                              size: 18,
-                            ),
-                            const SizedBox(width: 6),
                             Text(
-                              "$_post1Likes",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
+                              "community",
+                              style: GoogleFonts.cormorantGaramond(
+                                fontSize: 42,
                                 fontWeight: FontWeight.bold,
+                                height: 1.0,
                                 color: textColor,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              "Supporting each other",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF5A665E),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
 
-              // LAYER 6: Community Post Card 2 ("A reminder to be kind to yourself today 🌸")
-              Positioned(
-                top: 440,
-                left: 110,
-                width: 170,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFDEAE8), // Soft pastel pink card color
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "A reminder to be\nkind to yourself\ntoday 🌸",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
+                      // Tab selectors
+                      TabBar(
+                        dividerColor: const Color(0xFFEEE8DF),
+                        indicatorColor: const Color(0xFF849467),
+                        indicatorSize: TabBarIndicatorSize.tab,
+                        labelColor: textColor,
+                        unselectedLabelColor: const Color(0xFF7A827D),
+                        labelStyle: GoogleFonts.plusJakartaSans(
                           fontWeight: FontWeight.bold,
-                          height: 1.4,
-                          color: textColor,
+                          fontSize: 14.5,
                         ),
+                        unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14.5,
+                        ),
+                        tabs: const [
+                          Tab(text: "Feed"),
+                          Tab(text: "Explore"),
+                          Tab(text: "Me"),
+                        ],
                       ),
-                      const SizedBox(height: 12),
 
-                      // Heart Like Counter Button for Card 2
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _post2Liked = !_post2Liked;
-                            _post2Likes += _post2Liked ? 1 : -1;
-                          });
-                        },
-                        child: Row(
+                      // Tab Views
+                      Expanded(
+                        child: TabBarView(
+                          physics: const BouncingScrollPhysics(),
                           children: [
-                            Icon(
-                              Icons.favorite_rounded,
-                              color: const Color(0xFFDC6A73),
-                              size: 16,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              "$_post2Likes",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.bold,
-                                color: textColor,
-                              ),
-                            ),
+                            _buildFeedTabContent(),
+                            _buildExploreTabContent(),
+                            _buildMeTabContent(),
                           ],
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
 
-              // LAYER 7: Floating Action Button (+) to Add New Post
-              Positioned(
-                bottom: 36,
-                right: 28,
-                child: GestureDetector(
-                  onTap: _openCreatePostModal,
-                  child: Container(
-                    width: 58,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDC6A73), // Soft coral pink button color matching image
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFDC6A73).withValues(alpha: 0.35),
-                          blurRadius: 14,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
+                // Floating Action Button
+                Positioned(
+                  bottom: 24,
+                  right: 20,
+                  child: FloatingActionButton(
+                    onPressed: _openCreatePostModal,
+                    backgroundColor: const Color(0xFFE07A7F), // Nurture Coral Pink
+                    elevation: 6,
+                    shape: const CircleBorder(),
                     child: const Icon(
-                      Icons.add_rounded,
+                      Icons.create_rounded, // Feather/write replacement icon
                       color: Colors.white,
-                      size: 32,
+                      size: 26,
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildFilterChip(String label) {
-    final isSelected = _selectedFilter == label;
+  // --- Header Navigation & Statistics Pill Widgets ---
+  Widget _buildHeaderNavigation(Color textColor) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Back Button
+          GestureDetector(
+            onTap: _navigateBackToHome,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.9),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Color(0xFF2C3E2D),
+                size: 16,
+              ),
+            ),
+          ),
+
+          // Streak statistics row
+          Row(
+            children: [
+              _buildStatBadge("🔥", "0"),
+              const SizedBox(width: 6),
+              _buildStatBadge("⚡", "0"),
+              const SizedBox(width: 6),
+              _buildStatBadge("💎", "0/9"),
+              const SizedBox(width: 10),
+              // Upgrade Button
+              GestureDetector(
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text("Upgrade premium features coming soon! 🌸", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+                      backgroundColor: const Color(0xFF2C3E2D),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE07A7F),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFE07A7F).withValues(alpha: 0.25),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    "UPGRADE",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatBadge(String emoji, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEEE8DF)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(emoji, style: const TextStyle(fontSize: 12.5)),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 11.5,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF2C3E2D),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- 1. Feed Tab View ---
+  Widget _buildFeedTabContent() {
+    return ListView.builder(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 16.0, bottom: 80.0),
+      itemCount: _feedPosts.length + 2, // Collapsible values + mind card + list
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return _buildValuesSection();
+        } else if (index == 1) {
+          return _buildWhatsOnYourMindCard();
+        } else {
+          final post = _feedPosts[index - 2];
+          return _buildPostCard(post);
+        }
+      },
+    );
+  }
+
+  // Collapsible Our Values accordion matching mock
+  Widget _buildValuesSection() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEEE8DF)),
+      ),
+      child: Column(
+        children: [
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _isValuesExpanded = !_isValuesExpanded;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  const Text("❤️", style: TextStyle(fontSize: 16)),
+                  const SizedBox(width: 8),
+                  Text(
+                    "Our Values",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF2C3E2D),
+                    ),
+                  ),
+                  const Spacer(),
+                  AnimatedRotation(
+                    turns: _isValuesExpanded ? 0.5 : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: Color(0xFF7A827D),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_isValuesExpanded) ...[
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.0),
+              child: Divider(height: 1, color: Color(0xFFEEE8DF)),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildValuePoint("🤝 Respect", "Treat all mothers with kindness, dignity, and warmth. We are a judgement-free zone."),
+                  const SizedBox(height: 8),
+                  _buildValuePoint("🔒 Safety", "We protect confidentiality. Please preserve user privacy at all times."),
+                  const SizedBox(height: 8),
+                  _buildValuePoint("🌸 Support", "Lift up one another. Offer soft congrats, same feelings, or general comfort."),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildValuePoint(String title, String desc) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12.5,
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFF2C3E2D),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          desc,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11.5,
+            color: const Color(0xFF6B726E),
+            height: 1.35,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWhatsOnYourMindCard() {
+    return GestureDetector(
+      onTap: _openCreatePostModal,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFEEE8DF)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            // Avatar
+            Container(
+              width: 38,
+              height: 38,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFAF6EE),
+                shape: BoxShape.circle,
+              ),
+              child: const Center(
+                child: Text("🐱", style: TextStyle(fontSize: 18)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                "What's on your mind?",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: const Color(0xFF9E9E9E),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPostCard(CommunityPost post) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFEEE8DF)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Post Header
+          Padding(
+            padding: const EdgeInsets.only(left: 16, right: 16, top: 14, bottom: 8),
+            child: Row(
+              children: [
+                // Avatar
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF1F5EE),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(child: Text(post.avatarEmoji, style: const TextStyle(fontSize: 20))),
+                ),
+                const SizedBox(width: 12),
+                // Name & Tag
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        post.userName,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF2C3E2D),
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        post.categoryTag,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF849467),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Time & Actions
+                Text(
+                  post.timeAgo,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    color: const Color(0xFF9E9E9E),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                IconButton(
+                  icon: const Icon(Icons.share_outlined, color: Color(0xFF7A827D), size: 18),
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text("Link copied to clipboard! 🌸", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+                        backgroundColor: const Color(0xFF2C3E2D),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          // Post Content
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
+            child: Text(
+              post.text,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13.5,
+                color: const Color(0xFF2C3E2D),
+                height: 1.45,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 8),
+          const Divider(height: 1, color: Color(0xFFEEE8DF)),
+
+          // Reaction Actions Row (Support, Congrats, Same)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                Expanded(
+                  child: _buildReactionButton(
+                    icon: "🙌",
+                    label: "support",
+                    count: post.supportCount,
+                    isActive: post.isSupported,
+                    onTap: () {
+                      setState(() {
+                        post.isSupported = !post.isSupported;
+                        post.supportCount += post.isSupported ? 1 : -1;
+                      });
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: _buildReactionButton(
+                    icon: "🎉",
+                    label: "congrats",
+                    count: post.congratsCount,
+                    isActive: post.isCongratulated,
+                    onTap: () {
+                      setState(() {
+                        post.isCongratulated = !post.isCongratulated;
+                        post.congratsCount += post.isCongratulated ? 1 : -1;
+                      });
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: _buildReactionButton(
+                    icon: "❤️",
+                    label: "same!",
+                    count: post.sameCount,
+                    isActive: post.isSame,
+                    onTap: () {
+                      setState(() {
+                        post.isSame = !post.isSame;
+                        post.sameCount += post.isSame ? 1 : -1;
+                      });
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: _buildReactionButton(
+                    icon: "💬",
+                    label: post.comments.length == 1 ? "reply" : "replies",
+                    count: post.comments.length,
+                    isActive: post.isCommentsExpanded,
+                    onTap: () {
+                      setState(() {
+                        post.isCommentsExpanded = !post.isCommentsExpanded;
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Collapsible Comment/Reply Section
+          if (post.isCommentsExpanded) ...[
+            const Divider(height: 1, color: Color(0xFFEEE8DF)),
+            
+            // Comment list
+            if (post.comments.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16.0),
+                child: Center(
+                  child: Text(
+                    "Be the first to reply! 🌸",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12.5,
+                      color: const Color(0xFF7A827D),
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 12.0, bottom: 4.0),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: post.comments.length,
+                  itemBuilder: (context, commentIndex) {
+                    final comment = post.comments[commentIndex];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFAF6EE),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(comment.avatarEmoji, style: const TextStyle(fontSize: 14)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      comment.userName,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFF2C3E2D),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      comment.timeAgo,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 10,
+                                        color: const Color(0xFF9E9E9E),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  comment.text,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    color: const Color(0xFF2C3E2D),
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+            // Comment Input row
+            Padding(
+              padding: const EdgeInsets.only(left: 16.0, right: 16.0, bottom: 16.0, top: 4.0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _getCommentController(post.id),
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        color: const Color(0xFF2C3E2D),
+                      ),
+                      decoration: InputDecoration(
+                        hintText: "Write a reply...",
+                        hintStyle: GoogleFonts.plusJakartaSans(
+                          color: const Color(0xFF9E9E9E),
+                          fontSize: 12.5,
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFFFAF6EE),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: Color(0xFF849467), width: 1.0),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFE07A7F),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.send_rounded, color: Colors.white, size: 16),
+                      padding: EdgeInsets.zero,
+                      onPressed: () {
+                        final controller = _getCommentController(post.id);
+                        final commentText = controller.text.trim();
+                        if (commentText.isEmpty) return;
+
+                        setState(() {
+                          post.comments.add(
+                            CommunityComment(
+                              id: DateTime.now().millisecondsSinceEpoch.toString(),
+                              userName: "you",
+                              avatarEmoji: "🐱",
+                              text: commentText,
+                              timeAgo: "just now",
+                            ),
+                          );
+                          controller.clear();
+                        });
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: const Color(0xFF2C3E2D),
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            duration: const Duration(seconds: 1),
+                            content: Text(
+                              "Reply posted! 🌸",
+                              style: GoogleFonts.plusJakartaSans(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReactionButton({
+    required String icon,
+    required String label,
+    required int count,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: const Color(0xFF2C3E2D),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(icon, style: const TextStyle(fontSize: 13)),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              "$count $label",
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11,
+                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                color: isActive ? const Color(0xFFDC6A73) : const Color(0xFF5A665E),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- 2. Explore Tab View ---
+  Widget _buildExploreTabContent() {
+    return ListView.separated(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 16.0, bottom: 80.0),
+      itemCount: _exploreCategories.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final category = _exploreCategories[index];
+        return _buildExploreCategoryCard(category);
+      },
+    );
+  }
+
+  Widget _buildExploreCategoryCard(ExploreCategory category) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEEE8DF)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: category.color.withValues(alpha: 0.15),
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: Icon(category.icon, color: category.color, size: 22),
+          ),
+        ),
+        title: Text(
+          category.title,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 14.5,
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFF2C3E2D),
+          ),
+        ),
+        subtitle: Text(
+          category.subtitle,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12,
+            color: const Color(0xFF7A827D),
+          ),
+        ),
+        trailing: const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFC7C0B5), size: 14),
+        onTap: () {
+          // Interactive category filter notification
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text("Filtering feed for ${category.title}... 🌸", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+              backgroundColor: const Color(0xFF2C3E2D),
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 1),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // --- 3. Me Tab View ---
+  Widget _buildMeTabContent() {
+    final myPosts = _feedPosts.where((p) => p.userName == "you").toList();
+    
+    int myRepliesCount = 0;
+    final List<MapEntry<CommunityComment, CommunityPost>> myReplies = [];
+    for (var post in _feedPosts) {
+      for (var comment in post.comments) {
+        if (comment.userName == "you") {
+          myRepliesCount++;
+          myReplies.add(MapEntry(comment, post));
+        }
+      }
+    }
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Me Activity Details Box
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFFEEE8DF)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "YOUR COMMUNITY ACTIVITY",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF849467),
+                  ),
+                ),
+                const Divider(height: 18),
+                Text(
+                  "You've made ${myPosts.length} posts and $myRepliesCount replies. Keep it up! 🌸",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF2C3E2D),
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "We're glad you're here!",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    color: const Color(0xFF7A827D),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Custom selector switch (My Posts / My Replies)
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEBE6DD),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Expanded(child: _buildMeToggleItem('posts', "My Posts")),
+                Expanded(child: _buildMeToggleItem('replies', "My Replies")),
+              ],
+            ),
+          ),
+          const SizedBox(height: 28),
+
+          // Content or Empty state list
+          if (_myActivityTab == 'posts') ...[
+            if (myPosts.isEmpty) ...[
+              const Text("🌸", style: TextStyle(fontSize: 48)),
+              const SizedBox(height: 12),
+              Text(
+                "No posts, yet!",
+                style: GoogleFonts.cormorantGaramond(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF2C3E2D),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                "Tap the edit button below to share your first message.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13.5,
+                  color: const Color(0xFF7A827D),
+                ),
+              ),
+            ] else ...[
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: myPosts.length,
+                itemBuilder: (context, index) {
+                  return _buildPostCard(myPosts[index]);
+                },
+              ),
+            ],
+          ] else ...[
+            if (myReplies.isEmpty) ...[
+              const Text("🌸", style: TextStyle(fontSize: 48)),
+              const SizedBox(height: 12),
+              Text(
+                "No replies, yet!",
+                style: GoogleFonts.cormorantGaramond(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF2C3E2D),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                "Replied messages will show up here.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13.5,
+                  color: const Color(0xFF7A827D),
+                ),
+              ),
+            ] else ...[
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: myReplies.length,
+                itemBuilder: (context, index) {
+                  final replyEntry = myReplies[index];
+                  final comment = replyEntry.key;
+                  final post = replyEntry.value;
+                  return _buildUserReplyCard(comment, post);
+                },
+              ),
+            ],
+          ],
+          const SizedBox(height: 80),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUserReplyCard(CommunityComment comment, CommunityPost post) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEEE8DF)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFAF6EE),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Text(comment.avatarEmoji, style: const TextStyle(fontSize: 14)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                "You commented",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF2C3E2D),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                comment.timeAgo,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  color: const Color(0xFF9E9E9E),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            comment.text,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13.5,
+              color: const Color(0xFF2C3E2D),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAF6EE),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFEEE8DF)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "On ${post.userName}'s post:",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF849467),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  post.text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    color: const Color(0xFF5A665E),
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMeToggleItem(String value, String label) {
+    final isActive = _myActivityTab == value;
     return GestureDetector(
       onTap: () {
         setState(() {
-          _selectedFilter = label;
+          _myActivityTab = value;
         });
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF859567) : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
+          color: isActive ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: isActive
+              ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, 1))]
+              : [],
         ),
-        child: Text(
-          label,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 13,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-            color: isSelected ? Colors.white : const Color(0xFF2C3E2D),
+        child: Center(
+          child: Text(
+            label,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: isActive ? const Color(0xFF2C3E2D) : const Color(0xFF7A827D),
+            ),
           ),
         ),
       ),

@@ -106,6 +106,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) => _BadgeDetailSheet(item: item),
     );
   }

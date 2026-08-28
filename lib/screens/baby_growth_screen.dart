@@ -55,6 +55,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
@@ -233,6 +234,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) => Container(
         padding: const EdgeInsets.all(28),
         decoration: const BoxDecoration(
@@ -306,6 +308,280 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     );
   }
 
+  String _activeChartTab = "Height";
+
+  void _showGrowthChartsSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final textColor = const Color(0xFF2C3E2D);
+            final accentColor = const Color(0xFF849467);
+            final pinkColor = const Color(0xFFE07A7F);
+
+            // Dynamically build trend list
+            final List<double> heightTrend = [52.0, 56.5, 60.0, 64.2, 67.5, 70.0, _currentHeightCm];
+            final List<double> weightTrend = [3.4, 4.2, 5.0, 5.8, 6.4, 6.8, _currentWeightKg];
+
+            final isHeight = _activeChartTab == "Height";
+            final currentData = isHeight ? heightTrend : weightTrend;
+            final minY = isHeight ? 40.0 : 2.0;
+            final maxY = isHeight ? 85.0 : 10.0;
+            final unit = isHeight ? "cm" : "kg";
+
+            return Container(
+              height: 720,
+              padding: const EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 24,
+                bottom: 24,
+              ),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFAF6EE),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Center drag handle
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD6CFC4),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Sheet Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "growth history 📈",
+                        style: GoogleFonts.cormorantGaramond(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: const Icon(Icons.close_rounded, color: Color(0xFF7A827D)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Styled Segment Toggle Bar
+                  Container(
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECE7DF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              setModalState(() {
+                                _activeChartTab = "Height";
+                              });
+                            },
+                            child: Container(
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: isHeight ? textColor : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                "Height Chart",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: isHeight ? Colors.white : const Color(0xFF6B726E),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              setModalState(() {
+                                _activeChartTab = "Weight";
+                              });
+                            },
+                            child: Container(
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: !isHeight ? textColor : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                "Weight Chart",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: !isHeight ? Colors.white : const Color(0xFF6B726E),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Custom Paint Trend Line Chart Area
+                  Container(
+                    height: 160,
+                    width: double.infinity,
+                    padding: const EdgeInsets.only(top: 10, left: 10, right: 10),
+                    child: CustomPaint(
+                      painter: _GrowthChartPainter(
+                        data: currentData,
+                        minY: minY,
+                        maxY: maxY,
+                        lineColor: accentColor,
+                        pointColor: pinkColor,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // X-Axis Months Labels
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: List.generate(7, (i) {
+                      return SizedBox(
+                        width: 40,
+                        child: Center(
+                          child: Text(
+                            "M${i + 1}",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF7A827D),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Section Header: Monthly Logs
+                  Text(
+                    "Monthly Records",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: textColor,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Historical Table list
+                  Expanded(
+                    child: ListView.separated(
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: 7,
+                      separatorBuilder: (context, index) => const Divider(
+                        color: Color(0xFFEEE8DF),
+                        height: 1,
+                      ),
+                      itemBuilder: (context, index) {
+                        final monthNum = index + 1;
+                        final heightVal = heightTrend[index];
+                        final weightVal = weightTrend[index];
+                        final isCurrent = monthNum == 7;
+
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8.0),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    "Month $monthNum",
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 14,
+                                      fontWeight: isCurrent ? FontWeight.bold : FontWeight.w600,
+                                      color: isCurrent ? textColor : const Color(0xFF6B726E),
+                                    ),
+                                  ),
+                                  if (isCurrent) ...[
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: pinkColor.withValues(alpha: 0.15),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        "Current",
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: pinkColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              Text(
+                                "${heightVal.toStringAsFixed(0)} cm   •   ${weightVal.toStringAsFixed(1)} kg",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14,
+                                  fontWeight: isCurrent ? FontWeight.bold : FontWeight.w600,
+                                  color: isCurrent ? textColor : const Color(0xFF6B726E),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Section Header: Milestones
+                  const Divider(color: Color(0xFFD6CFC4), height: 24),
+                  Text(
+                    "Milestones",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: textColor,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _buildMilestoneItem(
+                    "${_currentHeightCm.toInt()} cm Milestone", 
+                    "Healthy development! Motor skills, sitting support, and interactive growth milestones are thriving."
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     const backgroundColor = Color(0xFFFAF6EE); // Exact warm off-white cream
@@ -356,13 +632,26 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               Positioned(
                 top: 70,
                 right: 0,
-                bottom: 0,
+                bottom: -35,
                 width: 380,
                 child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/exact_image_1_vector.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.bottomRight,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Image.asset(
+                          'assets/images/baby_growth_exact_vector.png',
+                          fit: BoxFit.contain,
+                          alignment: Alignment.bottomRight,
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: Image.asset(
+                          'assets/images/baby_growth_exact_vector.png',
+                          fit: BoxFit.contain,
+                          alignment: Alignment.bottomRight,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -402,7 +691,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
 
                     // Quick Info / Milestones Icon Button
                     GestureDetector(
-                      onTap: _showMilestonesDialog,
+                      onTap: _showGrowthChartsSheet,
                       child: Container(
                         width: 42,
                         height: 42,
@@ -722,4 +1011,72 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
       ),
     );
   }
+}
+
+class _GrowthChartPainter extends CustomPainter {
+  final List<double> data;
+  final double minY;
+  final double maxY;
+  final Color lineColor;
+  final Color pointColor;
+
+  _GrowthChartPainter({
+    required this.data,
+    required this.minY,
+    required this.maxY,
+    required this.lineColor,
+    required this.pointColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (data.isEmpty) return;
+
+    final paintLine = Paint()
+      ..color = lineColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round;
+
+    final paintPoint = Paint()
+      ..color = pointColor
+      ..style = PaintingStyle.fill;
+
+    final paintGrid = Paint()
+      ..color = const Color(0xFFEEE8DF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    final double widthBetweenPoints = size.width / (data.length - 1);
+    final double heightRange = maxY - minY;
+
+    // Draw horizontal grid lines
+    const int gridLines = 4;
+    for (int i = 0; i <= gridLines; i++) {
+      final double y = size.height - (i * size.height / gridLines);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paintGrid);
+    }
+
+    final List<Offset> points = [];
+    for (int i = 0; i < data.length; i++) {
+      final double x = i * widthBetweenPoints;
+      final double fraction = (data[i] - minY) / (heightRange == 0 ? 1 : heightRange);
+      final double y = size.height - (fraction * size.height);
+      points.add(Offset(x, y));
+    }
+
+    // Draw lines connecting points
+    for (int i = 0; i < points.length - 1; i++) {
+      canvas.drawLine(points[i], points[i + 1], paintLine);
+    }
+
+    // Draw points
+    for (var point in points) {
+      canvas.drawCircle(point, 5.0, paintPoint);
+      canvas.drawCircle(point, 2.0, Paint()..color = Colors.white);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GrowthChartPainter oldDelegate) => true;
 }
