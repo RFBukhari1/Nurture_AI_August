@@ -21,6 +21,7 @@ import 'community_screen.dart';
 import 'login_screen.dart';
 import 'signup_screen.dart';
 import 'crisis_contacts_screen.dart';
+import 'journal_screen.dart';
 
 /// Screen 2 (Home Dashboard) destination screen full screen.
 class HomeDashboardScreen extends StatelessWidget {
@@ -393,6 +394,21 @@ class HomeDashboardScreen extends StatelessWidget {
                              Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (context) => const BabyGrowthScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        _buildFeatureCard(
+                          context: context,
+                          icon: Icons.auto_stories_rounded,
+                          title: "My Journal",
+                          subtitle: "Watch your memories grow",
+                          color: const Color(0xFF849467),
+                          onTap: () {
+                             Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) => const JournalScreen(),
                               ),
                             );
                           },
