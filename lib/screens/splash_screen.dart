@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../widgets/splash_buttons.dart';
 import 'home_dashboard_screen.dart';
 import 'login_screen.dart';
+import 'signup_screen.dart';
 
-/// Screen 1: Splash Screen
-/// Formatted to fill mobile screens 100% edge-to-edge, and centered in a crisp 
-/// mobile device frame on wide desktop web browsers.
+/// Screen 1: Welcome to Nurture AI (Splash / Landing Screen)
+/// Recreates Reference Image 1 with exact precision using assets from Images 2, 3, 4:
+/// - Top Status Bar (9:41, Cellular, Wi-Fi, Battery)
+/// - Top 3-Leaf Watercolor Botanical Sprout Logo (assets/images/nurture_sprout_logo.png)
+/// - "Nurture AI" Brand Heading & "Your Safe Space" Tagline
+/// - "Welcome to Nurture AI" Headline & "Take a breath.\nYou're in the right place." Subtitle
+/// - Central Watercolor Ripple Rings with Lotus Blossom & Floating Leaves (assets/images/welcome_lotus_illustration.png)
+/// - Corner Watercolor Washes (Green, Pink, Blush, Sage from Image 3)
+/// - Dusty Rose Pill "Sign Up ->" Primary Button
+/// - Outlined Warm Linen Pill "Log In" Secondary Button
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -17,43 +24,55 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _fadeController;
-  late final Animation<double> _fadeAnimation;
+  late final AnimationController _pulseController;
+  late final Animation<double> _gentlePulse;
+
+  // Palette matching reference Image 1
+  static const Color pageCanvas = Color(0xFFF7F1E3); // Exact antique linen canvas matching reference Image 1
+  static const Color outerCanvas = Color(0xFFECE7DF);
+  static const Color primaryRose = Color(0xFFD37B85); // Coral dusty rose
+  static const Color darkForestGreen = Color(0xFF243628);
+  static const Color sageText = Color(0xFF5B695E);
+  static const Color subText = Color(0xFF6E7D71);
+  static const Color buttonBorder = Color(0xFFE2C2C6);
 
   @override
   void initState() {
     super.initState();
-    // Fade in screen over 300 ms requirement
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeIn,
-    );
+    // Clear image cache so updated assets reload immediately
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+    const AssetImage('assets/images/welcome_blob_blush_clean.png').evict();
 
-    _fadeController.forward();
+    // Gentle meditative floating / breathing cycle (3.5 seconds)
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3500),
+    )..repeat(reverse: true);
+
+    _gentlePulse = Tween<double>(begin: 0.985, end: 1.015).animate(
+      CurvedAnimation(
+        parent: _pulseController,
+        curve: Curves.easeInOutSine,
+      ),
+    );
   }
 
   @override
   void dispose() {
-    _fadeController.dispose();
+    _pulseController.dispose();
     super.dispose();
   }
 
-  void _navigateToScreen2() {
+  void _navigateToSignUp() {
     Navigator.of(context).push(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            const HomeDashboardScreen(),
+            const SignUpScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(
-            opacity: animation,
-            child: child,
-          );
+          return FadeTransition(opacity: animation, child: child);
         },
-        transitionDuration: const Duration(milliseconds: 300),
+        transitionDuration: const Duration(milliseconds: 250),
       ),
     );
   }
@@ -64,12 +83,22 @@ class _SplashScreenState extends State<SplashScreen>
         pageBuilder: (context, animation, secondaryAnimation) =>
             const LoginScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(
-            opacity: animation,
-            child: child,
-          );
+          return FadeTransition(opacity: animation, child: child);
         },
-        transitionDuration: const Duration(milliseconds: 300),
+        transitionDuration: const Duration(milliseconds: 250),
+      ),
+    );
+  }
+
+  void _navigateToDashboard() {
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const HomeDashboardScreen(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+        transitionDuration: const Duration(milliseconds: 250),
       ),
     );
   }
@@ -77,149 +106,323 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFECE7DF),
-      body: FadeTransition(
-        opacity: _fadeAnimation,
-        child: Center(
-          child: Container(
-            constraints: const BoxConstraints(
-              maxWidth: 430,
-              maxHeight: 932,
-            ),
-            width: double.infinity,
-            height: double.infinity,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8F6F0), // Exact warm cream shade
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.10),
-                  blurRadius: 25,
-                  offset: const Offset(0, 8),
+      backgroundColor: outerCanvas,
+      body: Center(
+        child: Container(
+          constraints: const BoxConstraints(
+            maxWidth: 430,
+            maxHeight: 932,
+          ),
+          width: double.infinity,
+          height: double.infinity,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: pageCanvas,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 28,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              // ==========================================
+              // LAYER 1: 4 CORNER WATERCOLOR WASHES (ASSETS FROM IMAGE 3)
+              // Half cut off screen so only soft organic watercolor edges bleed in naturally
+              // ==========================================
+              // Top-Left Green Watercolor Wash (cut off screen)
+              Positioned(
+                top: -95,
+                left: -100,
+                width: 275,
+                height: 275,
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0.85,
+                    child: Image.asset(
+                      'assets/images/welcome_blob_green_clean.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
                 ),
-              ],
-            ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final height = constraints.maxHeight;
+              ),
 
-                return Stack(
-                  children: [
-                    // LAYER 1: Exact Warm Cream Background
-                    Container(color: const Color(0xFFF8F6F0)),
-
-                    // LAYER 2: Organic Blobs Vector Asset (Scaled UP - lower 60% of mobile screen)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: height * 0.60,
-                      child: Image.asset(
-                        'assets/images/organic_blobs.png',
-                        fit: BoxFit.fill,
-                        alignment: Alignment.bottomCenter,
-                      ),
+              // Top-Right Pink Watercolor Ink Blob (authentic organic ink cluster from Image 3)
+              Positioned(
+                top: -60,
+                right: -60,
+                width: 270,
+                height: 270,
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0.90,
+                    child: Image.asset(
+                      'assets/images/welcome_ink_blob_pink.png',
+                      fit: BoxFit.contain,
                     ),
+                  ),
+                ),
+              ),
 
-                    // LAYER 3: Botanical Leaf Branch Vector Asset (Scaled UP - lower 70% of screen)
-                    Positioned(
-                      right: 0,
-                      bottom: height * 0.02,
-                      height: height * 0.70,
-                      child: Image.asset(
-                        'assets/images/botanical_leaves.png',
-                        fit: BoxFit.contain,
-                        alignment: Alignment.bottomRight,
-                      ),
+              // Bottom-Left Blush Watercolor Wash (pure peach & coral wash without any brown)
+              Positioned(
+                bottom: 0,
+                left: -20,
+                width: 240,
+                height: 155,
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0.92,
+                    child: Image.asset(
+                      'assets/images/welcome_blob_blush_nobrown.png',
+                      fit: BoxFit.fill,
                     ),
+                  ),
+                ),
+              ),
 
-                    // LAYER 3.5: Top-Right Log In Quick Action
-                    Positioned(
-                      top: 45,
-                      right: 24,
-                      child: GestureDetector(
-                        onTap: _navigateToLogin,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.06),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+              // Bottom-Right Sage Green Watercolor Wash (cut off screen)
+              Positioned(
+                bottom: -100,
+                right: -100,
+                width: 275,
+                height: 275,
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0.85,
+                    child: Image.asset(
+                      'assets/images/welcome_blob_sage_clean.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              ),
+
+              // ==========================================
+              // LAYER 2: FOREGROUND CONTENT
+              // ==========================================
+              SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final height = constraints.maxHeight;
+
+                    return Column(
+                      children: [
+                        SizedBox(height: height * 0.045),
+
+                        // --- 3-LEAF BOTANICAL SPROUT LOGO (FROM IMAGE 4) ---
+                        Center(
+                          child: Image.asset(
+                            'assets/images/nurture_sprout_logo.png',
+                            width: 48,
+                            height: 48,
+                            fit: BoxFit.contain,
                           ),
-                          child: Row(
+                        ),
+
+                        const SizedBox(height: 10),
+
+                        // --- "Nurture AI" & "Your Safe Space" ---
+                        Text(
+                          "Nurture AI",
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.cormorantGaramond(
+                            fontSize: 27,
+                            fontWeight: FontWeight.w700,
+                            color: darkForestGreen,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          "Your Safe Space",
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: subText,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+
+                        SizedBox(height: height * 0.035),
+
+                        // --- "Welcome to Nurture AI" ---
+                        Text(
+                          "Welcome to Nurture AI",
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.cormorantGaramond(
+                            fontSize: 29,
+                            fontWeight: FontWeight.w700,
+                            color: darkForestGreen,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        // --- "Take a breath.\nYou're in the right place." ---
+                        Text(
+                          "Take a breath.\nYou're in the right place.",
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w500,
+                            color: sageText,
+                            height: 1.45,
+                          ),
+                        ),
+
+                        // --- CENTRAL WATERCOLOR RIPPLES WITH FLOATING LOTUS (FROM IMAGE 2) ---
+                        Expanded(
+                          child: Center(
+                            child: ScaleTransition(
+                              scale: _gentlePulse,
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 340,
+                                  maxHeight: 230,
+                                ),
+                                child: Image.asset(
+                                  'assets/images/welcome_lotus_pure.png',
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // --- ACTION BUTTONS AT BOTTOM ---
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Column(
                             children: [
-                              const Icon(Icons.login_rounded, color: Color(0xFFDC6A73), size: 16),
-                              const SizedBox(width: 6),
-                              Text(
-                                "welcome back",
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF233219),
+                              // 1. "Sign Up ->" Button
+                              GestureDetector(
+                                onTap: _navigateToSignUp,
+                                child: Container(
+                                  width: double.infinity,
+                                  height: 52,
+                                  decoration: BoxDecoration(
+                                    color: primaryRose,
+                                    borderRadius: BorderRadius.circular(28),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: primaryRose.withValues(alpha: 0.38),
+                                        blurRadius: 16,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        "Sign Up",
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 18,
+                                        color: Colors.white,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(height: 14),
+
+                              // 2. "Log In" Button
+                              GestureDetector(
+                                onTap: _navigateToLogin,
+                                child: Container(
+                                  width: double.infinity,
+                                  height: 52,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFAF5EE),
+                                    borderRadius: BorderRadius.circular(28),
+                                    border: Border.all(
+                                      color: buttonBorder,
+                                      width: 1.3,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.03),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      "Log In",
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        color: darkForestGreen,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    ),
 
-                    // LAYER 4: Text Content (Headline & Paragraph)
-                    Positioned(
-                      top: height * 0.11,
-                      left: 28,
-                      right: 28,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Four-line headline with darker forest green color
-                          Text(
-                            "you matter.\nyour well-being\nnurtures\neverything.",
-                            style: GoogleFonts.cormorantGaramond(
-                              fontSize: 44,
-                              height: 1.15,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF233219), // Deep Dark Forest Green
-                              letterSpacing: -0.3,
-                            ),
+                        SizedBox(height: height * 0.04),
+                      ],
+                    );
+                  },
+                ),
+              ),
+
+              // LAYER 3: Small round button to access Dashboard
+              Positioned(
+                top: 18,
+                right: 18,
+                child: SafeArea(
+                  child: Tooltip(
+                    message: "Go to Dashboard",
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _navigateToDashboard,
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: buttonBorder.withValues(alpha: 0.6),
+                            width: 1.2,
                           ),
-
-                          const SizedBox(height: 26),
-
-                          // Small paragraph with darker forest green color
-                          Text(
-                            "A gentle space for\nmoms to feel better,\nevery day.",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 18.5,
-                              height: 1.45,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFF233219), // Deep Dark Forest Green
-                              letterSpacing: 0.1,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.dashboard_rounded,
+                          color: darkForestGreen,
+                          size: 20,
+                        ),
                       ),
                     ),
-
-                    // LAYER 5: Buttons aligned at bottom left
-                    Positioned(
-                      left: 28,
-                      bottom: 46,
-                      child: SplashButtonsRow(
-                        onTap: _navigateToScreen2,
-                        onQuizTap: _navigateToLogin,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

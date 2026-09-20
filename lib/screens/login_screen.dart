@@ -25,7 +25,16 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _phoneController =
       TextEditingController(text: "+92 300 1234567");
+  final TextEditingController _emailController = TextEditingController();
+  bool _isPhoneSelected = true;
   bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
 
   void _navigateBackToHome() {
     if (Navigator.of(context).canPop()) {
@@ -107,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                "We sent a 4-digit OTP code to ${_phoneController.text}:",
+                "We sent a 4-digit OTP code to ${_isPhoneSelected ? (_phoneController.text.trim().isEmpty ? '+92 300 1234567' : _phoneController.text.trim()) : (_emailController.text.trim().isEmpty ? 'your email' : _emailController.text.trim())}:",
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 13,
                   color: const Color(0xFF6B726E),
@@ -184,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 content: Text(
-                                  "Welcome back, Aisha! Phone verified & logged in 🌸",
+                                  "Welcome back, Aisha! ${_isPhoneSelected ? 'Phone' : 'Email'} verified & logged in 🌸",
                                   style: GoogleFonts.plusJakartaSans(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w500,
@@ -368,23 +377,57 @@ class _LoginScreenState extends State<LoginScreen> {
 
               // LAYER 5: Main Content (Header Text & Login Form Card)
               SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 58),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 12),
 
-                      // Header Title: "welcome\nback 🌸"
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "welcome",
+                        // Top Back Button
+                        Row(
+                          children: [
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _navigateBackToHome,
+                              child: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.06),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  color: textColor,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // Header Title: "welcome\nback 🌸"
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "welcome",
                                 style: GoogleFonts.cormorantGaramond(
                                   fontSize: 32,
                                   fontWeight: FontWeight.bold,
@@ -426,7 +469,155 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
 
-                      const SizedBox(height: 22),
+                      const SizedBox(height: 20),
+
+                      // TOP CONTINUOUS SEGMENTED BUTTON: Phone & Email (1 continuous button with 2 parts)
+                      Container(
+                        height: 48,
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAF8F5),
+                          borderRadius: BorderRadius.circular(25),
+                          border: Border.all(
+                            color: const Color(0xFFE2DBD0),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.03),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            // Left Part: Phone
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  if (!_isPhoneSelected) {
+                                    setState(() {
+                                      _isPhoneSelected = true;
+                                    });
+                                  }
+                                },
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 220),
+                                  curve: Curves.easeInOut,
+                                  decoration: BoxDecoration(
+                                    color: _isPhoneSelected
+                                        ? const Color(0xFFDC6A73)
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(21),
+                                    boxShadow: _isPhoneSelected
+                                        ? [
+                                            BoxShadow(
+                                              color: const Color(0xFFDC6A73)
+                                                  .withValues(alpha: 0.35),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 3),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: Center(
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.smartphone_outlined,
+                                          size: 18,
+                                          color: _isPhoneSelected
+                                              ? Colors.white
+                                              : const Color(0xFF6B726E),
+                                        ),
+                                        const SizedBox(width: 7),
+                                        Text(
+                                          "Phone",
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 14,
+                                            fontWeight: _isPhoneSelected
+                                                ? FontWeight.w700
+                                                : FontWeight.w600,
+                                            color: _isPhoneSelected
+                                                ? Colors.white
+                                                : const Color(0xFF6B726E),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            // Right Part: Email
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  if (_isPhoneSelected) {
+                                    setState(() {
+                                      _isPhoneSelected = false;
+                                    });
+                                  }
+                                },
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 220),
+                                  curve: Curves.easeInOut,
+                                  decoration: BoxDecoration(
+                                    color: !_isPhoneSelected
+                                        ? const Color(0xFFDC6A73)
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(21),
+                                    boxShadow: !_isPhoneSelected
+                                        ? [
+                                            BoxShadow(
+                                              color: const Color(0xFFDC6A73)
+                                                  .withValues(alpha: 0.35),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 3),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: Center(
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.mail_outline_rounded,
+                                          size: 18,
+                                          color: !_isPhoneSelected
+                                              ? Colors.white
+                                              : const Color(0xFF6B726E),
+                                        ),
+                                        const SizedBox(width: 7),
+                                        Text(
+                                          "Email",
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 14,
+                                            fontWeight: !_isPhoneSelected
+                                                ? FontWeight.w700
+                                                : FontWeight.w600,
+                                            color: !_isPhoneSelected
+                                                ? Colors.white
+                                                : const Color(0xFF6B726E),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
 
                       // WHITE ROUNDED LOGIN FORM CARD (Matching Reference Image Exact Scaling)
                       Container(
@@ -437,7 +628,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(26),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.05),
@@ -450,9 +641,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Field: "phone number"
+                            // Field: "phone number" or "email address"
                             Text(
-                              "phone number",
+                              _isPhoneSelected ? "phone number" : "email address",
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
@@ -461,38 +652,47 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 6),
                             TextField(
-                              controller: _phoneController,
-                              keyboardType: TextInputType.phone,
+                              key: ValueKey<bool>(_isPhoneSelected),
+                              controller: _isPhoneSelected
+                                  ? _phoneController
+                                  : _emailController,
+                              keyboardType: _isPhoneSelected
+                                  ? TextInputType.phone
+                                  : TextInputType.emailAddress,
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 13.5,
                                 color: textColor,
                                 fontWeight: FontWeight.w500,
                               ),
                               decoration: InputDecoration(
-                                hintText: "+92 300 1234567",
+                                hintText: _isPhoneSelected
+                                    ? "+92 300 1234567"
+                                    : "name@example.com",
                                 hintStyle: GoogleFonts.plusJakartaSans(
                                   color: const Color(0xFFA5ACA8),
                                   fontSize: 13.5,
                                 ),
-                                prefixIcon: const Icon(
-                                  Icons.smartphone_outlined,
-                                  color: Color(0xFF5A665E),
+                                prefixIcon: Icon(
+                                  _isPhoneSelected
+                                      ? Icons.smartphone_outlined
+                                      : Icons.mail_outline_rounded,
+                                  color: const Color(0xFF5A665E),
                                   size: 19,
                                 ),
                                 filled: true,
                                 fillColor: const Color(0xFFFAF8F5),
                                 contentPadding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                  horizontal: 14,
+                                  vertical: 14,
+                                  horizontal: 18,
                                 ),
                                 enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(24),
                                   borderSide: const BorderSide(
                                     color: Color(0xFFEEE8DF),
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(24),
                                   borderSide: const BorderSide(
                                     color: textColor,
                                     width: 1.5,
@@ -503,17 +703,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
                             const SizedBox(height: 18),
 
-                            // Primary Action Button: "send otp ->"
+                            // Primary Action Button: "send otp ->" (Pill-shaped)
                             SizedBox(
                               width: double.infinity,
-                              height: 48,
+                              height: 50,
                               child: ElevatedButton(
                                 onPressed: _isLoading ? null : _handleSendOtp,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFFDC6A73), // Coral pink button color
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: BorderRadius.circular(25),
                                   ),
                                   shadowColor: const Color(0xFFDC6A73).withValues(alpha: 0.25),
                                 ),
@@ -651,45 +851,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
-
-              // LAYER 4: Top Header Navigation Bar with Back Button (Positioned ON TOP of SafeArea)
-              Positioned(
-                top: 45,
-                left: 24,
-                right: 24,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Back Button to Home Dashboard
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _navigateBackToHome,
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: textColor,
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
+        ),
         ),
       ),
     );
