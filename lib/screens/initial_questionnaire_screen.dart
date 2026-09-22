@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'home_dashboard_screen.dart';
 import 'talk_sessions_screen.dart';
 import 'companion_screen.dart';
+import '../repositories/initial_questionnaire_repository.dart';
+import '../services/initial_questionnaire_mapping_service.dart';
 
 // --- Assessment Option Model ---
 class AssessmentOption {
@@ -785,6 +787,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
 
     // Check Safety Pathway trigger on Q34
     if (currentQuestionId == 34) {
+      _saveAssessmentResult();
       int safetyAnswerIndex = _answers[34]!;
       if (safetyAnswerIndex != 0) {
         // Trigger Safety pathway view
@@ -808,10 +811,24 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
         _ttsIsPlaying = false;
       });
     } else {
+      _saveAssessmentResult();
       setState(() {
         _viewState = 2;
         _ttsIsPlaying = false;
       });
+    }
+  }
+
+  void _saveAssessmentResult() {
+    try {
+      final result = InitialQuestionnaireMappingService.evaluateResponses(
+        rawResponses: Map<int, int>.from(_answers),
+      );
+      LocalInitialQuestionnaireRepository().saveResult(result).catchError((e) {
+        debugPrint('Error saving initial questionnaire result: $e');
+      });
+    } catch (e) {
+      debugPrint('Error evaluating questionnaire responses: $e');
     }
   }
 
@@ -1491,15 +1508,53 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
 
   // --- 4. Normal Completion Screen ---
   Widget _buildCompletionView() {
-    // Generate mood state summary based on weather Q4
-    String moodSummaryEng = "You are doing well, mama!";
+    // Evaluate full profile dynamically from the centralized mapping service
+    final result = InitialQuestionnaireMappingService.evaluateResponses(
+      rawResponses: Map<int, int>.from(_answers),
+    );
+
+    // Identify top support domain signals
+    final topSignals = result.domainProfile.topDomainSignals(limit: 3)
+        .where((e) => e.value > 0.15)
+        .map((e) => e.key[0].toUpperCase() + e.key.substring(1))
+        .toList();
+
+    final supportFocusEng = topSignals.isNotEmpty
+        ? topSignals.join(", ")
+        : "Balanced Wellbeing";
+
+    // Dynamic emotional climate message based on actual evaluated signals or weather Q4
+    String moodSummaryEng = "You are finding your rhythm, mama!";
     String moodSummaryUrdu = "آپ بہت اچھا کام کر رہی ہیں، ماما!";
-    if (_answers.containsKey(4)) {
-      int ans4 = _answers[4]!;
-      if (ans4 == 3 || ans4 == 4) {
-        moodSummaryEng = "Lately has felt like heavy rains. We hear you.";
-        moodSummaryUrdu = "حالیہ دن بوجھل اور اداس رہے ہیں۔ ہم آپ کے جذبات سمجھتے ہیں۔";
-      }
+
+    if (_answers.containsKey(4) && (_answers[4] == 3 || _answers[4] == 4)) {
+      moodSummaryEng = "Lately has felt like heavy rains. We hear you.";
+      moodSummaryUrdu = "حالیہ دن بوجھل اور اداس رہے ہیں۔ ہم آپ کے جذبات سمجھتے ہیں۔";
+    } else if (result.domainProfile.mood > 0.4 || result.domainProfile.overwhelm > 0.4) {
+      moodSummaryEng = "Lately has felt heavy or overwhelming. We hear you.";
+      moodSummaryUrdu = "حالیہ دن بوجھل اور مشکل رہے ہیں۔ ہم آپ کے جذبات سمجھتے ہیں۔";
+    } else if (result.domainProfile.sleep > 0.4) {
+      moodSummaryEng = "Rest and sleep need gentle care right now.";
+      moodSummaryUrdu = "اس وقت آرام اور نیند پر توجہ کی ضرورت ہے۔";
+    } else if (result.domainProfile.anxiety > 0.4) {
+      moodSummaryEng = "A lot has been on your mind lately. We're here for you.";
+      moodSummaryUrdu = "حالیہ دنوں میں ذہن پر کافی بوجھ رہا ہے۔ ہم آپ کے ساتھ ہیں۔";
+    }
+
+    // Stated Support Needed from Q20
+    String supportNeededEng;
+    if (_answers.containsKey(20) && _answers[20]! < kAssessmentQuestions[19].options.length) {
+      supportNeededEng = kAssessmentQuestions[19].options[_answers[20]!].englishText;
+    } else if (topSignals.isNotEmpty) {
+      supportNeededEng = "${topSignals.first} Guidance";
+    } else {
+      supportNeededEng = "Gentle daily support";
+    }
+
+    // Stated Goal from Q29
+    String? userGoalEng;
+    if (_answers.containsKey(29) && _answers[29]! < kAssessmentQuestions[28].options.length) {
+      userGoalEng = kAssessmentQuestions[28].options[_answers[29]!].englishText;
     }
 
     return SingleChildScrollView(
@@ -1558,23 +1613,65 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF849467),
+                    letterSpacing: 0.8,
                   ),
                 ),
                 const Divider(height: 18),
-                _buildSummaryLine("Journey", _answers.containsKey(1) ? kAssessmentQuestions[0].options[_answers[1]!].englishText : "Set"),
+                _buildSummaryLine("Journey", _answers.containsKey(1) ? kAssessmentQuestions[0].options[_answers[1]!].englishText : "First-time mother"),
                 _buildSummaryLine("Baby's Age", _answers.containsKey(2) ? kAssessmentQuestions[1].options[_answers[2]!].englishText : "Set"),
-                _buildSummaryLine("Mood State", moodSummaryEng),
-                const SizedBox(height: 6),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    moodSummaryUrdu,
-                    textDirection: TextDirection.rtl,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: Color(0xFF7A827D),
-                      fontFamily: 'sans-serif',
-                    ),
+                _buildSummaryLine("Type of Support", supportNeededEng, valueColor: const Color(0xFF849467)),
+                _buildSummaryLine("Priority Focus", supportFocusEng),
+                if (userGoalEng != null) _buildSummaryLine("Your Goal", userGoalEng),
+                const SizedBox(height: 12),
+
+                // Dedicated Emotional Climate Card with Full Wrapping (Zero Truncation)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF9F7F2),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFEFE8DD)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "EMOTIONAL CLIMATE",
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF849467),
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        moodSummaryEng,
+                        softWrap: true,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF2C302E),
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          moodSummaryUrdu,
+                          textDirection: TextDirection.rtl,
+                          softWrap: true,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF7A827D),
+                            fontFamily: 'sans-serif',
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -1654,20 +1751,33 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
     );
   }
 
-  Widget _buildSummaryLine(String title, String value) {
+  Widget _buildSummaryLine(String title, String value, {Color? valueColor}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      padding: const EdgeInsets.symmetric(vertical: 5.0),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: GoogleFonts.plusJakartaSans(fontSize: 13, color: const Color(0xFF7A827D), fontWeight: FontWeight.w500)),
-          const SizedBox(width: 8),
+          Text(
+            title,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              color: const Color(0xFF7A827D),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               value,
               textAlign: TextAlign.end,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(fontSize: 13, color: const Color(0xFF2C302E), fontWeight: FontWeight.bold),
+              softWrap: true,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13,
+                color: valueColor ?? const Color(0xFF2C302E),
+                fontWeight: FontWeight.bold,
+                height: 1.35,
+              ),
             ),
           ),
         ],

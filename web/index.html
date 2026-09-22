@@ -17,6 +17,7 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="A new Flutter project.">
 
@@ -41,6 +42,150 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    let currentAudio = null;
+    let audioCtx = null;
+
+    // Audio Context chime for immediate feedback & unlocking browser audio
+    function playChime() {
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && AudioContext) {
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        if (audioCtx) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5 pleasant warm chime
+          gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.30);
+        }
+      } catch (e) {
+        console.warn("[NurtureAudio] Chime error:", e);
+      }
+    }
+
+    function stopAllAudio() {
+      if (currentAudio) {
+        try {
+          currentAudio.pause();
+          currentAudio.currentTime = 0;
+        } catch (_) {}
+        currentAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (_) {}
+      }
+    }
+
+    window.nurtureSpeak = function(text, isUrdu) {
+      try {
+        console.log("[NurtureTTS] Speak called:", text, "isUrdu:", isUrdu);
+        stopAllAudio();
+        playChime();
+
+        if (isUrdu) {
+          // Play high-quality native Urdu pronunciation audio directly
+          const url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=ur&client=tw-ob&q=' + encodeURIComponent(text);
+          const audio = document.createElement('audio');
+          audio.referrerPolicy = 'no-referrer';
+          audio.src = url;
+          currentAudio = audio;
+          audio.onplay = () => {
+            console.log("[NurtureTTS] Urdu audio playing...");
+          };
+          audio.onended = () => {
+            console.log("[NurtureTTS] Urdu audio ended");
+            if (currentAudio === audio) currentAudio = null;
+          };
+          audio.onerror = (e) => {
+            console.warn("[NurtureTTS] Urdu audio stream error, falling back:", e);
+            fallbackSpeechSynthesis(text, true);
+          };
+          audio.play().catch(err => {
+            console.warn("[NurtureTTS] Urdu audio play rejected:", err);
+            fallbackSpeechSynthesis(text, true);
+          });
+          return true;
+        }
+
+        // For English: standard SpeechSynthesis
+        fallbackSpeechSynthesis(text, false);
+        return true;
+      } catch (e) {
+        console.error("[NurtureTTS] nurtureSpeak top-level error:", e);
+        return false;
+      }
+    };
+
+    function fallbackSpeechSynthesis(text, isUrdu) {
+      if (!('speechSynthesis' in window)) return;
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+      window.speechSynthesis.cancel();
+
+      setTimeout(() => {
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.rate = isUrdu ? 0.82 : 0.88;
+          u.pitch = 1.0;
+          u.volume = 1.0;
+
+          const voices = window.speechSynthesis.getVoices();
+          if (isUrdu) {
+            let voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ur'));
+            if (!voice) voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('hi'));
+            if (voice) {
+              u.voice = voice;
+              u.lang = voice.lang;
+            } else {
+              u.lang = 'ur-PK';
+            }
+          } else {
+            let voice = voices.find(v => v.lang && (v.lang.toLowerCase().startsWith('en-us') || v.lang.toLowerCase().startsWith('en_us')));
+            if (!voice) voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+            if (voice) {
+              u.voice = voice;
+              u.lang = voice.lang;
+            } else {
+              u.lang = 'en-US';
+            }
+          }
+
+          u.onstart = () => console.log("[NurtureTTS] Utterance started");
+          u.onend = () => console.log("[NurtureTTS] Utterance finished");
+          u.onerror = (e) => console.warn("[NurtureTTS] Utterance error:", e);
+
+          window.speechSynthesis.speak(u);
+        } catch (err) {
+          console.error("[NurtureTTS] Error in utterance speak:", err);
+        }
+      }, 50);
+    }
+
+    window.nurtureStop = function() {
+      stopAllAudio();
+    };
+
+    // Pre-populate voices as soon as browser is ready
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = function() {
+        window.speechSynthesis.getVoices();
+      };
+      window.speechSynthesis.getVoices();
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

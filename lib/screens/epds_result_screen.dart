@@ -4,21 +4,24 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
 import 'epds_quiz_screen.dart';
-import 'companion_screen.dart';
 import 'activities_screen.dart';
 import 'talk_sessions_screen.dart';
-import 'community_screen.dart';
+import 'crisis_contacts_screen.dart';
+import '../models/epds_assessment.dart';
+import '../services/epds_scoring_service.dart';
 
 /// Screen showing the results of the EPDS quiz.
 /// Conforms to the 430x932 constraint layout of the project, using a warm
 /// botanical theme, custom animated gauge, and actionable next steps.
 class EpdsResultScreen extends StatefulWidget {
+  final EpdsAssessment? assessment;
   final int totalScore;
   final int anxietyScore;
   final int q10Score;
 
   const EpdsResultScreen({
     super.key,
+    this.assessment,
     required this.totalScore,
     required this.anxietyScore,
     required this.q10Score,
@@ -75,112 +78,16 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
     );
   }
 
-  void _showHelplineDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        backgroundColor: const Color(0xFFFAF6EE),
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 340),
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.support_agent_rounded, color: Color(0xFFDC6A73), size: 28),
-                  const SizedBox(width: 12),
-                  Text(
-                    "Maternal Support",
-                    style: GoogleFonts.cormorantGaramond(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2C302E),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                "You are never alone. Please reach out to these free, confidential, 24/7 resources if you need immediate support:",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13.5,
-                  color: const Color(0xFF555C57),
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _buildHelplineItem(
-                name: "National Maternal Mental Health Hotline",
-                number: "1-833-TLC-MAMA (1-833-852-6262)",
-              ),
-              const Divider(height: 20, color: Color(0xFFE2DDD5)),
-              _buildHelplineItem(
-                name: "988 Suicide & Crisis Lifeline",
-                number: "Call or Text 988",
-              ),
-              const SizedBox(height: 24),
-              Center(
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF5A7258),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                  ),
-                  child: Text(
-                    "Close",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHelplineItem({required String name, required String number}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          name,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 12.5,
-            fontWeight: FontWeight.bold,
-            color: const Color(0xFF2C302E),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          number,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: const Color(0xFFDC6A73),
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     const backgroundColor = Color(0xFFFAF6EE);
 
-    // Determine category ranges & colors
-    final int score = widget.totalScore;
-    final bool hasQ10Flag = widget.q10Score > 0;
+    // Determine score & clinical risk classification from assessment or props
+    final int score = widget.assessment?.totalScore ?? widget.totalScore;
+    final int q10 = widget.assessment?.item10Score ?? widget.q10Score;
+    final EpdsRiskLevel riskLevel = widget.assessment?.riskLevel ??
+        EpdsScoringService.classifyRisk(totalScore: score, item10Score: q10);
+    final bool hasQ10Flag = q10 > 0 || riskLevel == EpdsRiskLevel.critical;
 
     String categoryTitle;
     String description;
@@ -188,27 +95,39 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
     Color alertTextColor;
     Color themeColor;
 
-    if (score <= 9) {
-      categoryTitle = "Minimal Symptoms";
-      description =
-          "Your responses suggest low symptoms of distress or depression. You are doing a wonderful job, mama! Continue taking regular moments for your self-care.";
-      alertBgColor = const Color(0xFFE8F3E5);
-      alertTextColor = const Color(0xFF386330);
-      themeColor = const Color(0xFF5A7258);
-    } else if (score <= 12) {
-      categoryTitle = "Mild to Moderate Symptoms";
-      description =
-          "Your score indicates mild to moderate symptoms. Feeling overwhelmed is very common post-birth. Sharing your feelings with a trusted partner, friend, or provider is a brave and healthy step.";
-      alertBgColor = const Color(0xFFFEF7E5);
-      alertTextColor = const Color(0xFF825D00);
-      themeColor = const Color(0xFFDCB765);
-    } else {
-      categoryTitle = "High Symptom Level";
-      description =
-          "Your responses suggest significant feelings of distress. You are not alone, mama. We strongly encourage talking with a healthcare professional or doctor who can offer support.";
-      alertBgColor = const Color(0xFFFDF1F2);
-      alertTextColor = const Color(0xFFB32631);
-      themeColor = const Color(0xFFDC6A73);
+    switch (riskLevel) {
+      case EpdsRiskLevel.critical:
+        categoryTitle = "Critical Risk";
+        description =
+            "Your responses indicate thoughts of self-harm. Please know that your life and safety are deeply valued, and you do not have to carry this alone. Immediate, compassionate support is available.";
+        alertBgColor = const Color(0xFFFFF0F1);
+        alertTextColor = const Color(0xFFB32631);
+        themeColor = const Color(0xFFB32631);
+        break;
+      case EpdsRiskLevel.high:
+        categoryTitle = "High Risk";
+        description =
+            "Your score indicates significant feelings of distress or depression. You are not alone, mama. We strongly encourage speaking with a healthcare professional, OB/GYN, or therapist who can provide caring support.";
+        alertBgColor = const Color(0xFFFDF1F2);
+        alertTextColor = const Color(0xFFB32631);
+        themeColor = const Color(0xFFDC6A73);
+        break;
+      case EpdsRiskLevel.moderate:
+        categoryTitle = "Moderate Risk";
+        description =
+            "Your score indicates mild to moderate symptoms of distress. Feeling overwhelmed is very common postpartum. Sharing your feelings with a trusted partner, friend, or provider is a healthy and brave step.";
+        alertBgColor = const Color(0xFFFEF7E5);
+        alertTextColor = const Color(0xFF825D00);
+        themeColor = const Color(0xFFDCB765);
+        break;
+      case EpdsRiskLevel.low:
+        categoryTitle = "Low Risk";
+        description =
+            "Your responses suggest low symptoms of distress or depression. You are doing a wonderful job, mama! Continue taking regular moments for your self-care and rest.";
+        alertBgColor = const Color(0xFFE8F3E5);
+        alertTextColor = const Color(0xFF386330);
+        themeColor = const Color(0xFF5A7258);
+        break;
     }
 
     return Scaffold(
@@ -283,47 +202,44 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
                 ),
               ),
 
-              // HEADER BACK BUTTON
-              Positioned(
-                top: 45,
-                left: 24,
-                child: GestureDetector(
-                  onTap: _goToDashboard,
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        color: Color(0xFF2C302E),
-                        size: 17,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
               // MAIN CONTAINER FOR CONTENT
               SafeArea(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 52), // offset from back button
+                    // Top Bar with back button
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                      child: GestureDetector(
+                        onTap: _goToDashboard,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              color: Color(0xFF2C302E),
+                              size: 17,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
 
                     // Title
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 4),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -449,78 +365,13 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
                                       color: const Color(0xFF555C57),
                                     ),
                                   ),
-
-                                  const Divider(height: 32, color: Color(0xFFECE7DF)),
-
-                                  // Anxiety Subscale (EPDS-3A)
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            "Anxiety Sub-score (EPDS-3A)",
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.bold,
-                                              color: const Color(0xFF2C302E),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            "Measures panic, worry, & self-blame",
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 11,
-                                              color: const Color(0xFF8F9490),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFFAF6EE),
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                        child: Text(
-                                          "${widget.anxietyScore} / 9",
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
-                                            color: const Color(0xFF5A7258),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-
-                                  const SizedBox(height: 12),
-
-                                  // Mini horizontal indicator bar for anxiety
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: LinearProgressIndicator(
-                                      value: widget.anxietyScore / 9.0,
-                                      minHeight: 8,
-                                      backgroundColor: const Color(0xFFECE7DF),
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        widget.anxietyScore >= 6
-                                            ? const Color(0xFFDC6A73)
-                                            : widget.anxietyScore >= 4
-                                                ? const Color(0xFFDCB765)
-                                                : const Color(0xFF859567),
-                                      ),
-                                    ),
-                                  ),
                                 ],
                               ),
                             ),
 
-                            const SizedBox(height: 16),
-
                             // URGENT SAFETY ALERT (Flagged Q10 > 0)
                             if (hasQ10Flag) ...[
+                              const SizedBox(height: 16),
                               Container(
                                 padding: const EdgeInsets.all(18),
                                 decoration: BoxDecoration(
@@ -573,7 +424,13 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
                                       children: [
                                         Expanded(
                                           child: GestureDetector(
-                                            onTap: _showHelplineDialog,
+                                            onTap: () {
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (context) => const CrisisContactsScreen(),
+                                                ),
+                                              );
+                                            },
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(vertical: 10),
                                               decoration: BoxDecoration(
@@ -631,57 +488,12 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 18),
                             ],
 
-                            // NEXT STEPS SECTION
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                "Recommended Next Steps",
-                                style: GoogleFonts.cormorantGaramond(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF2C302E),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 18),
 
-                            // Recommendations Cards List
-                            _buildNextStepCard(
-                              title: "Book a Talk Session",
-                              description: "Connect one-on-one with a sympathetic therapist.",
-                              icon: Icons.chat_bubble_outline_rounded,
-                              color: const Color(0xFFDC6A73),
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (context) => const TalkSessionsScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            _buildNextStepCard(
-                              title: "Chat with AI Companion",
-                              description: "Share your feelings and vent in a safe, quiet space.",
-                              icon: Icons.psychology_outlined,
-                              color: const Color(0xFF5A7258),
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (context) => const CompanionScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            _buildNextStepCard(
-                              title: "Mindfulness & Calming Activities",
-                              description: "Take a few minutes for calming breathing exercises.",
-                              icon: Icons.spa_outlined,
-                              color: const Color(0xFF859567),
+                            // RECOMMENDED ACTIVITIES BUTTON
+                            GestureDetector(
                               onTap: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
@@ -689,23 +501,83 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
                                   ),
                                 );
                               },
-                            ),
-                            const SizedBox(height: 10),
-                            _buildNextStepCard(
-                              title: "Visit Community Lounge",
-                              description: "Listen to and chat with other postpartum moms.",
-                              icon: Icons.people_outline_rounded,
-                              color: const Color(0xFF90A892),
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (context) => const CommunityScreen(),
-                                  ),
-                                );
-                              },
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(18),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF5A7258),
+                                  borderRadius: BorderRadius.circular(24),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF5A7258).withValues(alpha: 0.22),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.18),
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: const Icon(
+                                        Icons.spa_rounded,
+                                        color: Colors.white,
+                                        size: 26,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "Recommended Activities",
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            "Calming exercises & mindfulness for you",
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 12,
+                                              color: Colors.white.withValues(alpha: 0.88),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      color: Colors.white,
+                                      size: 16,
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
 
-                            const SizedBox(height: 32),
+                            const SizedBox(height: 18),
+
+                            // Subtle 1-line disclaimer
+                            Center(
+                              child: Text(
+                                "Note: EPDS is an emotional screening tool, not a clinical diagnosis.",
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11,
+                                  color: const Color(0xFF8F9490),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 20),
 
                             // BOTTOM BUTTONS ROW
                             Row(
@@ -764,73 +636,6 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNextStepCard({
-    required String title,
-    required String description,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: color, size: 24),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2C302E),
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    description,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      color: const Color(0xFF6B726E),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: Color(0xFF8F9490),
-              size: 14,
-            ),
-          ],
         ),
       ),
     );

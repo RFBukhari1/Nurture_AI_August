@@ -8,7 +8,6 @@ import 'epds_result_screen.dart';
 import 'medicine_tracker_screen.dart';
 import 'mood_tracker_screen.dart';
 import 'progress_dashboard_screen.dart';
-import 'resources_screen.dart';
 import 'talk_sessions_screen.dart';
 import 'theme_store_screen.dart';
 import 'badges_screen.dart';
@@ -23,6 +22,8 @@ import 'login_screen.dart';
 import 'signup_screen.dart';
 import 'crisis_contacts_screen.dart';
 import 'journal_screen.dart';
+import '../models/epds_assessment.dart';
+import '../repositories/epds_repository.dart';
 
 /// Screen: Home Dashboard
 /// Cohesive Nurture AI Pink & Green Theme:
@@ -46,7 +47,30 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   int _activeNavIndex = 0;
   bool _isMedicationTaken = false;
   bool _isToolkitDone = false;
-  int _currentWeekOffset = 0;
+  EpdsAssessment? _latestEpdsAssessment;
+  List<EpdsAssessment> _epdsHistory = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLatestEpds();
+  }
+
+  Future<void> _loadLatestEpds() async {
+    try {
+      final repo = LocalEpdsRepository();
+      final latest = await repo.getLatestAssessment();
+      final history = await repo.getAssessmentHistory();
+      if (mounted) {
+        setState(() {
+          _latestEpdsAssessment = latest;
+          _epdsHistory = history;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading latest EPDS assessment: $e');
+    }
+  }
 
   // Harmonious Pink & Green Palette
   static const Color headerGreen = Color(0xFF4A7250); // Softer, lush botanical green
@@ -61,6 +85,432 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   static const Color pageCanvas = Color(0xFFFAF6EE);  // Warm ivory canvas
   static const Color outerCanvas = Color(0xFFECE7DF); // Soft outer canvas
 
+  String _formatRisk(EpdsRiskLevel level) {
+    switch (level) {
+      case EpdsRiskLevel.low:
+        return "Low";
+      case EpdsRiskLevel.moderate:
+        return "Moderate";
+      case EpdsRiskLevel.high:
+        return "High";
+      case EpdsRiskLevel.critical:
+        return "Critical";
+    }
+  }
+
+  int? _selectedMoodAssessmentIndex;
+
+  String _getSmileyEmoji(EpdsRiskLevel level) {
+    switch (level) {
+      case EpdsRiskLevel.low:
+        return "😊";
+      case EpdsRiskLevel.moderate:
+        return "🙂";
+      case EpdsRiskLevel.high:
+        return "😟";
+      case EpdsRiskLevel.critical:
+        return "😢";
+    }
+  }
+
+  String _getMoodLabel(EpdsRiskLevel level) {
+    switch (level) {
+      case EpdsRiskLevel.low:
+        return "Calm 😊";
+      case EpdsRiskLevel.moderate:
+        return "Balanced 🙂";
+      case EpdsRiskLevel.high:
+        return "Stressed 😟";
+      case EpdsRiskLevel.critical:
+        return "Overwhelmed 😢";
+    }
+  }
+
+  String _getRecommendationForRisk(EpdsRiskLevel level) {
+    switch (level) {
+      case EpdsRiskLevel.low:
+        return "Your score indicates low emotional distress. Keep up with your gentle daily self-care habits.";
+      case EpdsRiskLevel.moderate:
+        return "Based on your score, we recommend a calming activity from your toolkit.";
+      case EpdsRiskLevel.high:
+        return "Your score indicates elevated emotional strain. Consider taking time for guided rest and sharing how you feel.";
+      case EpdsRiskLevel.critical:
+        return "Based on your score, we recommend speaking with your healthcare provider or reaching out to a support contact.";
+    }
+  }
+
+  String _formatWeekday(DateTime dt) {
+    const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+    return days[dt.weekday - 1];
+  }
+
+  String _formatShortDate(DateTime dt) {
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return "${months[dt.month - 1]} ${dt.day}";
+  }
+
+  void _showMoodAssessmentStatsModal(EpdsAssessment assessment) {
+    final emoji = _getSmileyEmoji(assessment.riskLevel);
+    final status = _formatRisk(assessment.riskLevel);
+    final recommendation = _getRecommendationForRisk(assessment.riskLevel);
+    final dayName = _formatWeekday(assessment.completedAt);
+    final formattedDate = _formatShortDate(assessment.completedAt);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 430),
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          decoration: const BoxDecoration(
+            color: pageCanvas,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Drag handle in soft nature beige
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD6CFC4),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Header: Icon + Day Title + Subtitle
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: coralRose.withValues(alpha: 0.14),
+                      border: Border.all(
+                        color: coralRose.withValues(alpha: 0.3),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        emoji,
+                        style: const TextStyle(fontSize: 22),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            dayName,
+                            style: GoogleFonts.cormorantGaramond(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              color: forestGreen,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            "• $formattedDate",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF7A827B),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        "Mood Analysis Result",
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF7A827B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // Elevated Card in App Colors: Forest Green
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+                decoration: BoxDecoration(
+                  color: forestGreen,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: forestGreen.withValues(alpha: 0.25),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    // Column 1: EPDS Score
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "EPDS Score",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFFD6E6D8),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            "${assessment.totalScore}",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              height: 1.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      width: 1,
+                      height: 44,
+                      color: Colors.white.withValues(alpha: 0.2),
+                    ),
+                    // Column 2: Status
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Status",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFFD6E6D8),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              "$status $emoji",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFFFDECEE),
+                                height: 1.0,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Recommendation text
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  recommendation,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    color: forestGreen,
+                    height: 1.45,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showNotAssessedModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.all(28),
+          decoration: const BoxDecoration(
+            color: pageCanvas,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD6CFC4),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                "No EPDS Assessment Yet",
+                style: GoogleFonts.cormorantGaramond(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: forestGreen,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                "Complete your EPDS screening to track your mood and emotional wellbeing trends.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  color: const Color(0xFF6B726E),
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _navigateTo(const EpdsQuizScreen());
+                },
+                icon: const Icon(Icons.psychology_alt_rounded, size: 18),
+                label: const Text("Take EPDS Screening"),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: forestGreen,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showAssessmentOptionsModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 30),
+          decoration: const BoxDecoration(
+            color: pageCanvas,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD6CFC4),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                "EPDS Assessment",
+                style: GoogleFonts.cormorantGaramond(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: forestGreen,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                "Take a new 10-question check-in or view your latest clinical results.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12.5,
+                  color: const Color(0xFF6B726E),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _navigateTo(const EpdsQuizScreen());
+                  },
+                  icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                  label: const Text("Take New Assessment"),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: forestGreen,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    if (_latestEpdsAssessment != null) {
+                      _navigateTo(EpdsResultScreen(
+                        assessment: _latestEpdsAssessment,
+                        totalScore: _latestEpdsAssessment!.totalScore,
+                        anxietyScore: 0,
+                        q10Score: _latestEpdsAssessment!.item10Score,
+                      ));
+                    }
+                  },
+                  icon: const Icon(Icons.insights_rounded, size: 18, color: forestGreen),
+                  label: Text(
+                    "View Latest Result (${_latestEpdsAssessment?.totalScore ?? 0}/30)",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w700,
+                      color: forestGreen,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: forestGreen, width: 1.2),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _navigateTo(Widget screen, {int? highlightIndex}) async {
     if (highlightIndex != null) {
       setState(() {
@@ -72,8 +522,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => screen),
     );
-    // When returning back to Home Dashboard, highlight the Home tab (index 0)
+    // When returning back to Home Dashboard, refresh EPDS status and highlight Home tab
     if (mounted) {
+      _loadLatestEpds();
       setState(() {
         _activeNavIndex = 0;
       });
@@ -313,11 +764,16 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         subtitle: "Detailed clinical score overview & plan",
                         onTap: () {
                           Navigator.pop(context);
-                          _navigateTo(const EpdsResultScreen(
-                            totalScore: 10,
-                            anxietyScore: 4,
-                            q10Score: 0,
-                          ));
+                          if (_latestEpdsAssessment != null) {
+                            _navigateTo(EpdsResultScreen(
+                              assessment: _latestEpdsAssessment,
+                              totalScore: _latestEpdsAssessment!.totalScore,
+                              anxietyScore: 0,
+                              q10Score: _latestEpdsAssessment!.item10Score,
+                            ));
+                          } else {
+                            _navigateTo(const EpdsQuizScreen());
+                          }
                         },
                       ),
                       _buildDrawerTile(
@@ -654,7 +1110,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         children: [
                           // --- HERO STATUS CARD (Soft Rose Mist with Coral Rose Badge) ---
                           GestureDetector(
-                            onTap: () => _navigateTo(const EpdsQuizScreen()),
+                            onTap: () {
+                              if (_latestEpdsAssessment != null) {
+                                _showAssessmentOptionsModal();
+                              } else {
+                                _navigateTo(const EpdsQuizScreen());
+                              }
+                            },
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                               decoration: BoxDecoration(
@@ -680,7 +1142,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          "Current Status",
+                                          "Current EPDS Status",
                                           style: GoogleFonts.plusJakartaSans(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
@@ -689,7 +1151,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          "Not Assessed",
+                                          _latestEpdsAssessment == null
+                                              ? "Not Assessed"
+                                              : _latestEpdsAssessment!.riskLevel.displayName,
                                           style: GoogleFonts.plusJakartaSans(
                                             fontSize: 21,
                                             fontWeight: FontWeight.w800,
@@ -698,7 +1162,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          "Score: 10",
+                                          _latestEpdsAssessment == null
+                                              ? "Tap to take your 10-question check"
+                                              : "Score: ${_latestEpdsAssessment!.totalScore} / 30",
                                           style: GoogleFonts.plusJakartaSans(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w600,
@@ -725,7 +1191,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                               ),
                                               const SizedBox(width: 4),
                                               Text(
-                                                "Reassessment Recommended",
+                                                _latestEpdsAssessment == null
+                                                    ? "Initial Check Available"
+                                                    : "Assessment Available",
                                                 style: GoogleFonts.plusJakartaSans(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
@@ -756,8 +1224,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                         ),
                                       ],
                                     ),
-                                    child: const Icon(
-                                      Icons.check_rounded,
+                                    child: Icon(
+                                      _latestEpdsAssessment == null ? Icons.arrow_forward_rounded : Icons.check_rounded,
                                       color: coralRose,
                                       size: 26,
                                     ),
@@ -1150,6 +1618,32 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   // --- CARD 3: MY PROGRESS (Matcha Sage Green) ---
   Widget _buildMyProgressCard() {
+    final String trendText;
+    final IconData trendIcon;
+    final List<int> scores = _epdsHistory.map((a) => a.totalScore).toList();
+
+    if (_epdsHistory.isEmpty) {
+      trendText = "Not Assessed";
+      trendIcon = Icons.schedule_rounded;
+    } else if (_epdsHistory.length == 1) {
+      final a = _epdsHistory.first;
+      trendText = "Initial: ${a.totalScore}/30 • ${_formatRisk(a.riskLevel)}";
+      trendIcon = Icons.insights_rounded;
+    } else {
+      final latest = _epdsHistory[0].totalScore;
+      final prev = _epdsHistory[1].totalScore;
+      if (latest < prev) {
+        trendText = "Improving (-${prev - latest})";
+        trendIcon = Icons.trending_down_rounded;
+      } else if (latest == prev) {
+        trendText = "Steady ($latest/30)";
+        trendIcon = Icons.trending_flat_rounded;
+      } else {
+        trendText = "Elevated (+${latest - prev})";
+        trendIcon = Icons.trending_up_rounded;
+      }
+    }
+
     return GestureDetector(
       onTap: () => _navigateTo(const ProgressDashboardScreen(), highlightIndex: 4),
       child: Container(
@@ -1178,7 +1672,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             ),
             const SizedBox(height: 2),
             Text(
-              "EPDS Score Trend",
+              _epdsHistory.isNotEmpty
+                  ? "EPDS: ${_epdsHistory.first.totalScore}/30 • ${_formatRisk(_epdsHistory.first.riskLevel)}"
+                  : "EPDS Score Trend",
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 10.5,
                 color: const Color(0xFFD6E6D8),
@@ -1186,30 +1684,45 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Mini line chart
+            // Mini line chart with animated transition
             SizedBox(
               height: 48,
               width: double.infinity,
-              child: CustomPaint(
-                painter: _ProgressMiniChartPainter(),
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey('mini_chart_${scores.length}_${scores.isNotEmpty ? scores.first : 0}'),
+                tween: Tween<double>(begin: 0.0, end: 1.0),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeInOutCubic,
+                builder: (context, progress, child) {
+                  return CustomPaint(
+                    painter: _ProgressMiniChartPainter(
+                      scores: scores,
+                      progress: progress,
+                    ),
+                  );
+                },
               ),
             ),
             const SizedBox(height: 8),
 
             Row(
               children: [
-                const Icon(
-                  Icons.trending_down_rounded,
-                  color: Color(0xFFFDECEE),
+                Icon(
+                  trendIcon,
+                  color: const Color(0xFFFDECEE),
                   size: 15,
                 ),
                 const SizedBox(width: 4),
-                Text(
-                  "Improving",
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFFFDECEE),
+                Expanded(
+                  child: Text(
+                    trendText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFFFDECEE),
+                    ),
                   ),
                 ),
               ],
@@ -1555,6 +2068,18 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   // --- MOOD ANALYSIS CARD ---
   Widget _buildMoodAnalysisCard() {
+    // Chronological order: oldest to newest for graphing left to right
+    final chartAssessments = _epdsHistory.length > 7
+        ? _epdsHistory.sublist(0, 7).reversed.toList()
+        : _epdsHistory.reversed.toList();
+
+    final EpdsAssessment? latestAssessment =
+        _epdsHistory.isNotEmpty ? _epdsHistory.first : null;
+
+    final String moodBadgeText = latestAssessment != null
+        ? _getMoodLabel(latestAssessment.riskLevel)
+        : "Not Assessed";
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -1583,28 +2108,37 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   color: forestGreen,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: roseMist,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: coralRose.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.spa_rounded, color: coralRose, size: 12),
-                    const SizedBox(width: 4),
-                    Text(
-                      "Balanced 🌸",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: coralRose,
-                      ),
+              GestureDetector(
+                onTap: () {
+                  if (latestAssessment != null) {
+                    _showMoodAssessmentStatsModal(latestAssessment);
+                  } else {
+                    _showNotAssessedModal();
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: roseMist,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: coralRose.withValues(alpha: 0.25),
                     ),
-                  ],
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.spa_rounded, color: coralRose, size: 12),
+                      const SizedBox(width: 4),
+                      Text(
+                        moodBadgeText,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: coralRose,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -1614,87 +2148,152 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                _currentWeekOffset == 0 ? "This week" : "Last week",
+                latestAssessment != null
+                    ? "EPDS: ${latestAssessment.totalScore}/30 • ${_formatRisk(latestAssessment.riskLevel)}"
+                    : "EPDS Screening Trend",
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFF6B726E),
                 ),
               ),
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _currentWeekOffset = -1;
-                      });
-                    },
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: toolkitPink.withValues(alpha: 0.35),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.chevron_left_rounded,
-                        size: 18,
-                        color: coralRose,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _currentWeekOffset = 0;
-                      });
-                    },
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: toolkitPink.withValues(alpha: 0.35),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: coralRose,
-                      ),
-                    ),
-                  ),
-                ],
+              Text(
+                "Range: 0–30",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF8F9990),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 16),
 
-          // Smooth Coral Rose Curve Graph with soft gradient
-          SizedBox(
-            height: 110,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: _MoodAnalysisSplinePainter(),
-            ),
+          // Interactive & Animated Coral Rose Curve Graph
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final chartWidth = constraints.maxWidth;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) {
+                  if (chartAssessments.isEmpty) {
+                    _showNotAssessedModal();
+                    return;
+                  }
+                  if (chartAssessments.length == 1) {
+                    setState(() {
+                      _selectedMoodAssessmentIndex = 0;
+                    });
+                    _showMoodAssessmentStatsModal(chartAssessments.first);
+                    return;
+                  }
+                  // Map X to nearest assessment
+                  const double leftMargin = 32.0;
+                  final double rightMargin = chartWidth - 12.0;
+                  final double step = (rightMargin - leftMargin) / (chartAssessments.length - 1);
+                  final double x = details.localPosition.dx.clamp(leftMargin, rightMargin);
+                  final int idx = ((x - leftMargin) / step).round().clamp(0, chartAssessments.length - 1);
+                  setState(() {
+                    _selectedMoodAssessmentIndex = idx;
+                  });
+                  _showMoodAssessmentStatsModal(chartAssessments[idx]);
+                },
+                child: SizedBox(
+                  height: 125,
+                  width: double.infinity,
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey('mood_spline_${chartAssessments.length}_${latestAssessment?.totalScore ?? 0}_${latestAssessment?.assessmentId ?? ""}'),
+                    tween: Tween<double>(begin: 0.0, end: 1.0),
+                    duration: const Duration(milliseconds: 1000),
+                    curve: Curves.easeInOutCubic,
+                    builder: (context, progress, child) {
+                      return CustomPaint(
+                        painter: _MoodAnalysisSplinePainter(
+                          assessments: chartAssessments,
+                          progress: progress,
+                          selectedIndex: _selectedMoodAssessmentIndex,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 12),
 
-          // Weekday labels
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: ["WED", "THU", "FRI", "SAT", "SUN", "MON", "TUE"].map((day) {
-              return Text(
-                day,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
-                  color: const Color(0xFF8F9990),
+          // Date / Weekday labels below graph (tapping selects & opens modal)
+          if (chartAssessments.isEmpty)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: const ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((d) {
+                return Text(
+                  d,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                    color: const Color(0xFFB5BFB6),
+                  ),
+                );
+              }).toList(),
+            )
+          else if (chartAssessments.length == 1)
+            Center(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _selectedMoodAssessmentIndex = 0;
+                  });
+                  _showMoodAssessmentStatsModal(chartAssessments.first);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFAF6EE),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFEADFD4)),
+                  ),
+                  child: Text(
+                    "${_formatWeekday(chartAssessments.first.completedAt)} • ${_formatShortDate(chartAssessments.first.completedAt)}",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                      color: forestGreen,
+                    ),
+                  ),
                 ),
-              );
-            }).toList(),
-          ),
+              ),
+            )
+          else
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(chartAssessments.length, (i) {
+                final isSel = _selectedMoodAssessmentIndex == i;
+                final a = chartAssessments[i];
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedMoodAssessmentIndex = i;
+                    });
+                    _showMoodAssessmentStatsModal(a);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                    child: Text(
+                      _formatWeekday(a.completedAt),
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 10,
+                        fontWeight: isSel ? FontWeight.w900 : FontWeight.w700,
+                        letterSpacing: 0.5,
+                        color: isSel ? forestGreen : const Color(0xFF8F9990),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
         ],
       ),
     );
@@ -1740,148 +2339,497 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
 /// Custom painter for the mini progress line chart in the matcha green card
 class _ProgressMiniChartPainter extends CustomPainter {
+  final List<int> scores;
+  final double progress;
+
+  _ProgressMiniChartPainter({
+    this.scores = const [],
+    this.progress = 1.0,
+  });
+
   @override
   void paint(Canvas canvas, Size size) {
-    final paintFill = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          Colors.white.withValues(alpha: 0.35),
-          Colors.white.withValues(alpha: 0.0),
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
-      ..style = PaintingStyle.fill;
-
     final paintLine = Paint()
       ..color = Colors.white
       ..strokeWidth = 2.2
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
     final dotPaint = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.fill;
 
-    // 3 key trend points: Start high, stays flat, drops down (improving EPDS score)
-    final p1 = Offset(2, size.height * 0.15);
-    final p2 = Offset(size.width * 0.55, size.height * 0.15);
-    final p3 = Offset(size.width - 2, size.height * 0.85);
-
-    final path = Path()
-      ..moveTo(p1.dx, p1.dy)
-      ..lineTo(p2.dx, p2.dy)
-      ..lineTo(p3.dx, p3.dy);
-
-    final fillPath = Path()
-      ..moveTo(p1.dx, p1.dy)
-      ..lineTo(p2.dx, p2.dy)
-      ..lineTo(p3.dx, p3.dy)
-      ..lineTo(p3.dx, size.height)
-      ..lineTo(p1.dx, size.height)
-      ..close();
-
-    canvas.drawPath(fillPath, paintFill);
-    canvas.drawPath(path, paintLine);
-
-    // Draw dots
-    canvas.drawCircle(p1, 3.2, dotPaint);
-    canvas.drawCircle(p2, 3.2, dotPaint);
-    canvas.drawCircle(p3, 3.2, dotPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Custom painter for the smooth Mood Analysis weekly spline graph in Coral Rose
-class _MoodAnalysisSplinePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Grid reference lines
-    final gridPaint = Paint()
-      ..color = const Color(0xFFF3ECEE)
-      ..strokeWidth = 1.0;
-
-    canvas.drawLine(
-      Offset(0, size.height * 0.3),
-      Offset(size.width, size.height * 0.3),
-      gridPaint,
-    );
-    canvas.drawLine(
-      Offset(0, size.height * 0.65),
-      Offset(size.width, size.height * 0.65),
-      gridPaint,
-    );
-    canvas.drawLine(
-      Offset(0, size.height * 0.95),
-      Offset(size.width, size.height * 0.95),
-      gridPaint,
-    );
-
-    // Smooth curved path
-    final curvePaint = Paint()
-      ..color = const Color(0xFFDC6A73)
-      ..strokeWidth = 2.4
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final path = Path();
-    // WED, THU, FRI, SAT, SUN, MON, TUE
-    path.moveTo(size.width * 0.05, size.height * 0.85);
-    path.lineTo(size.width * 0.22, size.height * 0.85);
-
-    // Peak up on Friday
-    path.cubicTo(
-      size.width * 0.28,
-      size.height * 0.85,
-      size.width * 0.32,
-      size.height * 0.08,
-      size.width * 0.38,
-      size.height * 0.08,
-    );
-
-    // Dip down on Saturday/Sunday
-    path.cubicTo(
-      size.width * 0.44,
-      size.height * 0.08,
-      size.width * 0.48,
-      size.height * 0.90,
-      size.width * 0.58,
-      size.height * 0.90,
-    );
-
-    // Rise gently towards Monday and Tuesday
-    path.cubicTo(
-      size.width * 0.68,
-      size.height * 0.90,
-      size.width * 0.78,
-      size.height * 0.65,
-      size.width * 0.95,
-      size.height * 0.55,
-    );
-
-    // Subtle rose gradient fill below the curve
-    final fillPath = Path.from(path)
-      ..lineTo(size.width * 0.95, size.height)
-      ..lineTo(size.width * 0.05, size.height)
-      ..close();
-
-    final fillPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          const Color(0xFFDC6A73).withValues(alpha: 0.18),
-          const Color(0xFFDC6A73).withValues(alpha: 0.0),
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+    final dotGlowPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.35)
       ..style = PaintingStyle.fill;
 
-    canvas.drawPath(fillPath, fillPaint);
-    canvas.drawPath(path, curvePaint);
+    // If no scores exist, draw a soft dashed neutral guideline
+    if (scores.isEmpty) {
+      final dashPaint = Paint()
+        ..color = Colors.white.withValues(alpha: 0.4)
+        ..strokeWidth = 1.5
+        ..style = PaintingStyle.stroke;
+      const dashWidth = 5.0;
+      const dashSpace = 4.0;
+      double startX = 4.0;
+      final y = size.height * 0.5;
+      final maxDrawX = (size.width - 4) * progress;
+      while (startX < maxDrawX) {
+        canvas.drawLine(
+          Offset(startX, y),
+          Offset((startX + dashWidth).clamp(0.0, maxDrawX), y),
+          dashPaint,
+        );
+        startX += dashWidth + dashSpace;
+      }
+      return;
+    }
+
+    // Chronological order: oldest to newest
+    final chronological = scores.reversed.toList();
+    final points = <Offset>[];
+
+    // Map scores to chart points
+    // Score range: 0 (bottom, 0.85 * h) to 30 (top, 0.15 * h)
+    double scoreToY(int s) {
+      final clamped = s.clamp(0, 30);
+      final ratio = clamped / 30.0;
+      return size.height * (0.85 - ratio * 0.70);
+    }
+
+    if (chronological.length == 1) {
+      final y = scoreToY(chronological.first);
+      // Single assessment: draw a soft animated line across to the current score
+      points.add(Offset(4, y));
+      points.add(Offset(size.width * 0.5, y));
+      points.add(Offset(size.width - 4, y));
+    } else {
+      final dxStep = (size.width - 8) / (chronological.length - 1);
+      for (int i = 0; i < chronological.length; i++) {
+        points.add(Offset(4 + i * dxStep, scoreToY(chronological[i])));
+      }
+    }
+
+    if (points.isEmpty) return;
+
+    // Build the polyline path
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (int i = 1; i < points.length; i++) {
+      path.lineTo(points[i].dx, points[i].dy);
+    }
+
+    // Measure and extract path according to progress
+    final pathMetrics = path.computeMetrics().toList();
+    if (pathMetrics.isEmpty) return;
+
+    final fullMetric = pathMetrics.first;
+    final currentLength = fullMetric.length * progress.clamp(0.0, 1.0);
+    final extractedPath = fullMetric.extractPath(0.0, currentLength);
+
+    // Fill under extracted line
+    if (currentLength > 0) {
+      final tangent = fullMetric.getTangentForOffset(currentLength);
+      final currentEnd = tangent?.position ?? points.last;
+
+      final fillPath = Path.from(extractedPath)
+        ..lineTo(currentEnd.dx, size.height)
+        ..lineTo(points.first.dx, size.height)
+        ..close();
+
+      final paintFill = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.30),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+        ..style = PaintingStyle.fill;
+
+      canvas.drawPath(fillPath, paintFill);
+    }
+
+    // Draw the animated stroke
+    canvas.drawPath(extractedPath, paintLine);
+
+    // Draw dots for points that have been revealed by progress
+    final totalWidth = points.last.dx - points.first.dx;
+    for (int i = 0; i < points.length; i++) {
+      final p = points[i];
+      final pointProgress = totalWidth == 0 ? 0.0 : (p.dx - points.first.dx) / totalWidth;
+      if (progress >= pointProgress && progress > 0.05) {
+        canvas.drawCircle(p, 5.0, dotGlowPaint);
+        canvas.drawCircle(p, 2.8, dotPaint);
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ProgressMiniChartPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.scores != scores;
+  }
 }
+
+/// Custom painter for the smooth Mood Analysis weekly spline graph in Coral Rose matching the Progress Tab transition
+class _MoodAnalysisSplinePainter extends CustomPainter {
+  final List<EpdsAssessment> assessments;
+  final double progress;
+  final int? selectedIndex;
+
+  _MoodAnalysisSplinePainter({
+    required this.assessments,
+    this.progress = 1.0,
+    this.selectedIndex,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double topY = 14.0;
+    final double bottomY = size.height - 18.0;
+    final double chartHeight = bottomY - topY;
+
+    // Score range: 0 (bottom) to 30 (top)
+    double scoreToY(int s) {
+      final clamped = s.clamp(0, 30);
+      final ratio = clamped / 30.0;
+      return bottomY - (ratio * chartHeight);
+    }
+
+    // Grid reference lines & labels
+    final gridLinePaint = Paint()
+      ..color = const Color(0xFFF0E8EA)
+      ..strokeWidth = 1.0;
+
+    final highThresholdPaint = Paint()
+      ..color = const Color(0xFFDC6A73).withValues(alpha: 0.35)
+      ..strokeWidth = 1.2;
+
+    final modThresholdPaint = Paint()
+      ..color = const Color(0xFF638466).withValues(alpha: 0.35)
+      ..strokeWidth = 1.2;
+
+    final textPainter = TextPainter(
+      textDirection: TextDirection.ltr,
+    );
+
+    void drawYLabel(String text, double y, Color color) {
+      textPainter.text = TextSpan(
+        text: text,
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: 9.0,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(2, y - textPainter.height / 2));
+    }
+
+    // Reference lines
+    // 30 (Top)
+    canvas.drawLine(Offset(24, topY), Offset(size.width, topY), gridLinePaint);
+    drawYLabel("30", topY, const Color(0xFF9EABA1));
+
+    // 13 (High threshold)
+    final y13 = scoreToY(13);
+    canvas.drawLine(Offset(24, y13), Offset(size.width, y13), highThresholdPaint);
+    drawYLabel("13", y13, const Color(0xFFDC6A73));
+
+    // 10 (Moderate threshold)
+    final y10 = scoreToY(10);
+    canvas.drawLine(Offset(24, y10), Offset(size.width, y10), modThresholdPaint);
+    drawYLabel("10", y10, const Color(0xFF638466));
+
+    // 0 (Bottom)
+    canvas.drawLine(Offset(24, bottomY), Offset(size.width, bottomY), gridLinePaint);
+    drawYLabel("0", bottomY, const Color(0xFF9EABA1));
+
+    if (assessments.isEmpty) {
+      // Soft dashed guideline when no assessments exist
+      final dashPaint = Paint()
+        ..color = const Color(0xFFDC6A73).withValues(alpha: 0.3)
+        ..strokeWidth = 1.5
+        ..style = PaintingStyle.stroke;
+      const dashWidth = 5.0;
+      const dashSpace = 4.0;
+      double startX = 26.0;
+      final y = size.height * 0.5;
+      final maxDrawX = (size.width - 4) * progress;
+      while (startX < maxDrawX) {
+        canvas.drawLine(
+          Offset(startX, y),
+          Offset((startX + dashWidth).clamp(0.0, maxDrawX), y),
+          dashPaint,
+        );
+        startX += dashWidth + dashSpace;
+      }
+      return;
+    }
+
+    const double leftMargin = 32.0;
+    final double rightMargin = size.width - 12.0;
+    final points = <Offset>[];
+
+    if (assessments.length == 1) {
+      final y = scoreToY(assessments.first.totalScore);
+      // Single point: animated line spanning across like Progress tab
+      points.add(Offset(leftMargin, y));
+      points.add(Offset((leftMargin + rightMargin) / 2, y));
+      points.add(Offset(rightMargin, y));
+    } else {
+      final double dxStep = (rightMargin - leftMargin) / (assessments.length - 1);
+      for (int i = 0; i < assessments.length; i++) {
+        points.add(Offset(leftMargin + i * dxStep, scoreToY(assessments[i].totalScore)));
+      }
+    }
+
+    // Build the curve / polyline path
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    if (points.length == 2) {
+      path.lineTo(points[1].dx, points[1].dy);
+    } else if (points.length > 2 && assessments.length > 2) {
+      // Smooth Catmull-Rom spline
+      for (int i = 0; i < points.length - 1; i++) {
+        final p0 = i > 0 ? points[i - 1] : points[i];
+        final p1 = points[i];
+        final p2 = points[i + 1];
+        final p3 = i < points.length - 2 ? points[i + 2] : p2;
+
+        final cp1 = Offset(
+          p1.dx + (p2.dx - p0.dx) / 6.0,
+          p1.dy + (p2.dy - p0.dy) / 6.0,
+        );
+        final cp2 = Offset(
+          p2.dx - (p3.dx - p1.dx) / 6.0,
+          p2.dy - (p3.dy - p1.dy) / 6.0,
+        );
+        path.cubicTo(cp1.dx, cp1.dy, cp2.dx, cp2.dy, p2.dx, p2.dy);
+      }
+    } else {
+      for (int i = 1; i < points.length; i++) {
+        path.lineTo(points[i].dx, points[i].dy);
+      }
+    }
+
+    // Measure and extract path according to progress
+    final pathMetrics = path.computeMetrics().toList();
+    if (pathMetrics.isEmpty) return;
+
+    final fullMetric = pathMetrics.first;
+    final currentLength = fullMetric.length * progress.clamp(0.0, 1.0);
+    final extractedPath = fullMetric.extractPath(0.0, currentLength);
+
+    // Subtle rose gradient fill below the extracted curve
+    if (currentLength > 0) {
+      final tangent = fullMetric.getTangentForOffset(currentLength);
+      final currentEnd = tangent?.position ?? points.last;
+
+      final fillPath = Path.from(extractedPath)
+        ..lineTo(currentEnd.dx, bottomY)
+        ..lineTo(points.first.dx, bottomY)
+        ..close();
+
+      final fillPaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFFDC6A73).withValues(alpha: 0.20),
+            const Color(0xFFDC6A73).withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+        ..style = PaintingStyle.fill;
+
+      canvas.drawPath(fillPath, fillPaint);
+    }
+
+    // Main curve stroke in Coral Rose
+    final curvePaint = Paint()
+      ..color = const Color(0xFFDC6A73)
+      ..strokeWidth = 2.8
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    canvas.drawPath(extractedPath, curvePaint);
+
+    // Draw dots and score pills for revealed points
+    final dotPaint = Paint()
+      ..color = const Color(0xFFDC6A73)
+      ..style = PaintingStyle.fill;
+
+    final dotBorderPaint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 2.5
+      ..style = PaintingStyle.stroke;
+
+    final dotGlowPaint = Paint()
+      ..color = const Color(0xFFDC6A73).withValues(alpha: 0.25)
+      ..style = PaintingStyle.fill;
+
+    final totalWidth = points.last.dx - points.first.dx;
+
+    for (int i = 0; i < points.length; i++) {
+      if (assessments.length == 1 && i != 1) continue;
+
+      final p = points[i];
+      final pointProgress = totalWidth == 0 ? 0.0 : (p.dx - points.first.dx) / totalWidth;
+
+      if (progress >= pointProgress && progress > 0.05) {
+        canvas.drawCircle(p, 8.0, dotGlowPaint);
+        canvas.drawCircle(p, 4.5, dotPaint);
+        canvas.drawCircle(p, 4.5, dotBorderPaint);
+
+        final assessment = assessments.length == 1 ? assessments.first : assessments[i];
+        final score = assessment.totalScore;
+
+        textPainter.text = TextSpan(
+          text: "$score",
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 10.0,
+            fontWeight: FontWeight.w800,
+            color: const Color(0xFF2C3E2D),
+          ),
+        );
+        textPainter.layout();
+
+        final pillRect = RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(p.dx, p.dy - 16),
+            width: textPainter.width + 12,
+            height: textPainter.height + 6,
+          ),
+          const Radius.circular(8),
+        );
+
+        final pillPaint = Paint()
+          ..color = const Color(0xFFFAF6EE)
+          ..style = PaintingStyle.fill;
+
+        final pillBorder = Paint()
+          ..color = const Color(0xFFEADFD4)
+          ..strokeWidth = 1.0
+          ..style = PaintingStyle.stroke;
+
+        canvas.drawRRect(pillRect, pillPaint);
+        canvas.drawRRect(pillRect, pillBorder);
+
+        textPainter.paint(
+          canvas,
+          Offset(p.dx - textPainter.width / 2, p.dy - 16 - textPainter.height / 2),
+        );
+      }
+    }
+
+    // If an assessment is selected, draw target halo indicator and tooltip bubble in app colors (NO GREY!)
+    if (selectedIndex != null &&
+        selectedIndex! >= 0 &&
+        selectedIndex! < assessments.length &&
+        progress > 0.15) {
+      final pointIdx = assessments.length == 1 ? 1 : selectedIndex!;
+      final pt = points[pointIdx];
+      final assessment = assessments[selectedIndex!];
+
+      // Target halo in Forest Green & Coral Rose
+      canvas.drawCircle(
+        pt,
+        16.0,
+        Paint()..color = const Color(0xFF2C3E2D).withValues(alpha: 0.18),
+      );
+      canvas.drawCircle(
+        pt,
+        10.0,
+        Paint()
+          ..color = const Color(0xFF2C3E2D)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.0,
+      );
+      canvas.drawCircle(
+        pt,
+        6.5,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0,
+      );
+      canvas.drawCircle(
+        pt,
+        3.5,
+        Paint()..color = const Color(0xFFDC6A73),
+      );
+
+      // Tooltip bubble in Forest Green with white and matcha-green text
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+      final dayName = days[assessment.completedAt.weekday - 1];
+      final dateStr = "${months[assessment.completedAt.month - 1]} ${assessment.completedAt.day}";
+
+      final textSpan = TextSpan(
+        children: [
+          TextSpan(
+            text: "Score: ${assessment.totalScore}\n",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 11.0,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              height: 1.25,
+            ),
+          ),
+          TextSpan(
+            text: "$dayName • $dateStr",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFFD6E6D8),
+              height: 1.25,
+            ),
+          ),
+        ],
+      );
+
+      textPainter.text = textSpan;
+      textPainter.textAlign = TextAlign.center;
+      textPainter.layout();
+
+      final bubbleWidth = textPainter.width + 18;
+      final bubbleHeight = textPainter.height + 10;
+      final bubbleX = pt.dx.clamp(bubbleWidth / 2 + 4, size.width - bubbleWidth / 2 - 4);
+      final bubbleY = (pt.dy - bubbleHeight / 2 - 20).clamp(bubbleHeight / 2 + 2, size.height - bubbleHeight / 2);
+
+      final bubbleRect = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(bubbleX, bubbleY),
+          width: bubbleWidth,
+          height: bubbleHeight,
+        ),
+        const Radius.circular(10),
+      );
+
+      // Bubble drop shadow
+      canvas.drawRRect(
+        bubbleRect.shift(const Offset(0, 2)),
+        Paint()..color = const Color(0xFF2C3E2D).withValues(alpha: 0.25),
+      );
+      // Bubble background in Forest Green (app color!)
+      canvas.drawRRect(
+        bubbleRect,
+        Paint()..color = const Color(0xFF2C3E2D),
+      );
+
+      textPainter.paint(
+        canvas,
+        Offset(bubbleX - textPainter.width / 2, bubbleY - textPainter.height / 2),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MoodAnalysisSplinePainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.selectedIndex != selectedIndex ||
+        oldDelegate.assessments != assessments;
+  }
+}
+

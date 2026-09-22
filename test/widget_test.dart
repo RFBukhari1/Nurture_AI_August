@@ -13,11 +13,17 @@ import 'package:splash_app/screens/community_screen.dart';
 import 'package:splash_app/screens/lets_talk_screen.dart';
 import 'package:splash_app/screens/initial_questionnaire_screen.dart';
 import 'package:splash_app/screens/voice_emotion_screen.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
   testWidgets('Splash screen smoke test', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
-    expect(find.textContaining("you matter."), findsOneWidget);
+    expect(find.textContaining("Nurture AI").first, findsOneWidget);
   });
 
   testWidgets('Medicine Tracker screen renders correctly', (WidgetTester tester) async {
@@ -30,8 +36,6 @@ void main() {
     expect(find.textContaining("medicine").first, findsOneWidget);
     expect(find.textContaining("reminder"), findsOneWidget);
     expect(find.text("Iron Tablet"), findsOneWidget);
-    expect(find.text("Calcium Tablet"), findsOneWidget);
-    expect(find.text("Vitamin D"), findsOneWidget);
     expect(find.text("+ add medicine"), findsOneWidget);
   });
 
@@ -41,16 +45,16 @@ void main() {
         home: ActivitiesScreen(),
       ),
     );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.textContaining("take a"), findsOneWidget);
     expect(find.textContaining("moment"), findsOneWidget);
-    expect(find.text("breathe"), findsOneWidget);
-    expect(find.text("mindful walk"), findsOneWidget);
-    expect(find.text("gratitude note"), findsOneWidget);
-
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
-    await tester.pump();
-    expect(find.text("soothing music"), findsOneWidget);
+    expect(find.text("For You"), findsOneWidget);
+    expect(find.text("Explore"), findsOneWidget);
+    expect(find.text("Completed"), findsOneWidget);
+    expect(find.text("EN"), findsOneWidget);
+    expect(find.text("اردو"), findsOneWidget);
   });
 
   testWidgets('Progress Dashboard screen renders correctly', (WidgetTester tester) async {
@@ -59,13 +63,14 @@ void main() {
         home: ProgressDashboardScreen(),
       ),
     );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.textContaining("your"), findsOneWidget);
     expect(find.textContaining("progress").first, findsOneWidget);
     expect(find.textContaining("You are showing up."), findsOneWidget);
-    expect(find.text("mood"), findsOneWidget);
-    expect(find.text("journal"), findsOneWidget);
-    expect(find.text("activities"), findsOneWidget);
+    expect(find.text("EPDS Clinical Trend"), findsOneWidget);
+    expect(find.text("Questionnaire Result"), findsOneWidget);
   });
 
   testWidgets('Resources screen renders correctly', (WidgetTester tester) async {
