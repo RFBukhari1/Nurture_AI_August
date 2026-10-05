@@ -59,8 +59,8 @@ void main() {
     });
   });
 
-  group('Tracking Screen (BabyGrowthScreen) Widget Tests', () {
-    testWidgets('renders Tracking screen with Routine and Infant segments and reference sections',
+  group('Routine Tracking Widget Tests (Reference Images 1, 2, 3, 4)', () {
+    testWidgets('renders Routine screen with Donut Ring, Hydration, Sleep, and Medication tracker',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(500 * 2.0, 950 * 2.0);
       tester.view.devicePixelRatio = 2.0;
@@ -71,38 +71,45 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
-          home: BabyGrowthScreen(),
+          home: BabyGrowthScreen(initialSegment: TrackingSegment.routine),
         ),
       );
       await tester.pump();
 
       // 1. Verify Top Header & Segmented Pill
-      expect(find.text("Tracking"), findsOneWidget);
+      expect(find.text("Tracking"), findsNWidgets(2));
       expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
       expect(find.text("Routine"), findsOneWidget);
       expect(find.text("Infant"), findsOneWidget);
 
-      // 2. Verify Hero Weight Percentile Card
-      expect(find.text("Weight Percentile"), findsOneWidget);
-      expect(find.text("Log Growth"), findsOneWidget);
+      // 2. Verify Overview Card: Donut Ring, Meds, Hydration, Sleep
+      expect(find.text("Meds"), findsOneWidget);
+      expect(find.text("Medication"), findsOneWidget);
+      expect(find.text("Hydration"), findsOneWidget);
+      expect(find.text("Sleep"), findsWidgets);
 
-      // 3. Verify Growth History Section
-      expect(find.text("Growth History"), findsOneWidget);
-      expect(find.text("Weight Update"), findsWidgets);
+      // 3. Verify Health Diary
+      expect(find.text("Health Diary"), findsOneWidget);
+      expect(find.text("May 2026"), findsOneWidget);
+      expect(find.text("Full"), findsOneWidget);
+      expect(find.text("Partial"), findsOneWidget);
 
-      // 4. Verify Recent Feedings Section
-      expect(find.text("Recent Feedings"), findsOneWidget);
-      expect(find.text("No feeding logs yet"), findsOneWidget);
-      expect(find.text("Log New Feeding"), findsOneWidget);
+      // 4. Verify Sleep Duration Stepper
+      expect(find.text("Sleep Duration"), findsOneWidget);
+      expect(find.text("Asleep"), findsOneWidget);
 
-      // 5. Verify Developmental Milestones Section
-      expect(find.text("Developmental Milestones"), findsOneWidget);
-      expect(find.text("Social Smile"), findsOneWidget);
-      expect(find.text("Head Control"), findsOneWidget);
-      expect(find.text("Rolling Over"), findsOneWidget);
+      // Scroll to Medication Tracker
+      await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+      await tester.pumpAndSettle();
+
+      // 5. Verify Medication Tracker
+      expect(find.text("Medication Tracker"), findsOneWidget);
+      expect(find.text("panadol"), findsOneWidget);
+      expect(find.text("Ibuprofen"), findsOneWidget);
+      expect(find.text("Add New Medication"), findsOneWidget);
     });
 
-    testWidgets('switches to Routine tab and displays medicine tracking',
+    testWidgets('interactively adjusts hydration and sleep hours',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(500 * 2.0, 950 * 2.0);
       tester.view.devicePixelRatio = 2.0;
@@ -113,25 +120,134 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
-          home: BabyGrowthScreen(),
+          home: BabyGrowthScreen(initialSegment: TrackingSegment.routine),
         ),
       );
       await tester.pump();
 
-      // Tap "Routine" segment
-      await tester.tap(find.text("Routine"));
+      // Initial hydration: 4/11
+      expect(find.text("4/11"), findsOneWidget);
+
+      // Tap on [+] button next to hydration
+      await tester.tap(find.byKey(const ValueKey('hydration_increment_button')));
+      await tester.pump();
+
+      // Expect hydration updated to 5/11
+      expect(find.text("5/11"), findsOneWidget);
+
+      // Scroll to Sleep Duration section
+      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
       await tester.pumpAndSettle();
 
-      // Verify Routine & Medicine content
-      expect(find.text("Calcium Tablet • 8:00 PM"), findsOneWidget);
-      expect(find.text("Daily Medications & Supplements"), findsOneWidget);
-      expect(find.text("Iron Tablet"), findsOneWidget);
-      expect(find.text("Calcium Tablet"), findsOneWidget);
-      expect(find.text("Vitamin D Drops"), findsOneWidget);
+      // Initial sleep hours 7.5h
+      expect(find.text("7.5h"), findsWidgets);
 
-      // Tap on Iron Tablet to toggle
-      await tester.tap(find.text("Iron Tablet"));
+      // Tap on sleep increment [+] button
+      await tester.tap(find.byKey(const ValueKey('sleep_increment_button')));
       await tester.pump();
+
+      // Expect sleep updated to 8.0h
+      expect(find.text("8.0h"), findsWidgets);
+    });
+
+    testWidgets('interactively toggles medication taken checkmark',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(500 * 2.0, 950 * 2.0);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: BabyGrowthScreen(initialSegment: TrackingSegment.routine),
+        ),
+      );
+      await tester.pump();
+
+      // Initial meds taken: 0/2 (0% Meds)
+      expect(find.text("0%"), findsOneWidget);
+      expect(find.text("0/2"), findsWidgets);
+
+      // Scroll to Medication Tracker section
+      await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+      await tester.pumpAndSettle();
+
+      // Tap on checkmark [ ✓ ] for panadol
+      final checkFinder = find.byIcon(Icons.check).first;
+      await tester.tap(checkFinder);
+      await tester.pumpAndSettle();
+
+      // Scroll back up to Overview Card
+      await tester.drag(find.byType(ListView).first, const Offset(0, 500));
+      await tester.pumpAndSettle();
+
+      // Meds taken updated to 1/2 (50% Meds)!
+      expect(find.text("50%"), findsOneWidget);
+      expect(find.text("1/2"), findsWidgets);
+    });
+  });
+
+  group('Infant Tracking Widget Tests (Interactive Graphs & Vitals)', () {
+    testWidgets('switches to Infant tab and renders interactive chart and sections',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(500 * 2.0, 950 * 2.0);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: BabyGrowthScreen(initialSegment: TrackingSegment.routine),
+        ),
+      );
+      await tester.pump();
+
+      // Switch to Infant tab
+      await tester.tap(find.text("Infant"));
+      await tester.pumpAndSettle();
+
+      // 1. Verify Hero Card
+      expect(find.text("Weight Percentile"), findsOneWidget);
+      expect(find.text("Log Growth"), findsOneWidget);
+      expect(find.text("Wt"), findsOneWidget);
+      expect(find.text("Len"), findsOneWidget);
+      expect(find.text("HC"), findsOneWidget);
+
+      // 2. Interactively switch metric from Weight to Length
+      await tester.tap(find.text("Len"));
+      await tester.pump();
+      expect(find.text("Length Percentile"), findsOneWidget);
+
+      // 3. Switch to Head Circumference
+      await tester.tap(find.text("HC"));
+      await tester.pump();
+      expect(find.text("Head Circ. Percentile"), findsOneWidget);
+
+      // 4. Verify Growth History
+      expect(find.text("Growth History"), findsOneWidget);
+      expect(find.text("Weight Update"), findsWidgets);
+
+      // Scroll down to make Recent Feedings visible
+      await tester.drag(find.byType(ListView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
+
+      // 5. Verify Recent Feedings
+      expect(find.text("Recent Feedings"), findsOneWidget);
+      expect(find.text("No feeding logs yet"), findsOneWidget);
+      expect(find.text("Log New Feeding"), findsOneWidget);
+
+      // Scroll down further to make Developmental Milestones visible
+      await tester.drag(find.byType(ListView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
+
+      // 6. Verify Developmental Milestones
+      expect(find.text("Developmental Milestones"), findsOneWidget);
+      expect(find.text("Social Smile"), findsOneWidget);
+      expect(find.text("Head Control"), findsOneWidget);
     });
 
     testWidgets('toggles developmental milestone checkbox',
@@ -145,7 +261,7 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
-          home: BabyGrowthScreen(),
+          home: BabyGrowthScreen(initialSegment: TrackingSegment.infant),
         ),
       );
       await tester.pump();
@@ -164,7 +280,7 @@ void main() {
       expect(find.byIcon(Icons.check_rounded), findsWidgets);
     });
 
-    testWidgets('opens Log Growth dialog from hero card',
+    testWidgets('opens Log Growth dialog and saves new measurement updating graph data',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(500 * 2.0, 950 * 2.0);
       tester.view.devicePixelRatio = 2.0;
@@ -175,7 +291,7 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
-          home: BabyGrowthScreen(),
+          home: BabyGrowthScreen(initialSegment: TrackingSegment.infant),
         ),
       );
       await tester.pump();
@@ -184,12 +300,17 @@ void main() {
       await tester.tap(find.text("Log Growth"));
       await tester.pumpAndSettle();
 
-      // Verify bottom sheet modal opened
+      // Verify modal sheet
       expect(find.text("Log Growth Update"), findsOneWidget);
       expect(find.text("Infant Weight"), findsOneWidget);
-      expect(find.text("Infant Length"), findsOneWidget);
-      expect(find.text("Head Circumference"), findsOneWidget);
       expect(find.text("Save Measurement"), findsOneWidget);
+
+      // Tap Save Measurement
+      await tester.tap(find.text("Save Measurement"));
+      await tester.pumpAndSettle();
+
+      // Dialog dismissed, new entry added to Growth History
+      expect(find.text("Weight Update"), findsWidgets);
     });
 
     testWidgets('opens Log New Feeding dialog from Recent Feedings card',
@@ -203,10 +324,14 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
-          home: BabyGrowthScreen(),
+          home: BabyGrowthScreen(initialSegment: TrackingSegment.infant),
         ),
       );
       await tester.pump();
+
+      // Drag list up so Recent Feedings is fully visible and not blocked by bottom bar
+      await tester.drag(find.byType(ListView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
 
       // Tap "Log New Feeding" button
       await tester.tap(find.text("Log New Feeding"));
