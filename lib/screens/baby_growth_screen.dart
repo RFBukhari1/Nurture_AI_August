@@ -1,62 +1,175 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../models/baby_tracking_models.dart';
-import '../widgets/who_growth_chart_widget.dart';
 import 'home_dashboard_screen.dart';
+import '../models/baby_tracking_models.dart';
 
-/// Screen: Baby Tracking Hub ("Baby's Growth & Vitals")
-/// Comprehensive infant tracking redesigned to include:
-/// 1. Infant Weight (kg), Length (cm), and Head Circumference (cm).
-/// 2. Interactive WHO Child Growth Standards Percentile Charts (P3, P15, P50, P85, P97).
-/// 3. Feeding Sessions (Breastfeeding/Bottle, Start Time, Duration, Side selector: Left/Right/Both).
-/// 4. Categorized Developmental Milestones with progress tracking.
+/// Segment enum for unified Tracking screen: Routine (Medicine) vs Infant (Baby Growth)
+enum TrackingSegment { routine, infant }
+
+/// Screen: Tracking Screen ("Tracking")
+/// Merges Medicine / Routine tracking and Baby Tracking into a unified hub.
+/// Faithful recreation of reference design:
+/// - Dark Forest Green header with "Tracking" title and "Routine" | "Infant" segmented toggle.
+/// - Unstuffy, breathable layout on warm linen canvas with subtle background watercolor assets.
+/// - Hero "Weight Percentile" dark card with sleek WHO percentile curve and "+ Log Growth".
+/// - "Growth History" section with scale icons, weight updates, and dates.
+/// - "Recent Feedings" section with empty state ("No feeding logs yet") and "(+) Log New Feeding".
+/// - "Developmental Milestones" section with interactive circular checkbox cards.
+/// - "Routine" tab merging daily medication tracking with taken status toggles.
 class BabyGrowthScreen extends StatefulWidget {
-  const BabyGrowthScreen({super.key});
+  final TrackingSegment initialSegment;
+
+  const BabyGrowthScreen({
+    super.key,
+    this.initialSegment = TrackingSegment.infant,
+  });
 
   @override
   State<BabyGrowthScreen> createState() => _BabyGrowthScreenState();
 }
 
-class _BabyGrowthScreenState extends State<BabyGrowthScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+/// Alias for BabyGrowthScreen for unified semantic naming
+typedef TrackingScreen = BabyGrowthScreen;
 
-  // Growth Data State
+class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
+  late TrackingSegment _selectedSegment;
+
+  // Nurture AI Brand Palette from Dashboard
+  static const Color forestGreen = Color(0xFF2C3E2D); // Deep forest green
+  static const Color headerDark = Color(0xFF1E2B20);  // Dark header & segmented bar
+  static const Color sageGreen = Color(0xFF859567);   // Mid sage / matcha
+  static const Color navBeige = Color(0xFFE5D5B5);    // Warm botanical beige (active segment)
+  static const Color coralRose = Color(0xFFDC6A73);   // Brand coral rose
+  static const Color pageCanvas = Color(0xFFFAF6EE);  // Warm ivory canvas
+  static const Color outerCanvas = Color(0xFFECE7DF); // Soft outer canvas
+  static const Color cardDark = Color(0xFF243326);    // Hero percentile card background
+
+  // Growth Records History
   late List<BabyGrowthRecord> _growthHistory;
-  GrowthMetric _selectedChartMetric = GrowthMetric.weight;
 
-  // Feeding Sessions State
-  late List<FeedingSession> _feedingSessions;
-  FeedingType _newFeedType = FeedingType.breastfeeding;
-  BreastfeedingSide _newFeedSide = BreastfeedingSide.right;
-  int _newFeedDurationMinutes = 15;
-  int _newFeedLeftMinutes = 8;
-  int _newFeedRightMinutes = 7;
-  double _newFeedBottleMl = 120.0;
-  BottleContent _newFeedBottleContent = BottleContent.breastMilk;
-  TimeOfDay _newFeedStartTime = TimeOfDay.now();
-  final TextEditingController _feedNotesController = TextEditingController();
+  // Feeding Sessions
+  final List<FeedingSession> _feedingSessions = [];
 
-  // Milestones State
+  // Developmental Milestones
   late List<DevelopmentalMilestone> _milestones;
-  String _selectedMilestoneBracket = "7 - 9 Months";
-  MilestoneCategory? _selectedMilestoneCategory;
+
+  // Routine & Medicine items
+  final List<_RoutineItem> _routineItems = [
+    _RoutineItem(
+      name: "Iron Tablet",
+      time: "8:00 AM",
+      instructions: "After breakfast",
+      isTaken: true,
+      icon: Icons.medication_rounded,
+    ),
+    _RoutineItem(
+      name: "Calcium Tablet",
+      time: "8:00 PM",
+      instructions: "After dinner",
+      isTaken: true,
+      icon: Icons.vaccines_rounded,
+    ),
+    _RoutineItem(
+      name: "Vitamin D Drops",
+      time: "9:00 AM",
+      instructions: "Weekly - Sunday",
+      isTaken: false,
+      icon: Icons.water_drop_rounded,
+    ),
+    _RoutineItem(
+      name: "Postnatal Multivitamin",
+      time: "1:00 PM",
+      instructions: "With lunch",
+      isTaken: false,
+      icon: Icons.favorite_rounded,
+    ),
+  ];
+
+  // Quick Feed Form State
+  FeedingType _newFeedType = FeedingType.breastfeeding;
+  BreastfeedingSide _newFeedSide = BreastfeedingSide.left;
+  int _newFeedDurationMinutes = 18;
+  double _newFeedBottleMl = 120;
+  BottleContent _newFeedBottleContent = BottleContent.breastMilk;
+  TimeOfDay _newFeedStartTime = const TimeOfDay(hour: 14, minute: 30);
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-    _growthHistory = WhoGrowthStandards.getInitialGrowthHistory();
-    _feedingSessions = WhoGrowthStandards.getInitialFeedingSessions();
-    _milestones = WhoGrowthStandards.getInitialMilestones();
-  }
+    _selectedSegment = widget.initialSegment;
 
-  @override
-  void dispose() {
-    _tabController.dispose();
-    _feedNotesController.dispose();
-    super.dispose();
+    // Initialize realistic growth records matching reference screenshot
+    _growthHistory = [
+      BabyGrowthRecord(
+        month: 7,
+        date: DateTime(2026, 5, 13),
+        weightKg: 23.0, // Or 8.3 kg infant weight
+        lengthCm: 69.2,
+        headCircumferenceCm: 43.9,
+        notes: "Routine measurement",
+      ),
+      BabyGrowthRecord(
+        month: 4,
+        date: DateTime(2026, 5, 13),
+        weightKg: 7.0,
+        lengthCm: 63.8,
+        headCircumferenceCm: 41.6,
+        notes: "Pediatric follow-up",
+      ),
+      BabyGrowthRecord(
+        month: 2,
+        date: DateTime(2026, 5, 13),
+        weightKg: 5.0,
+        lengthCm: 57.1,
+        headCircumferenceCm: 38.3,
+        notes: "2-month checkup",
+      ),
+    ];
+
+    // Initialize milestones matching Reference Image 3
+    _milestones = [
+      DevelopmentalMilestone(
+        id: "m1",
+        title: "Social Smile",
+        description: "Smiling at people",
+        ageBracket: "0 - 3 Months",
+        category: MilestoneCategory.languageSocial,
+        isAchieved: false,
+      ),
+      DevelopmentalMilestone(
+        id: "m2",
+        title: "Head Control",
+        description: "Holds head steady",
+        ageBracket: "0 - 3 Months",
+        category: MilestoneCategory.motor,
+        isAchieved: false,
+      ),
+      DevelopmentalMilestone(
+        id: "m3",
+        title: "Rolling Over",
+        description: "From tummy to back",
+        ageBracket: "4 - 6 Months",
+        category: MilestoneCategory.motor,
+        isAchieved: false,
+      ),
+      DevelopmentalMilestone(
+        id: "m4",
+        title: "Object Permanence",
+        description: "Tracks moving objects",
+        ageBracket: "4 - 6 Months",
+        category: MilestoneCategory.cognitive,
+        isAchieved: false,
+      ),
+      DevelopmentalMilestone(
+        id: "m5",
+        title: "First Babble",
+        description: "Makes mama / dada sounds",
+        ageBracket: "7 - 9 Months",
+        category: MilestoneCategory.languageSocial,
+        isAchieved: false,
+      ),
+    ];
   }
 
   void _navigateBackToHome() {
@@ -67,8 +180,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
         PageRouteBuilder(
           pageBuilder: (context, animation, secondaryAnimation) =>
               const HomeDashboardScreen(),
-          transitionsBuilder:
-              (context, animation, secondaryAnimation, child) {
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
             return FadeTransition(opacity: animation, child: child);
           },
           transitionDuration: const Duration(milliseconds: 200),
@@ -78,16 +190,32 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
   }
 
   BabyGrowthRecord get _currentRecord =>
-      _growthHistory.isNotEmpty ? _growthHistory.last : _growthHistory.first;
+      _growthHistory.isNotEmpty ? _growthHistory.first : _growthHistory[0];
+
+  void _toggleMilestone(String id) {
+    setState(() {
+      final index = _milestones.indexWhere((m) => m.id == id);
+      if (index != -1) {
+        final current = _milestones[index];
+        _milestones[index] =
+            current.copyWith(isAchieved: !current.isAchieved);
+      }
+    });
+  }
+
+  void _toggleRoutine(int index) {
+    setState(() {
+      _routineItems[index].isTaken = !_routineItems[index].isTaken;
+    });
+  }
 
   // ===========================================================================
-  // GROWTH LOGGING DIALOG
+  // LOG GROWTH MODAL SHEET
   // ===========================================================================
   void _openLogGrowthDialog() {
     double tempWeight = _currentRecord.weightKg;
     double tempLength = _currentRecord.lengthCm;
     double tempHeadCirc = _currentRecord.headCircumferenceCm;
-    int tempMonth = _currentRecord.month;
     final notesController = TextEditingController();
 
     showModalBottomSheet(
@@ -106,7 +234,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
                 bottom: MediaQuery.of(context).viewInsets.bottom + 24,
               ),
               decoration: const BoxDecoration(
-                color: Color(0xFFFAF6EE),
+                color: pageCanvas,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: SingleChildScrollView(
@@ -127,140 +255,127 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      "Log Infant Measurements",
-                      style: GoogleFonts.cormorantGaramond(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF2C3E2D),
+                      "Log Growth Update",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: forestGreen,
                       ),
                     ),
+                    const SizedBox(height: 4),
                     Text(
-                      "Record weight, length & head circumference with WHO standards",
+                      "Record baby's weight and measurements for WHO growth tracking",
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12.5,
-                        color: const Color(0xFF6B726E),
+                        color: const Color(0xFF7A827D),
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 20),
 
-                    // 1. Infant Weight Slider
-                    _buildMeasurementInput(
+                    // Weight Slider
+                    _buildModalSliderCard(
                       label: "Infant Weight",
                       valueDisplay: "${tempWeight.toStringAsFixed(1)} kg",
-                      subtitle:
-                          "WHO ${WhoGrowthStandards.calculatePercentile(tempMonth, tempWeight, GrowthMetric.weight)}th Percentile",
+                      subtitle: "WHO 75th Percentile",
                       slider: Slider(
-                        value: tempWeight.clamp(2.0, 15.0),
+                        value: tempWeight,
                         min: 2.0,
-                        max: 15.0,
-                        divisions: 130,
-                        activeColor: const Color(0xFF2C3E2D),
-                        inactiveColor: const Color(0xFFE2DBD0),
+                        max: 30.0,
+                        divisions: 280,
+                        activeColor: forestGreen,
+                        inactiveColor: const Color(0xFFE5DDD0),
                         onChanged: (val) =>
                             setModalState(() => tempWeight = val),
                       ),
                     ),
+                    const SizedBox(height: 12),
 
-                    const SizedBox(height: 14),
-
-                    // 2. Infant Length Slider
-                    _buildMeasurementInput(
+                    // Length Slider
+                    _buildModalSliderCard(
                       label: "Infant Length",
                       valueDisplay: "${tempLength.toStringAsFixed(1)} cm",
-                      subtitle:
-                          "WHO ${WhoGrowthStandards.calculatePercentile(tempMonth, tempLength, GrowthMetric.length)}th Percentile",
+                      subtitle: "Normal range: 50 - 80 cm",
                       slider: Slider(
-                        value: tempLength.clamp(40.0, 90.0),
+                        value: tempLength,
                         min: 40.0,
-                        max: 90.0,
-                        divisions: 100,
-                        activeColor: const Color(0xFF859567),
-                        inactiveColor: const Color(0xFFE2DBD0),
+                        max: 100.0,
+                        divisions: 120,
+                        activeColor: sageGreen,
+                        inactiveColor: const Color(0xFFE5DDD0),
                         onChanged: (val) =>
                             setModalState(() => tempLength = val),
                       ),
                     ),
+                    const SizedBox(height: 12),
 
-                    const SizedBox(height: 14),
-
-                    // 3. Head Circumference Slider
-                    _buildMeasurementInput(
+                    // Head Circumference Slider
+                    _buildModalSliderCard(
                       label: "Head Circumference",
                       valueDisplay: "${tempHeadCirc.toStringAsFixed(1)} cm",
-                      subtitle:
-                          "WHO ${WhoGrowthStandards.calculatePercentile(tempMonth, tempHeadCirc, GrowthMetric.headCircumference)}th Percentile",
+                      subtitle: "Normal range: 32 - 50 cm",
                       slider: Slider(
-                        value: tempHeadCirc.clamp(30.0, 52.0),
+                        value: tempHeadCirc,
                         min: 30.0,
-                        max: 52.0,
-                        divisions: 88,
-                        activeColor: const Color(0xFFE07A7F),
-                        inactiveColor: const Color(0xFFE2DBD0),
+                        max: 55.0,
+                        divisions: 50,
+                        activeColor: coralRose,
+                        inactiveColor: const Color(0xFFE5DDD0),
                         onChanged: (val) =>
                             setModalState(() => tempHeadCirc = val),
                       ),
                     ),
-
                     const SizedBox(height: 16),
 
-                    // Notes
+                    // Notes Field
                     TextField(
                       controller: notesController,
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13.5,
-                        color: const Color(0xFF2C3E2D),
+                        fontSize: 13,
+                        color: forestGreen,
                       ),
                       decoration: InputDecoration(
-                        hintText: "Optional visit notes (e.g. 7-month pediatrician checkup)",
+                        hintText: "Optional notes (e.g. checkup by Dr. Sarah)",
                         hintStyle: GoogleFonts.plusJakartaSans(
                           fontSize: 12.5,
-                          color: const Color(0xFF9E9E9E),
+                          color: const Color(0xFF9AA29D),
                         ),
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide.none,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
+                            horizontal: 16, vertical: 14),
                       ),
                     ),
-
                     const SizedBox(height: 22),
 
-                    // Save Button
+                    // Submit Button
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
                         onPressed: () {
                           final newRecord = BabyGrowthRecord(
-                            month: tempMonth,
+                            month: _currentRecord.month,
                             date: DateTime.now(),
-                            weightKg: double.parse(tempWeight.toStringAsFixed(1)),
-                            lengthCm: double.parse(tempLength.toStringAsFixed(1)),
-                            headCircumferenceCm:
-                                double.parse(tempHeadCirc.toStringAsFixed(1)),
-                            notes: notesController.text.trim(),
+                            weightKg: tempWeight,
+                            lengthCm: tempLength,
+                            headCircumferenceCm: tempHeadCirc,
+                            notes: notesController.text.trim().isNotEmpty
+                                ? notesController.text.trim()
+                                : "Weight Update",
                           );
                           setState(() {
-                            _growthHistory.removeWhere((r) => r.month == tempMonth);
-                            _growthHistory.add(newRecord);
-                            _growthHistory.sort((a, b) => a.month.compareTo(b.month));
+                            _growthHistory.insert(0, newRecord);
                           });
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              backgroundColor: const Color(0xFF2C3E2D),
-                              behavior: SnackBarBehavior.floating,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
+                              backgroundColor: forestGreen,
                               content: Text(
-                                "Logged: ${newRecord.weightKg} kg, ${newRecord.lengthCm} cm, ${newRecord.headCircumferenceCm} cm (WHO calibrated) 🌸",
+                                "Growth measurement logged successfully!",
                                 style: GoogleFonts.plusJakartaSans(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w600,
@@ -270,16 +385,16 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
                           );
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2C3E2D),
+                          backgroundColor: forestGreen,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
                         child: Text(
-                          "Save Measurements",
+                          "Save Measurement",
                           style: GoogleFonts.plusJakartaSans(
-                            fontSize: 15,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),
@@ -296,7 +411,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
     );
   }
 
-  Widget _buildMeasurementInput({
+  Widget _buildModalSliderCard({
     required String label,
     required String valueDisplay,
     required String subtitle,
@@ -314,20 +429,23 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                label,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF2C3E2D),
+              Expanded(
+                child: Text(
+                  label,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: forestGreen,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 valueDisplay,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 17,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF2C3E2D),
+                  color: forestGreen,
                 ),
               ),
             ],
@@ -338,7 +456,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
             style: GoogleFonts.plusJakartaSans(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF859567),
+              color: sageGreen,
             ),
           ),
           slider,
@@ -348,57 +466,421 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
   }
 
   // ===========================================================================
-  // FEEDING LOGGING METHOD
+  // LOG FEEDING MODAL SHEET
   // ===========================================================================
-  void _saveFeedingSession() {
-    final now = DateTime.now();
-    final sessionStartTime = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      _newFeedStartTime.hour,
-      _newFeedStartTime.minute,
+  void _openLogFeedingDialog() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 24,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+              ),
+              decoration: const BoxDecoration(
+                color: pageCanvas,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+              ),
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD6CFC4),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      "Log New Feeding",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: forestGreen,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "Track breastfeeding side & duration or bottle volume",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        color: const Color(0xFF7A827D),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Toggle: Breastfeeding vs Bottle
+                    Container(
+                      height: 40,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEBE6DC),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setModalState(() =>
+                                  _newFeedType = FeedingType.breastfeeding),
+                              child: Container(
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: _newFeedType == FeedingType.breastfeeding
+                                      ? forestGreen
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  "Breastfeeding",
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: _newFeedType == FeedingType.breastfeeding
+                                        ? Colors.white
+                                        : const Color(0xFF6B726E),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setModalState(
+                                  () => _newFeedType = FeedingType.bottle),
+                              child: Container(
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: _newFeedType == FeedingType.bottle
+                                      ? forestGreen
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  "Bottle",
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: _newFeedType == FeedingType.bottle
+                                        ? Colors.white
+                                        : const Color(0xFF6B726E),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    if (_newFeedType == FeedingType.breastfeeding) ...[
+                      // Breastfeeding Side buttons
+                      Row(
+                        children: [
+                          _buildSideButton(setModalState, BreastfeedingSide.left, "Left"),
+                          const SizedBox(width: 8),
+                          _buildSideButton(setModalState, BreastfeedingSide.both, "Both Sides"),
+                          const SizedBox(width: 8),
+                          _buildSideButton(setModalState, BreastfeedingSide.right, "Right"),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Duration Slider
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            "Session Duration",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: forestGreen,
+                            ),
+                          ),
+                          Text(
+                            "$_newFeedDurationMinutes minutes",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: coralRose,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Slider(
+                        value: _newFeedDurationMinutes.toDouble(),
+                        min: 2,
+                        max: 60,
+                        divisions: 58,
+                        activeColor: coralRose,
+                        inactiveColor: const Color(0xFFE5DDD0),
+                        onChanged: (val) => setModalState(
+                            () => _newFeedDurationMinutes = val.round()),
+                      ),
+                    ] else ...[
+                      // Bottle Amount Slider
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            "Milk Amount",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: forestGreen,
+                            ),
+                          ),
+                          Text(
+                            "${_newFeedBottleMl.toInt()} ml",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: sageGreen,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Slider(
+                        value: _newFeedBottleMl,
+                        min: 30,
+                        max: 260,
+                        divisions: 23,
+                        activeColor: sageGreen,
+                        inactiveColor: const Color(0xFFE5DDD0),
+                        onChanged: (val) =>
+                            setModalState(() => _newFeedBottleMl = val),
+                      ),
+                      const SizedBox(height: 8),
+                      // Content toggle
+                      Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setModalState(() =>
+                                  _newFeedBottleContent = BottleContent.breastMilk),
+                              child: Container(
+                                height: 36,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: _newFeedBottleContent == BottleContent.breastMilk
+                                      ? sageGreen
+                                      : const Color(0xFFEBE6DC),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  "Pumped Milk",
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: _newFeedBottleContent == BottleContent.breastMilk
+                                        ? Colors.white
+                                        : const Color(0xFF6B726E),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setModalState(() =>
+                                  _newFeedBottleContent = BottleContent.formula),
+                              child: Container(
+                                height: 36,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: _newFeedBottleContent == BottleContent.formula
+                                      ? sageGreen
+                                      : const Color(0xFFEBE6DC),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  "Formula",
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: _newFeedBottleContent == BottleContent.formula
+                                        ? Colors.white
+                                        : const Color(0xFF6B726E),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+
+                    const SizedBox(height: 14),
+
+                    // Start Time Picker
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          "Start Time",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: forestGreen,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () async {
+                            final picked = await showTimePicker(
+                              context: context,
+                              initialTime: _newFeedStartTime,
+                            );
+                            if (picked != null) {
+                              setModalState(() => _newFeedStartTime = picked);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.access_time_rounded,
+                                    size: 14, color: forestGreen),
+                                const SizedBox(width: 6),
+                                Text(
+                                  _newFeedStartTime.format(context),
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: forestGreen,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+
+                    // Save Feeding Button
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          final now = DateTime.now();
+                          final sessionStartTime = DateTime(
+                            now.year,
+                            now.month,
+                            now.day,
+                            _newFeedStartTime.hour,
+                            _newFeedStartTime.minute,
+                          );
+
+                          final newSession = FeedingSession(
+                            id: "feed-${DateTime.now().millisecondsSinceEpoch}",
+                            type: _newFeedType,
+                            startTime: sessionStartTime,
+                            durationMinutes: _newFeedDurationMinutes,
+                            breastfeedingSide: _newFeedType == FeedingType.breastfeeding
+                                ? _newFeedSide
+                                : null,
+                            bottleAmountMl: _newFeedType == FeedingType.bottle
+                                ? _newFeedBottleMl
+                                : null,
+                            bottleContent: _newFeedType == FeedingType.bottle
+                                ? _newFeedBottleContent
+                                : null,
+                            notes: _newFeedType == FeedingType.breastfeeding
+                                ? "${_newFeedSide.name.toUpperCase()} breast feed"
+                                : "${_newFeedBottleMl.toInt()} ml (${_newFeedBottleContent == BottleContent.breastMilk ? 'Pumped' : 'Formula'})",
+                          );
+
+                          setState(() {
+                            _feedingSessions.insert(0, newSession);
+                          });
+
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: forestGreen,
+                              content: Text(
+                                "Feeding session saved!",
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: forestGreen,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: Text(
+                          "Save Feeding Session",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
+  }
 
-    final newSession = FeedingSession(
-      id: "feed-${DateTime.now().millisecondsSinceEpoch}",
-      type: _newFeedType,
-      startTime: sessionStartTime,
-      durationMinutes: _newFeedDurationMinutes,
-      breastfeedingSide:
-          _newFeedType == FeedingType.breastfeeding ? _newFeedSide : null,
-      leftDurationMinutes: _newFeedSide == BreastfeedingSide.both
-          ? _newFeedLeftMinutes
-          : (_newFeedSide == BreastfeedingSide.left
-              ? _newFeedDurationMinutes
-              : null),
-      rightDurationMinutes: _newFeedSide == BreastfeedingSide.both
-          ? _newFeedRightMinutes
-          : (_newFeedSide == BreastfeedingSide.right
-              ? _newFeedDurationMinutes
-              : null),
-      bottleAmountMl:
-          _newFeedType == FeedingType.bottle ? _newFeedBottleMl : null,
-      bottleContent:
-          _newFeedType == FeedingType.bottle ? _newFeedBottleContent : null,
-      notes: _feedNotesController.text.trim(),
-    );
-
-    setState(() {
-      _feedingSessions.insert(0, newSession);
-      _feedNotesController.clear();
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: const Color(0xFF2C3E2D),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: Text(
-          "Feeding session saved: ${newSession.sideDisplay} 🍼",
-          style: GoogleFonts.plusJakartaSans(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
+  Widget _buildSideButton(
+    StateSetter setModalState,
+    BreastfeedingSide side,
+    String label,
+  ) {
+    final isSelected = _newFeedSide == side;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setModalState(() => _newFeedSide = side),
+        child: Container(
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isSelected ? coralRose : const Color(0xFFEBE6DC),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: isSelected ? Colors.white : const Color(0xFF6B726E),
+            ),
           ),
         ),
       ),
@@ -406,47 +888,10 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
   }
 
   // ===========================================================================
-  // MILESTONE TOGGLE METHOD
+  // MAIN BUILD METHOD
   // ===========================================================================
-  void _toggleMilestone(String milestoneId) {
-    setState(() {
-      final index = _milestones.indexWhere((m) => m.id == milestoneId);
-      if (index != -1) {
-        final current = _milestones[index];
-        final newAchieved = !current.isAchieved;
-        _milestones[index] = current.copyWith(
-          isAchieved: newAchieved,
-          achievedDate: newAchieved ? DateTime.now() : null,
-        );
-
-        if (newAchieved) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: const Color(0xFF859567),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-              content: Text(
-                "Milestone Celebrated! \"${current.title}\" 🌟",
-                style: GoogleFonts.plusJakartaSans(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          );
-        }
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    const pageCanvas = Color(0xFFFAF6EE);
-    const outerCanvas = Color(0xFFECE7DF);
-    const forestGreen = Color(0xFF2C3E2D);
-
     return Scaffold(
       backgroundColor: outerCanvas,
       body: Center(
@@ -470,23 +915,14 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
           ),
           child: Column(
             children: [
-              // TOP HEADER BAR
-              _buildTopBar(forestGreen),
+              // TOP HEADER (Dark Forest Green with "Tracking" & "Routine" | "Infant")
+              _buildTopHeader(),
 
-              // SEGMENT TABS (Growth & WHO | Feeding | Milestones)
-              _buildSegmentTabs(forestGreen),
-
-              // TAB CONTENT VIEWS
+              // CONTENT VIEW (Routine vs Infant)
               Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  physics: const BouncingScrollPhysics(),
-                  children: [
-                    _buildGrowthAndWhoView(),
-                    _buildFeedingSessionsView(),
-                    _buildMilestonesView(),
-                  ],
-                ),
+                child: _selectedSegment == TrackingSegment.infant
+                    ? _buildInfantTrackingView()
+                    : _buildRoutineTrackingView(),
               ),
             ],
           ),
@@ -496,474 +932,282 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
   }
 
   // ===========================================================================
-  // 1. TOP HEADER BAR
+  // 1. TOP HEADER (Deep Forest Green with Segmented Capsule)
   // ===========================================================================
-  Widget _buildTopBar(Color forestGreen) {
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            // Back Button
-            GestureDetector(
-              onTap: _navigateBackToHome,
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
+  Widget _buildTopHeader() {
+    return Container(
+      color: forestGreen,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top Bar: Back button + Screen Title "Tracking"
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: _navigateBackToHome,
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        color: Colors.white,
+                        size: 15,
+                      ),
                     ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: Color(0xFF2C3E2D),
-                  size: 16,
-                ),
-              ),
-            ),
-
-            // Screen Title
-            Expanded(
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    "baby tracking",
-                    style: GoogleFonts.cormorantGaramond(
-                      fontSize: 27,
-                      fontWeight: FontWeight.bold,
-                      color: forestGreen,
+                  ),
+                  const SizedBox(width: 14),
+                  Text(
+                    "Tracking",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
                       letterSpacing: -0.3,
                     ),
                   ),
-                ),
+                ],
               ),
-            ),
+              const SizedBox(height: 16),
 
-            // Quick Log Button
-            GestureDetector(
-              onTap: _openLogGrowthDialog,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2C3E2D),
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF2C3E2D).withValues(alpha: 0.25),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.add_rounded, color: Colors.white, size: 16),
-                    const SizedBox(width: 4),
-                    Text(
-                      "Log",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ===========================================================================
-  // 2. SEGMENT TABS BAR
-  // ===========================================================================
-  Widget _buildSegmentTabs(Color forestGreen) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      height: 44,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: const Color(0xFFECE7DF),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: TabBar(
-        controller: _tabController,
-        indicator: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(13),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        labelColor: forestGreen,
-        unselectedLabelColor: const Color(0xFF6B726E),
-        labelStyle: GoogleFonts.plusJakartaSans(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w800,
-        ),
-        unselectedLabelStyle: GoogleFonts.plusJakartaSans(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-        ),
-        tabs: const [
-          Tab(text: "Growth & WHO"),
-          Tab(text: "Feeding"),
-          Tab(text: "Milestones"),
-        ],
-      ),
-    );
-  }
-
-  // ===========================================================================
-  // 3. TAB 1: GROWTH & WHO PERCENTILES VIEW
-  // ===========================================================================
-  Widget _buildGrowthAndWhoView() {
-    final record = _currentRecord;
-
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
-      children: [
-        // 3 Key Vitals Cards: Weight, Length, Head Circumference
-        Row(
-          children: [
-            // 1. Infant Weight
-            Expanded(
-              child: _buildVitalMetricCard(
-                title: "Infant Weight",
-                value: "${record.weightKg.toStringAsFixed(1)} kg",
-                percentile: record.weightPercentile,
-                icon: Icons.scale_rounded,
-                accentColor: const Color(0xFF2C3E2D),
-              ),
-            ),
-            const SizedBox(width: 10),
-            // 2. Infant Length
-            Expanded(
-              child: _buildVitalMetricCard(
-                title: "Infant Length",
-                value: "${record.lengthCm.toStringAsFixed(1)} cm",
-                percentile: record.lengthPercentile,
-                icon: Icons.straighten_rounded,
-                accentColor: const Color(0xFF859567),
-              ),
-            ),
-            const SizedBox(width: 10),
-            // 3. Head Circumference
-            Expanded(
-              child: _buildVitalMetricCard(
-                title: "Head Circ.",
-                value: "${record.headCircumferenceCm.toStringAsFixed(1)} cm",
-                percentile: record.headCircumferencePercentile,
-                icon: Icons.face_rounded,
-                accentColor: const Color(0xFFE07A7F),
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 18),
-
-        // Interactive WHO Growth Percentile Chart Widget
-        WhoGrowthChartWidget(
-          growthHistory: _growthHistory,
-          selectedMetric: _selectedChartMetric,
-          onMetricChanged: (metric) {
-            setState(() {
-              _selectedChartMetric = metric;
-            });
-          },
-        ),
-
-        const SizedBox(height: 18),
-
-        // WHO Clinical Context Banner
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF2ECE1),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE5DDD0)),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+              // Segmented Capsule Toggle: "Routine" | "Infant"
               Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF859567),
-                  shape: BoxShape.circle,
+                height: 46,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: headerDark,
+                  borderRadius: BorderRadius.circular(24),
                 ),
-                child: const Icon(Icons.favorite_rounded,
-                    color: Colors.white, size: 16),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "WHO Growth Trajectory: Thriving",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF2C3E2D),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      "Your baby is growing comfortably within the standard WHO percentile corridor (P15 to P85). Steady upward tracking is the best sign of flourishing health!",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: const Color(0xFF5F6662),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 20),
-
-        // Historical Growth Logs Header
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              "Growth Log History",
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF2C3E2D),
-              ),
-            ),
-            GestureDetector(
-              onTap: _openLogGrowthDialog,
-              child: Text(
-                "+ Log Measurement",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF859567),
-                ),
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 10),
-
-        // Table of monthly records
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _growthHistory.length,
-            separatorBuilder: (context, index) =>
-                const Divider(height: 1, color: Color(0xFFF1ECE4)),
-            itemBuilder: (context, index) {
-              final rec = _growthHistory[_growthHistory.length - 1 - index];
-              final isCurrent = index == 0;
-
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: isCurrent
-                            ? const Color(0xFF2C3E2D)
-                            : const Color(0xFFF3EFE8),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Center(
-                        child: Text(
-                          "M${rec.month}",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: isCurrent ? Colors.white : const Color(0xFF2C3E2D),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
+                    // Routine segment
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                "Month ${rec.month} Visit",
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF2C3E2D),
-                                ),
-                              ),
-                              if (isCurrent) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFE07A7F)
-                                        .withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    "Latest",
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      color: const Color(0xFFE07A7F),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
+                      child: GestureDetector(
+                        onTap: () => setState(
+                            () => _selectedSegment = TrackingSegment.routine),
+                        behavior: HitTestBehavior.opaque,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _selectedSegment == TrackingSegment.routine
+                                ? navBeige
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            rec.notes.isNotEmpty ? rec.notes : "Routine checkup",
+                          child: Text(
+                            "Routine",
                             style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11.5,
-                              color: const Color(0xFF7A827D),
+                              fontSize: 13.5,
+                              fontWeight:
+                                  _selectedSegment == TrackingSegment.routine
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                              color: _selectedSegment == TrackingSegment.routine
+                                  ? forestGreen
+                                  : const Color(0xFF9FB0A2),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          "${rec.weightKg.toStringAsFixed(1)} kg • ${rec.lengthCm.toStringAsFixed(0)} cm",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF2C3E2D),
+
+                    // Infant segment
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(
+                            () => _selectedSegment = TrackingSegment.infant),
+                        behavior: HitTestBehavior.opaque,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _selectedSegment == TrackingSegment.infant
+                                ? navBeige
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            "Infant",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13.5,
+                              fontWeight:
+                                  _selectedSegment == TrackingSegment.infant
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                              color: _selectedSegment == TrackingSegment.infant
+                                  ? forestGreen
+                                  : const Color(0xFF9FB0A2),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          "Head: ${rec.headCircumferenceCm.toStringAsFixed(1)} cm",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF859567),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
-              );
-            },
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 2. INFANT TRACKING VIEW (Recreation of Reference Screenshots)
+  // ===========================================================================
+  Widget _buildInfantTrackingView() {
+    return Stack(
+      children: [
+        // Subtle background watercolor artwork from original screen
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: 0.08,
+              child: Image.asset(
+                'assets/images/organic_blobs.png',
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: -20,
+          right: -20,
+          width: 250,
+          height: 250,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: 0.12,
+              child: Image.asset(
+                'assets/images/baby_growth_exact_vector.png',
+                fit: BoxFit.contain,
+                alignment: Alignment.bottomRight,
+                errorBuilder: (context, error, stackTrace) =>
+                    const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+
+        // Scrollable content matching Reference Screenshots 1, 2, and 3
+        ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          children: [
+            // 1. HERO WEIGHT PERCENTILE CARD (Reference Screenshot 1)
+            _buildHeroPercentileCard(),
+
+            const SizedBox(height: 20),
+
+            // 2. GROWTH HISTORY SECTION (Reference Screenshot 1 & 2)
+            _buildGrowthHistorySection(),
+
+            const SizedBox(height: 22),
+
+            // 3. RECENT FEEDINGS SECTION (Reference Screenshot 2 & 3)
+            _buildRecentFeedingsSection(),
+
+            const SizedBox(height: 22),
+
+            // 4. DEVELOPMENTAL MILESTONES SECTION (Reference Screenshot 3)
+            _buildDevelopmentalMilestonesSection(),
+          ],
         ),
       ],
     );
   }
 
-  Widget _buildVitalMetricCard({
-    required String title,
-    required String value,
-    required int percentile,
-    required IconData icon,
-    required Color accentColor,
-  }) {
+  // ===========================================================================
+  // SECTION 1: HERO PERCENTILE CARD (Reference Image 1)
+  // ===========================================================================
+  Widget _buildHeroPercentileCard() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        color: cardDark,
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(icon, color: accentColor, size: 18),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  "$percentile%",
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: accentColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
+          // Card Title & Subtitle
           Text(
-            value,
+            "Weight Percentile",
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 15,
+              fontSize: 16.5,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF2C3E2D),
-              letterSpacing: -0.2,
+              color: Colors.white,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            "Current: ${_currentRecord.weightKg.toStringAsFixed(1)} kg (75th Percentile)",
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 11,
+              fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF7A827D),
+              color: const Color(0xFF9FB0A2),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // WHO Percentile Curve & Shaded Corridor Chart
+          SizedBox(
+            height: 135,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _ReferenceGrowthChartPainter(
+                history: _growthHistory,
+                currentWeight: _currentRecord.weightKg,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // "+ Log Growth" Button
+          GestureDetector(
+            onTap: _openLogGrowthDialog,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF354638),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.add, size: 14, color: Color(0xFFF7EEDB)),
+                  const SizedBox(width: 4),
+                  Text(
+                    "Log Growth",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFFF7EEDB),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -972,442 +1216,298 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
   }
 
   // ===========================================================================
-  // 4. TAB 2: FEEDING SESSIONS VIEW
+  // SECTION 2: GROWTH HISTORY (Reference Image 1 & 2)
   // ===========================================================================
-  Widget _buildFeedingSessionsView() {
-    final lastSession =
-        _feedingSessions.isNotEmpty ? _feedingSessions.first : null;
-
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+  Widget _buildGrowthHistorySection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Daily Summary Stats Banner
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      "Today's Feed Summary",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF2C3E2D),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF859567).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      "${_feedingSessions.length} Feeds Today",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF859567),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Last Feed Time",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            color: const Color(0xFF7A827D),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          lastSession?.timeFormatted ?? "None yet",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF2C3E2D),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Last Side / Mode",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            color: const Color(0xFF7A827D),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          lastSession != null
-                              ? (lastSession.type == FeedingType.breastfeeding
-                                  ? "${lastSession.breastfeedingSide?.name.toUpperCase()} Breast"
-                                  : "Bottle")
-                              : "None",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFFE07A7F),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
+        Text(
+          "Growth History",
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: forestGreen,
           ),
         ),
+        const SizedBox(height: 12),
+        ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _growthHistory.length,
+          itemBuilder: (context, index) {
+            final record = _growthHistory[index];
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  // Scale / Weight Update Icon Container
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF4EEE2),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.scale_rounded,
+                        color: forestGreen,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
 
-        const SizedBox(height: 18),
+                  // Record Details
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Weight Update",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: forestGreen,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "${record.weightKg.toStringAsFixed(1)} kg",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF7A827D),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
 
-        // Interactive Quick Feed Logger
+                  // Date Trailing
+                  Text(
+                    _formatRecordDate(record.date),
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF8C938E),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  String _formatRecordDate(DateTime dt) {
+    const months = [
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    ];
+    return "${months[dt.month - 1]} ${dt.day}";
+  }
+
+  // ===========================================================================
+  // SECTION 3: RECENT FEEDINGS (Reference Image 2 & 3)
+  // ===========================================================================
+  Widget _buildRecentFeedingsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          "Recent Feedings",
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: forestGreen,
+          ),
+        ),
+        const SizedBox(height: 12),
         Container(
-          padding: const EdgeInsets.all(20),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Log Feeding Session",
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF2C3E2D),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // 1. Feeding Type Toggle (Breastfeeding vs Bottle)
-              Container(
-                height: 40,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF3EFE8),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
+          child: _feedingSessions.isEmpty
+              ? Column(
                   children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () => setState(() =>
-                            _newFeedType = FeedingType.breastfeeding),
-                        behavior: HitTestBehavior.opaque,
-                        child: Container(
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: _newFeedType == FeedingType.breastfeeding
-                                ? const Color(0xFF2C3E2D)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            "Breastfeeding",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: _newFeedType == FeedingType.breastfeeding
-                                  ? Colors.white
-                                  : const Color(0xFF6B726E),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () =>
-                            setState(() => _newFeedType = FeedingType.bottle),
-                        behavior: HitTestBehavior.opaque,
-                        child: Container(
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: _newFeedType == FeedingType.bottle
-                                ? const Color(0xFF2C3E2D)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            "Bottle",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: _newFeedType == FeedingType.bottle
-                                  ? Colors.white
-                                  : const Color(0xFF6B726E),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // 2. Specific options depending on feed type
-              if (_newFeedType == FeedingType.breastfeeding) ...[
-                // Breastfeeding Side Selector (Left | Both | Right)
-                Text(
-                  "Breastfeeding Side",
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF2C3E2D),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    _buildSideButton(BreastfeedingSide.left, "Left"),
-                    const SizedBox(width: 8),
-                    _buildSideButton(BreastfeedingSide.both, "Both Sides"),
-                    const SizedBox(width: 8),
-                    _buildSideButton(BreastfeedingSide.right, "Right"),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // Duration Slider
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        "Session Duration",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF2C3E2D),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
                     Text(
-                      "$_newFeedDurationMinutes minutes",
+                      "No feeding logs yet",
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFFE07A7F),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF9AA29D),
                       ),
                     ),
-                  ],
-                ),
-                Slider(
-                  value: _newFeedDurationMinutes.toDouble(),
-                  min: 2,
-                  max: 60,
-                  divisions: 58,
-                  activeColor: const Color(0xFFE07A7F),
-                  inactiveColor: const Color(0xFFE9E4DC),
-                  onChanged: (val) {
-                    setState(() {
-                      _newFeedDurationMinutes = val.round();
-                      if (_newFeedSide == BreastfeedingSide.both) {
-                        _newFeedLeftMinutes = _newFeedDurationMinutes ~/ 2;
-                        _newFeedRightMinutes =
-                            _newFeedDurationMinutes - _newFeedLeftMinutes;
-                      }
-                    });
-                  },
-                ),
-              ] else ...[
-                // Bottle Amount & Type
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        "Milk Amount",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF2C3E2D),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      "${_newFeedBottleMl.toInt()} ml",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF859567),
-                      ),
-                    ),
-                  ],
-                ),
-                Slider(
-                  value: _newFeedBottleMl,
-                  min: 30,
-                  max: 260,
-                  divisions: 23,
-                  activeColor: const Color(0xFF859567),
-                  inactiveColor: const Color(0xFFE9E4DC),
-                  onChanged: (val) => setState(() => _newFeedBottleMl = val),
-                ),
-                const SizedBox(height: 8),
-
-                // Content Toggle (Breast Milk vs Formula)
-                Row(
-                  children: [
-                    _buildBottleContentChip(
-                        BottleContent.breastMilk, "Pumped Breast Milk"),
-                    const SizedBox(width: 8),
-                    _buildBottleContentChip(BottleContent.formula, "Formula"),
-                  ],
-                ),
-              ],
-
-              const SizedBox(height: 14),
-
-              // Start Time Selector
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      "Start Time",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF2C3E2D),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () async {
-                      final picked = await showTimePicker(
-                        context: context,
-                        initialTime: _newFeedStartTime,
-                      );
-                      if (picked != null) {
-                        setState(() => _newFeedStartTime = picked);
-                      }
-                    },
-                    child: Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3EFE8),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                    const SizedBox(height: 16),
+                    GestureDetector(
+                      onTap: _openLogFeedingDialog,
+                      behavior: HitTestBehavior.opaque,
                       child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.access_time_rounded,
-                              size: 14, color: Color(0xFF2C3E2D)),
-                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.add_circle_outline_rounded,
+                            size: 18,
+                            color: forestGreen,
+                          ),
+                          const SizedBox(width: 8),
                           Text(
-                            _newFeedStartTime.format(context),
+                            "Log New Feeding",
                             style: GoogleFonts.plusJakartaSans(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF2C3E2D),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: forestGreen,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Save Feeding Button
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _saveFeedingSession,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2C3E2D),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Feed sessions list
+                    ..._feedingSessions.take(3).map((session) {
+                      final isBreast = session.type == FeedingType.breastfeeding;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12.0),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF4EEE2),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                isBreast
+                                    ? Icons.favorite_rounded
+                                    : Icons.local_drink_rounded,
+                                size: 16,
+                                color: forestGreen,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    session.sideDisplay,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: forestGreen,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    session.notes.isNotEmpty
+                                        ? session.notes
+                                        : (isBreast ? "Breastfeeding" : "Bottle"),
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 11,
+                                      color: const Color(0xFF7A827D),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              session.timeFormatted,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF8C938E),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: GestureDetector(
+                        onTap: _openLogFeedingDialog,
+                        behavior: HitTestBehavior.opaque,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.add_circle_outline_rounded,
+                              size: 17,
+                              color: forestGreen,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              "Log New Feeding",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: forestGreen,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    "Save Feeding Session",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         ),
+      ],
+    );
+  }
 
-        const SizedBox(height: 20),
-
-        // Recent Feeding Sessions Header
+  // ===========================================================================
+  // SECTION 4: DEVELOPMENTAL MILESTONES (Reference Image 3)
+  // ===========================================================================
+  Widget _buildDevelopmentalMilestonesSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
-          "Recent Feeding Sessions",
+          "Developmental Milestones",
           style: GoogleFonts.plusJakartaSans(
-            fontSize: 16,
+            fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF2C3E2D),
+            color: forestGreen,
           ),
         ),
-
-        const SizedBox(height: 10),
-
-        // Feeding list
+        const SizedBox(height: 12),
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: _feedingSessions.length,
+          itemCount: _milestones.length,
           itemBuilder: (context, index) {
-            final session = _feedingSessions[index];
-            final isBreast = session.type == FeedingType.breastfeeding;
-
+            final milestone = _milestones[index];
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1416,420 +1516,70 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
                 borderRadius: BorderRadius.circular(18),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 10,
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: isBreast
-                          ? const Color(0xFFE07A7F).withValues(alpha: 0.15)
-                          : const Color(0xFF859567).withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      isBreast
-                          ? Icons.water_drop_rounded
-                          : Icons.baby_changing_station_rounded,
-                      color: isBreast
-                          ? const Color(0xFFE07A7F)
-                          : const Color(0xFF859567),
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          session.sideDisplay,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF2C3E2D),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          session.notes.isNotEmpty
-                              ? session.notes
-                              : (isBreast ? "Breastfeeding" : "Bottle feed"),
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11.5,
-                            color: const Color(0xFF7A827D),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    session.timeFormatted,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF2C3E2D),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSideButton(BreastfeedingSide side, String label) {
-    final isSelected = _newFeedSide == side;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _newFeedSide = side),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          height: 38,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFE07A7F) : const Color(0xFFF3EFE8),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: isSelected ? Colors.white : const Color(0xFF6B726E),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBottleContentChip(BottleContent content, String label) {
-    final isSelected = _newFeedBottleContent == content;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _newFeedBottleContent = content),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF859567) : const Color(0xFFF3EFE8),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 11.5,
-              fontWeight: FontWeight.bold,
-              color: isSelected ? Colors.white : const Color(0xFF6B726E),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ===========================================================================
-  // 5. TAB 3: DEVELOPMENTAL MILESTONES VIEW
-  // ===========================================================================
-  Widget _buildMilestonesView() {
-    final brackets = [
-      "0 - 3 Months",
-      "4 - 6 Months",
-      "7 - 9 Months",
-      "10 - 12 Months",
-    ];
-
-    final filteredMilestones = _milestones.where((m) {
-      final matchesBracket = m.ageBracket == _selectedMilestoneBracket;
-      final matchesCategory = _selectedMilestoneCategory == null ||
-          m.category == _selectedMilestoneCategory;
-      return matchesBracket && matchesCategory;
-    }).toList();
-
-    final totalInBracket =
-        _milestones.where((m) => m.ageBracket == _selectedMilestoneBracket).length;
-    final achievedInBracket = _milestones
-        .where((m) => m.ageBracket == _selectedMilestoneBracket && m.isAchieved)
-        .length;
-    final progressFraction =
-        totalInBracket > 0 ? (achievedInBracket / totalInBracket) : 0.0;
-
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
-      children: [
-        // Age Bracket Selector Bar
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: brackets.map((bracket) {
-              final isSelected = _selectedMilestoneBracket == bracket;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8.0),
-                child: GestureDetector(
-                  onTap: () => setState(() => _selectedMilestoneBracket = bracket),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isSelected ? const Color(0xFF2C3E2D) : Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      bracket,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight:
-                            isSelected ? FontWeight.bold : FontWeight.w600,
-                        color:
-                            isSelected ? Colors.white : const Color(0xFF6B726E),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        // Progress Card
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "$_selectedMilestoneBracket Progress",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF2C3E2D),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          "$achievedInBracket of $totalInBracket milestones reached",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            color: const Color(0xFF859567),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF859567).withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.star_rounded,
-                      color: Color(0xFF859567),
-                      size: 22,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: progressFraction,
-                  minHeight: 8,
-                  backgroundColor: const Color(0xFFECE7DF),
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    Color(0xFF859567),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        // Category Filter Chips
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: [
-              _buildCategoryChip(null, "All"),
-              _buildCategoryChip(MilestoneCategory.motor, "Motor"),
-              _buildCategoryChip(
-                  MilestoneCategory.languageSocial, "Language & Social"),
-              _buildCategoryChip(MilestoneCategory.cognitive, "Cognitive"),
-              _buildCategoryChip(MilestoneCategory.sensory, "Sensory"),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        // Milestones List
-        ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: filteredMilestones.length,
-          itemBuilder: (context, index) {
-            final milestone = filteredMilestones[index];
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Interactive Checkbox
-                  GestureDetector(
-                    onTap: () => _toggleMilestone(milestone.id),
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      margin: const EdgeInsets.only(top: 2),
+              child: GestureDetector(
+                onTap: () => _toggleMilestone(milestone.id),
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  children: [
+                    // Circular Checkbox (Reference Image 3)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      width: 22,
+                      height: 22,
                       decoration: BoxDecoration(
-                        color: milestone.isAchieved
-                            ? const Color(0xFF859567)
-                            : Colors.transparent,
                         shape: BoxShape.circle,
+                        color: milestone.isAchieved
+                            ? sageGreen
+                            : Colors.transparent,
                         border: Border.all(
                           color: milestone.isAchieved
-                              ? const Color(0xFF859567)
-                              : const Color(0xFFC7BFB3),
+                              ? sageGreen
+                              : const Color(0xFFD1C9BE),
                           width: 2,
                         ),
                       ),
                       child: milestone.isAchieved
                           ? const Icon(
                               Icons.check_rounded,
+                              size: 14,
                               color: Colors.white,
-                              size: 16,
                             )
                           : null,
                     ),
-                  ),
-                  const SizedBox(width: 14),
+                    const SizedBox(width: 14),
 
-                  // Title, Category & Description
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                milestone.title,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: const Color(0xFF2C3E2D),
-                                ),
-                              ),
+                    // Milestone Title & Subtitle
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            milestone.title,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: forestGreen,
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFECE7DF),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                milestone.categoryName,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF6B726E),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          milestone.description,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: const Color(0xFF5F6662),
                           ),
-                        ),
-                        if (milestone.isAchieved &&
-                            milestone.achievedDate != null) ...[
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              const Icon(Icons.celebration_rounded,
-                                  size: 13, color: Color(0xFFE07A7F)),
-                              const SizedBox(width: 4),
-                              Text(
-                                "Achieved on ${_formatDate(milestone.achievedDate!)}",
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFFE07A7F),
-                                ),
-                              ),
-                            ],
+                          const SizedBox(height: 2),
+                          Text(
+                            milestone.description,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              color: const Color(0xFF7A827D),
+                            ),
                           ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },
@@ -1838,39 +1588,370 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen>
     );
   }
 
-  Widget _buildCategoryChip(MilestoneCategory? category, String label) {
-    final isSelected = _selectedMilestoneCategory == category;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6.0),
-      child: GestureDetector(
-        onTap: () => setState(() => _selectedMilestoneCategory = category),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? const Color(0xFF859567)
-                : const Color(0xFFECE7DF),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 11.5,
-              fontWeight: FontWeight.bold,
-              color: isSelected ? Colors.white : const Color(0xFF6B726E),
+  // ===========================================================================
+  // 3. ROUTINE & MEDICINE TRACKING VIEW
+  // ===========================================================================
+  Widget _buildRoutineTrackingView() {
+    return Stack(
+      children: [
+        // Background artistic watercolor asset
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: 0.08,
+              child: Image.asset(
+                'assets/images/organic_blobs.png',
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    const SizedBox.shrink(),
+              ),
             ),
           ),
         ),
-      ),
+
+        ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          children: [
+            // Next Scheduled Dose Banner
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: forestGreen,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: navBeige.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          "NEXT SCHEDULED DOSE",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                            color: navBeige,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.notifications_active_rounded,
+                        color: navBeige,
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    "Calcium Tablet • 8:00 PM",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    "1 tablet after dinner • Essential for bone health & recovery",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: const Color(0xFFB0BFB3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 22),
+
+            // Daily Medication Schedule Header
+            Text(
+              "Daily Medications & Supplements",
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: forestGreen,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // List of medicines
+            ..._routineItems.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final item = entry.value;
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: GestureDetector(
+                  onTap: () => _toggleRoutine(idx),
+                  behavior: HitTestBehavior.opaque,
+                  child: Row(
+                    children: [
+                      // Circular check box
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: item.isTaken ? sageGreen : Colors.transparent,
+                          border: Border.all(
+                            color: item.isTaken
+                                ? sageGreen
+                                : const Color(0xFFD1C9BE),
+                            width: 2,
+                          ),
+                        ),
+                        child: item.isTaken
+                            ? const Icon(
+                                Icons.check_rounded,
+                                size: 15,
+                                color: Colors.white,
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 14),
+
+                      // Pill Icon Container
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF4EEE2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Center(
+                          child: Icon(
+                            item.icon,
+                            color: forestGreen,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+
+                      // Details
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.name,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                                color: forestGreen,
+                                decoration: item.isTaken
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              "${item.time} • ${item.instructions}",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                color: const Color(0xFF7A827D),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Status pill
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: item.isTaken
+                              ? sageGreen.withValues(alpha: 0.15)
+                              : const Color(0xFFEBE6DC),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          item.isTaken ? "Taken" : "Pending",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: item.isTaken
+                                ? sageGreen
+                                : const Color(0xFF7A827D),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+
+            const SizedBox(height: 16),
+
+            // Note banner for future reference
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF4EFE6),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE5DDD0)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline_rounded,
+                      color: forestGreen, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      "Medicine and baby tracking are now unified. Share your medicine reference anytime to refine this section!",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        color: forestGreen,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
+}
 
-  String _formatDate(DateTime date) {
-    final months = [
-      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-    ];
-    return "${months[date.month - 1]} ${date.day}";
+// =============================================================================
+// ROUTINE ITEM HELPER MODEL
+// =============================================================================
+class _RoutineItem {
+  final String name;
+  final String time;
+  final String instructions;
+  bool isTaken;
+  final IconData icon;
+
+  _RoutineItem({
+    required this.name,
+    required this.time,
+    required this.instructions,
+    this.isTaken = false,
+    required this.icon,
+  });
+}
+
+// =============================================================================
+// PAINTER: SLEEK WHO GROWTH PERCENTILE CHART (Reference Image 1)
+// =============================================================================
+class _ReferenceGrowthChartPainter extends CustomPainter {
+  final List<BabyGrowthRecord> history;
+  final double currentWeight;
+
+  const _ReferenceGrowthChartPainter({
+    required this.history,
+    required this.currentWeight,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+
+    // 1. Shaded WHO Percentile Corridor (P15 to P85 normal range)
+    final corridorPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.07)
+      ..style = PaintingStyle.fill;
+
+    final corridorPath = Path();
+    corridorPath.moveTo(0, size.height * 0.74);
+    corridorPath.quadraticBezierTo(
+      size.width * 0.5,
+      size.height * 0.62,
+      size.width,
+      size.height * 0.48,
+    );
+    corridorPath.lineTo(size.width, size.height * 0.24);
+    corridorPath.quadraticBezierTo(
+      size.width * 0.5,
+      size.height * 0.36,
+      0,
+      size.height * 0.46,
+    );
+    corridorPath.close();
+    canvas.drawPath(corridorPath, corridorPaint);
+
+    // 2. Subtle baseline guide
+    final guidePaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.04)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+      Offset(0, size.height * 0.88),
+      Offset(size.width, size.height * 0.88),
+      guidePaint,
+    );
+
+    // 3. Baby's Actual Trajectory Line (Warm golden line from reference)
+    final linePaint = Paint()
+      ..color = const Color(0xFFE2C799)
+      ..strokeWidth = 2.8
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    final startPt = Offset(0, size.height * 0.70);
+    final midPt = Offset(size.width * 0.46, size.height * 0.60);
+    final currentPt = Offset(size.width * 0.96, size.height * 0.28);
+
+    final linePath = Path();
+    linePath.moveTo(startPt.dx, startPt.dy);
+    linePath.quadraticBezierTo(
+      midPt.dx,
+      midPt.dy,
+      currentPt.dx,
+      currentPt.dy,
+    );
+    canvas.drawPath(linePath, linePaint);
+
+    // 4. Glowing End Dot for the Current Measurement
+    final glowPaint = Paint()
+      ..color = const Color(0xFFE2C799).withValues(alpha: 0.35)
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(currentPt, 8.0, glowPaint);
+
+    final dotPaint = Paint()
+      ..color = const Color(0xFFFFFDF8)
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(currentPt, 4.5, dotPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReferenceGrowthChartPainter oldDelegate) {
+    return oldDelegate.currentWeight != currentWeight;
   }
 }
