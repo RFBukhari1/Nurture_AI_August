@@ -77,7 +77,7 @@ void main() {
       await tester.pump();
 
       // 1. Verify Top Header & Segmented Pill
-      expect(find.text("Tracking"), findsNWidgets(2));
+      expect(find.text("Tracking"), findsOneWidget);
       expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
       expect(find.text("Routine"), findsOneWidget);
       expect(find.text("Infant"), findsOneWidget);
@@ -186,6 +186,52 @@ void main() {
       // Meds taken updated to 1/2 (50% Meds)!
       expect(find.text("50%"), findsOneWidget);
       expect(find.text("1/2"), findsWidgets);
+    });
+
+    testWidgets(
+        'interactively cycles and switches focus on Routine donut circle graph',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(500 * 2.0, 950 * 2.0);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: BabyGrowthScreen(initialSegment: TrackingSegment.routine),
+        ),
+      );
+      await tester.pump();
+
+      // 1. Initial focus: Medication ("0% Meds")
+      expect(find.text("Meds"), findsOneWidget);
+      expect(find.text("0%"), findsOneWidget);
+
+      // 2. Tap circle ring: cycles to Hydration ("36% Water")
+      final ringFinder =
+          find.byKey(const ValueKey('routine_donut_interactive_ring'));
+      expect(ringFinder, findsOneWidget);
+      await tester.tap(ringFinder);
+      await tester.pump();
+
+      expect(find.text("Water"), findsOneWidget);
+      expect(find.text("36%"), findsOneWidget);
+
+      // 3. Tap circle ring again: cycles to Sleep ("94% Sleep")
+      await tester.tap(ringFinder);
+      await tester.pump();
+
+      expect(find.text("Sleep"), findsWidgets);
+      expect(find.text("94%"), findsOneWidget);
+
+      // 4. Tap stat row directly: tap Medication stat row to switch back to Meds
+      await tester.tap(find.byKey(const ValueKey('routine_stat_medication')));
+      await tester.pump();
+
+      expect(find.text("Meds"), findsOneWidget);
+      expect(find.text("0%"), findsOneWidget);
     });
   });
 

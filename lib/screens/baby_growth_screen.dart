@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -6,6 +7,9 @@ import '../models/baby_tracking_models.dart';
 
 /// Segment enum for unified Tracking screen: Routine (Medicine/Wellness) vs Infant (Baby Growth)
 enum TrackingSegment { routine, infant }
+
+/// Focus enum for interactive Routine donut circle graph
+enum RoutineMetricFocus { medication, hydration, sleep, overall }
 
 /// Screen: Tracking Screen ("Tracking")
 /// Unified hub for Routine (Medications, Sleep, Hydration, Health Diary) and Infant Tracking (Vitals, Feedings, Milestones).
@@ -33,18 +37,19 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   late TrackingSegment _selectedSegment;
 
   // ===========================================================================
-  // PINK & BEIGE NURTURE AI COLOR PALETTE
+  // NURTURE AI DASHBOARD PALETTE (Botanical Green, Coral Rose & Luminous Beige)
   // ===========================================================================
+  static const Color headerGreen = Color(0xFF4A7250); // Softer, lush botanical green
+  static const Color forestGreen = Color(0xFF2C3E2D); // Deep forest green
+  static const Color coralRose = Color(0xFFDC6A73);   // Brand coral rose
   static const Color primaryPink = Color(0xFFDC6A73); // Signature Nurture Rose Pink
-  static const Color deepRoseDark = Color(0xFF261A1E);// Deep rose-charcoal for header & cards
-  static const Color headerDark = Color(0xFF1B1215);  // Capsule toggle background
+  static const Color navBeige = Color(0xFFF7EEDB);    // Soft luminous botanical beige
   static const Color warmBeige = Color(0xFFE5D5B5);   // Warm botanical beige (Active pill & highlight)
   static const Color goldBeige = Color(0xFFD6C3A1);   // Partial calendar & card beige
-  static const Color lightBeige = Color(0xFFF4EDE2);  // Soft container background
   static const Color pageCanvas = Color(0xFFFAF6EE);  // Warm ivory linen page canvas
   static const Color outerCanvas = Color(0xFFECE7DF); // Outer desktop canvas
-  static const Color textDark = Color(0xFF261A1E);    // Deep dark text
-  static const Color textMuted = Color(0xFF8A7D82);   // Muted grey-pink text
+  static const Color textDark = Color(0xFF2C3E2D);    // Deep forest green text
+  static const Color textMuted = Color(0xFF6E7E72);   // Muted sage text
 
   // ===========================================================================
   // ROUTINE TRACKING STATE (Matching Reference Images 1, 2, 3, 4)
@@ -53,6 +58,34 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   final int _hydrationGoal = 11;
   double _sleepHours = 7.5;
   int _selectedCalendarDay = 13; // Selected day in Health Diary (Reference screenshot)
+  RoutineMetricFocus _routineFocus = RoutineMetricFocus.medication;
+
+  void _cycleRoutineFocus() {
+    setState(() {
+      switch (_routineFocus) {
+        case RoutineMetricFocus.medication:
+          _routineFocus = RoutineMetricFocus.hydration;
+          break;
+        case RoutineMetricFocus.hydration:
+          _routineFocus = RoutineMetricFocus.sleep;
+          break;
+        case RoutineMetricFocus.sleep:
+          _routineFocus = RoutineMetricFocus.overall;
+          break;
+        case RoutineMetricFocus.overall:
+          _routineFocus = RoutineMetricFocus.medication;
+          break;
+      }
+    });
+  }
+
+  void _setRoutineFocus(RoutineMetricFocus focus) {
+    if (_routineFocus != focus) {
+      setState(() {
+        _routineFocus = focus;
+      });
+    }
+  }
 
   // Medication items
   final List<_MedicationItem> _medications = [
@@ -950,7 +983,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
           ),
           child: Column(
             children: [
-              // TOP HEADER (Deep Rose-Charcoal with "Tracking" & "Routine" | "Infant")
+              // TOP HEADER (Lush Botanical Matcha Green with Pink & Beige Segmented Capsule)
               _buildTopHeader(),
 
               // CONTENT VIEW (Routine vs Infant)
@@ -959,9 +992,6 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     ? _buildRoutineTrackingView()
                     : _buildInfantTrackingView(),
               ),
-
-              // BOTTOM NAVIGATION BAR (Matching Reference Screenshots)
-              _buildBottomNavigationBar(),
             ],
           ),
         ),
@@ -970,15 +1000,18 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   }
 
   // ===========================================================================
-  // 1. TOP HEADER (Deep Rose-Charcoal with Pink & Beige Segmented Capsule)
+  // 1. TOP HEADER (Lush Botanical Green with Pink & Beige Capsule)
   // ===========================================================================
   Widget _buildTopHeader() {
     return Container(
-      color: deepRoseDark,
+      decoration: const BoxDecoration(
+        color: headerGreen,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -989,11 +1022,11 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     onTap: _navigateBackToHome,
                     behavior: HitTestBehavior.opaque,
                     child: Container(
-                      width: 36,
-                      height: 36,
+                      width: 38,
+                      height: 38,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
+                        color: Colors.white.withValues(alpha: 0.18),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -1017,12 +1050,12 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Segmented Capsule Toggle: "Routine" | "Infant" (Pink & Beige)
+              // Segmented Capsule Toggle: "Routine" | "Infant" (Pink, Green & Beige)
               Container(
                 height: 48,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: headerDark,
+                  color: const Color(0xFF38573D),
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: Row(
@@ -1038,7 +1071,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: _selectedSegment == TrackingSegment.routine
-                                ? warmBeige
+                                ? navBeige
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(20),
                           ),
@@ -1051,8 +1084,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                                       ? FontWeight.w800
                                       : FontWeight.w600,
                               color: _selectedSegment == TrackingSegment.routine
-                                  ? textDark
-                                  : const Color(0xFFB8A8AC),
+                                  ? forestGreen
+                                  : Colors.white.withValues(alpha: 0.85),
                             ),
                           ),
                         ),
@@ -1070,7 +1103,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: _selectedSegment == TrackingSegment.infant
-                                ? warmBeige
+                                ? navBeige
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(20),
                           ),
@@ -1083,8 +1116,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                                       ? FontWeight.w800
                                       : FontWeight.w600,
                               color: _selectedSegment == TrackingSegment.infant
-                                  ? textDark
-                                  : const Color(0xFFB8A8AC),
+                                  ? forestGreen
+                                  : Colors.white.withValues(alpha: 0.85),
                             ),
                           ),
                         ),
@@ -1133,225 +1166,338 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
             _buildMedicationTrackerSection(),
           ],
         ),
-
-        // Floating Action Button matching reference
-        Positioned(
-          bottom: 24,
-          right: 24,
-          child: GestureDetector(
-            onTap: _openAddMedicationDialog,
-            child: Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: deepRoseDark,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.2),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.add,
-                color: Colors.white,
-                size: 26,
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
 
   // ===========================================================================
-  // ROUTINE: 1. OVERVIEW CARD (Donut Ring + Stats)
+  // ROUTINE: 1. OVERVIEW CARD (Interactive Tri-Arc Donut Ring + Stats)
   // ===========================================================================
   Widget _buildRoutineOverviewCard() {
-    final percentInt = (_medicationProgressFraction * 100).round();
+    final int medPercent = (_medicationProgressFraction * 100).round();
+    final int hydrationPercent =
+        ((_hydrationGlasses / _hydrationGoal) * 100).round();
+    final int sleepPercent = ((_sleepHours / 8.0) * 100).round();
+    final int overallPercent = (((_medicationProgressFraction +
+                    (_hydrationGlasses / _hydrationGoal).clamp(0.0, 1.0) +
+                    (_sleepHours / 8.0).clamp(0.0, 1.0)) /
+                3.0) *
+            100)
+        .round();
+
+    final int displayPercent;
+    final String displayLabel;
+    final Color displayColor;
+
+    switch (_routineFocus) {
+      case RoutineMetricFocus.medication:
+        displayPercent = medPercent;
+        displayLabel = "Meds";
+        displayColor = coralRose;
+        break;
+      case RoutineMetricFocus.hydration:
+        displayPercent = hydrationPercent;
+        displayLabel = "Water";
+        displayColor = goldBeige;
+        break;
+      case RoutineMetricFocus.sleep:
+        displayPercent = sleepPercent;
+        displayLabel = "Sleep";
+        displayColor = headerGreen;
+        break;
+      case RoutineMetricFocus.overall:
+        displayPercent = overallPercent;
+        displayLabel = "Routine";
+        displayColor = forestGreen;
+        break;
+    }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Colors.white.withValues(alpha: 0.30),
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.55),
+          width: 1.2,
+        ),
       ),
-      child: Row(
+      child: Column(
         children: [
-          // Donut Progress Ring
-          SizedBox(
-            width: 108,
-            height: 108,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                SizedBox(
-                  width: 90,
-                  height: 90,
-                  child: CircularProgressIndicator(
-                    value: _medicationProgressFraction,
-                    strokeWidth: 12,
-                    backgroundColor: const Color(0xFFF1ECE4),
-                    valueColor: const AlwaysStoppedAnimation<Color>(deepRoseDark),
+          Row(
+            children: [
+              // Interactive 3-Ring Concentric Donut Graph
+              GestureDetector(
+                key: const ValueKey('routine_donut_interactive_ring'),
+                onTapUp: (details) {
+                  const double boxSize = 112;
+                  final center = const Offset(boxSize / 2, boxSize / 2);
+                  final delta = details.localPosition - center;
+                  final dist = delta.distance;
+
+                  if (dist < 22) {
+                    // Center hole tap: cycle through all metrics
+                    _cycleRoutineFocus();
+                  } else if (dist >= 22 && dist < 32) {
+                    // Inner ring: Sleep
+                    _setRoutineFocus(RoutineMetricFocus.sleep);
+                  } else if (dist >= 32 && dist < 42) {
+                    // Middle ring: Hydration
+                    _setRoutineFocus(RoutineMetricFocus.hydration);
+                  } else if (dist >= 42 && dist <= 56) {
+                    // Outer ring: Medication
+                    _setRoutineFocus(RoutineMetricFocus.medication);
+                  } else {
+                    _cycleRoutineFocus();
+                  }
+                },
+                child: SizedBox(
+                  width: 112,
+                  height: 112,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      CustomPaint(
+                        size: const Size(112, 112),
+                        painter: _InteractiveRoutineDonutPainter(
+                          medFraction: _medicationProgressFraction,
+                          hydrationFraction:
+                              (_hydrationGlasses / _hydrationGoal).clamp(0.0, 1.0),
+                          sleepFraction: (_sleepHours / 8.0).clamp(0.0, 1.0),
+                          focus: _routineFocus,
+                          coralRose: coralRose,
+                          goldBeige: goldBeige,
+                          headerGreen: headerGreen,
+                        ),
+                      ),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            "$displayPercent%",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: textDark,
+                            ),
+                          ),
+                          Text(
+                            displayLabel,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: displayColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      "$percentInt%",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: textDark,
-                      ),
-                    ),
-                    Text(
-                      "Meds",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 22),
+              ),
+              const SizedBox(width: 18),
 
-          // Stats Column (Medication, Hydration with [ + ], Sleep)
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Medication Stat
-                Row(
+              // Stats Column (Interactive rows: Medication, Hydration with [ + ], Sleep)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: textDark,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        "Medication",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: textMuted,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      "$_takenMedicationsCount/${_medications.length}",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: textDark,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // Hydration Stat with [ + ] Button
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: goldBeige,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        "Hydration",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: textMuted,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      "$_hydrationGlasses/$_hydrationGoal",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: textDark,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
+                    // Medication Stat Row
                     GestureDetector(
-                      key: const ValueKey('hydration_increment_button'),
-                      onTap: _incrementHydration,
+                      key: const ValueKey('routine_stat_medication'),
+                      onTap: () =>
+                          _setRoutineFocus(RoutineMetricFocus.medication),
                       child: Container(
-                        width: 24,
-                        height: 24,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 5),
                         decoration: BoxDecoration(
-                          color: deepRoseDark,
-                          borderRadius: BorderRadius.circular(6),
+                          color: _routineFocus == RoutineMetricFocus.medication
+                              ? coralRose.withValues(alpha: 0.12)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(
-                          Icons.add,
-                          color: Colors.white,
-                          size: 15,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 9,
+                              height: 9,
+                              decoration: const BoxDecoration(
+                                color: coralRose,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                "Medication",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: _routineFocus ==
+                                          RoutineMetricFocus.medication
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: textDark,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              "$_takenMedicationsCount/${_medications.length}",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: textDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+
+                    // Hydration Stat Row with [ + ] Button
+                    GestureDetector(
+                      key: const ValueKey('routine_stat_hydration'),
+                      onTap: () =>
+                          _setRoutineFocus(RoutineMetricFocus.hydration),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: _routineFocus == RoutineMetricFocus.hydration
+                              ? goldBeige.withValues(alpha: 0.22)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 9,
+                              height: 9,
+                              decoration: const BoxDecoration(
+                                color: goldBeige,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                "Hydration",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: _routineFocus ==
+                                          RoutineMetricFocus.hydration
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: textDark,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              "$_hydrationGlasses/$_hydrationGoal",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: textDark,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            GestureDetector(
+                              key: const ValueKey('hydration_increment_button'),
+                              onTap: _incrementHydration,
+                              child: Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: coralRose,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Icon(
+                                  Icons.add,
+                                  color: Colors.white,
+                                  size: 15,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+
+                    // Sleep Stat Row
+                    GestureDetector(
+                      key: const ValueKey('routine_stat_sleep'),
+                      onTap: () => _setRoutineFocus(RoutineMetricFocus.sleep),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: _routineFocus == RoutineMetricFocus.sleep
+                              ? headerGreen.withValues(alpha: 0.12)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 9,
+                              height: 9,
+                              decoration: const BoxDecoration(
+                                color: headerGreen,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                "Sleep",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight:
+                                      _routineFocus == RoutineMetricFocus.sleep
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                  color: textDark,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              "${_sleepHours.toStringAsFixed(1)}h",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: textDark,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-
-                // Sleep Stat
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF6B7A82),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        "Sleep",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: textMuted,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      "${_sleepHours.toStringAsFixed(1)}h",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: textDark,
-                      ),
-                    ),
-                  ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.touch_app_rounded,
+                  size: 13,
+                  color: textMuted.withValues(alpha: 0.8),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  "Tap rings or stats to switch focus",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: textMuted,
+                  ),
                 ),
               ],
             ),
@@ -1380,15 +1526,12 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.30),
             borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.55),
+              width: 1.2,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1467,7 +1610,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     circleBg = goldBeige;
                     textColor = textDark;
                   } else {
-                    circleBg = const Color(0xFFF6F3EE);
+                    circleBg = Colors.white.withValues(alpha: 0.40);
                     textColor = textMuted;
                   }
 
@@ -1485,7 +1628,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                         color: circleBg,
                         shape: BoxShape.circle,
                         border: isSelected
-                            ? Border.all(color: deepRoseDark, width: 2.2)
+                            ? Border.all(color: coralRose, width: 2.2)
                             : null,
                       ),
                       child: Text(
@@ -1509,7 +1652,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: lightBeige,
+                  color: const Color(0xFFF7EEDB).withValues(alpha: 0.65),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
@@ -1579,15 +1722,12 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.30),
             borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.55),
+              width: 1.2,
+            ),
           ),
           child: Column(
             children: [
@@ -1601,7 +1741,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                       width: 58,
                       height: 58,
                       decoration: BoxDecoration(
-                        color: deepRoseDark,
+                        color: headerGreen,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: const Center(
@@ -1640,7 +1780,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                       width: 58,
                       height: 58,
                       decoration: BoxDecoration(
-                        color: deepRoseDark,
+                        color: headerGreen,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: const Center(
@@ -1691,15 +1831,12 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Colors.white.withValues(alpha: 0.32),
               borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.55),
+                width: 1.0,
+              ),
             ),
             child: Row(
               children: [
@@ -1708,7 +1845,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: lightBeige,
+                    color: const Color(0xFFF7EEDB).withValues(alpha: 0.70),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Center(
@@ -1803,15 +1940,12 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: coralRose.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(
+                color: coralRose.withValues(alpha: 0.35),
+                width: 1.2,
+              ),
             ),
             child: Row(
               children: [
@@ -1819,11 +1953,11 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF4EDE2),
+                    color: coralRose.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Center(
-                    child: Icon(Icons.add, color: textDark, size: 20),
+                    child: Icon(Icons.add, color: coralRose, size: 20),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -1914,12 +2048,16 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: deepRoseDark,
+        gradient: const LinearGradient(
+          colors: [headerGreen, Color(0xFF38573D)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 20,
+            color: headerGreen.withValues(alpha: 0.28),
+            blurRadius: 18,
             offset: const Offset(0, 6),
           ),
         ],
@@ -1951,7 +2089,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: warmBeige,
+                        color: navBeige,
                       ),
                     ),
                   ],
@@ -1963,7 +2101,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                 height: 32,
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
-                  color: headerDark,
+                  color: const Color(0xFF28402B),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -2003,8 +2141,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                       history: _growthHistory,
                       metric: _selectedMetric,
                       selectedIndex: _selectedChartPointIndex,
-                      lineColor: warmBeige,
-                      haloColor: primaryPink,
+                      lineColor: navBeige,
+                      haloColor: coralRose,
                     ),
                   ),
                 );
@@ -2020,21 +2158,21 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: primaryPink.withValues(alpha: 0.25),
-                border: Border.all(color: primaryPink.withValues(alpha: 0.5)),
+                color: Colors.white.withValues(alpha: 0.18),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.45)),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.add, size: 14, color: warmBeige),
+                  const Icon(Icons.add, size: 14, color: Colors.white),
                   const SizedBox(width: 4),
                   Text(
                     "Log Growth",
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: warmBeige,
+                      color: Colors.white,
                     ),
                   ),
                 ],
@@ -2105,15 +2243,12 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Colors.white.withValues(alpha: 0.32),
                 borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.55),
+                  width: 1.0,
+                ),
               ),
               child: Row(
                 children: [
@@ -2122,7 +2257,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     width: 46,
                     height: 46,
                     decoration: BoxDecoration(
-                      color: lightBeige,
+                      color: const Color(0xFFF7EEDB).withValues(alpha: 0.70),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Center(
@@ -2207,15 +2342,12 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.28),
             borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.55),
+              width: 1.0,
+            ),
           ),
           child: _feedingSessions.isEmpty
               ? Column(
@@ -2265,7 +2397,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: lightBeige,
+                                color: const Color(0xFFF7EEDB).withValues(alpha: 0.70),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Icon(
@@ -2349,15 +2481,12 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Colors.white.withValues(alpha: 0.32),
                 borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.55),
+                  width: 1.0,
+                ),
               ),
               child: GestureDetector(
                 onTap: () => _toggleMilestone(milestone.id),
@@ -2440,7 +2569,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               width: 380,
               height: 380,
               child: Opacity(
-                opacity: 0.42,
+                opacity: 0.65,
                 child: Image.asset(
                   'assets/images/organic_blobs.png',
                   fit: BoxFit.contain,
@@ -2451,102 +2580,20 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               ),
             ),
 
-            // Mid-Right Soft Rose Watercolor Accent Blob
+            // Bottom-Right Green Botanical Watercolor Vector (Brought down and framed)
             Positioned(
-              top: 260,
-              right: -50,
-              width: 260,
-              height: 260,
+              bottom: -45,
+              right: -20,
+              width: 320,
+              height: 330,
               child: Opacity(
-                opacity: 0.35,
-                child: Image.asset(
-                  'assets/images/welcome_blob_pink.png',
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const SizedBox.shrink(),
-                ),
-              ),
-            ),
-
-            // Bottom-Right Green Botanical Watercolor Vector
-            Positioned(
-              bottom: 40,
-              right: -25,
-              width: 280,
-              height: 280,
-              child: Opacity(
-                opacity: 0.38,
+                opacity: 0.62,
                 child: Image.asset(
                   'assets/images/baby_growth_exact_vector.png',
                   fit: BoxFit.contain,
                   alignment: Alignment.bottomRight,
                   errorBuilder: (context, error, stackTrace) =>
                       const SizedBox.shrink(),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ===========================================================================
-  // BOTTOM NAVIGATION BAR (Matching Reference Screenshots 1, 2, 3, 4)
-  // ===========================================================================
-  Widget _buildBottomNavigationBar() {
-    return Container(
-      color: deepRoseDark,
-      padding: const EdgeInsets.fromLTRB(8, 10, 8, 18),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(Icons.home_filled, "Home", false, () {
-              Navigator.of(context).pushReplacement(
-                PageRouteBuilder(
-                  pageBuilder: (context, animation, secondaryAnimation) =>
-                      const HomeDashboardScreen(),
-                  transitionDuration: const Duration(milliseconds: 150),
-                ),
-              );
-            }),
-            _buildNavItem(Icons.psychology_rounded, "Wellness", false, () {}),
-            _buildNavItem(Icons.people_alt_rounded, "Village", false, () {}),
-            _buildNavItem(Icons.smart_toy_rounded, "Chat", false, () {}),
-            _buildNavItem(Icons.auto_graph_rounded, "Tracking", true, () {}),
-            _buildNavItem(Icons.calendar_month_rounded, "Toolkit", false, () {}),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(
-      IconData icon, String label, bool isActive, VoidCallback onTap) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 21,
-              color: isActive ? Colors.white : const Color(0xFF8E7D82),
-            ),
-            const SizedBox(height: 3),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10.5,
-                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-                  color: isActive ? Colors.white : const Color(0xFF8E7D82),
                 ),
               ),
             ),
@@ -2576,6 +2623,123 @@ class _MedicationItem {
     this.isTaken = false,
     this.isSkipped = false,
   });
+}
+
+// =============================================================================
+// INTERACTIVE ROUTINE DONUT PROGRESS PAINTER (3 Separate Concentric Rings)
+// =============================================================================
+class _InteractiveRoutineDonutPainter extends CustomPainter {
+  final double medFraction;
+  final double hydrationFraction;
+  final double sleepFraction;
+  final RoutineMetricFocus focus;
+  final Color coralRose;
+  final Color goldBeige;
+  final Color headerGreen;
+
+  _InteractiveRoutineDonutPainter({
+    required this.medFraction,
+    required this.hydrationFraction,
+    required this.sleepFraction,
+    required this.focus,
+    required this.coralRose,
+    required this.goldBeige,
+    required this.headerGreen,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+
+    final center = Offset(size.width / 2, size.height / 2);
+
+    // 3 Separate concentric ring radii:
+    // Outer: radius 47, Middle: radius 37, Inner: radius 27
+    const double rOuter = 47.0;
+    const double rMiddle = 37.0;
+    const double rInner = 27.0;
+
+    // 1. Outer Ring: Medication (coralRose)
+    _drawConcentricRing(
+      canvas: canvas,
+      center: center,
+      radius: rOuter,
+      fraction: medFraction,
+      color: coralRose,
+      isFocused: focus == RoutineMetricFocus.medication,
+    );
+
+    // 2. Middle Ring: Hydration (goldBeige)
+    _drawConcentricRing(
+      canvas: canvas,
+      center: center,
+      radius: rMiddle,
+      fraction: hydrationFraction,
+      color: goldBeige,
+      isFocused: focus == RoutineMetricFocus.hydration,
+    );
+
+    // 3. Inner Ring: Sleep (headerGreen)
+    _drawConcentricRing(
+      canvas: canvas,
+      center: center,
+      radius: rInner,
+      fraction: sleepFraction,
+      color: headerGreen,
+      isFocused: focus == RoutineMetricFocus.sleep,
+    );
+  }
+
+  void _drawConcentricRing({
+    required Canvas canvas,
+    required Offset center,
+    required double radius,
+    required double fraction,
+    required Color color,
+    required bool isFocused,
+  }) {
+    final strokeW = (focus == RoutineMetricFocus.overall)
+        ? 6.2
+        : (isFocused ? 7.6 : 5.4);
+
+    // Background track circle
+    final trackPaint = Paint()
+      ..color = isFocused
+          ? color.withValues(alpha: 0.28)
+          : color.withValues(alpha: 0.16)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeW
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(center, radius, trackPaint);
+
+    // Active progress arc from top (-pi/2)
+    final clamped = fraction.clamp(0.0, 1.0);
+    if (clamped > 0.005) {
+      final activePaint = Paint()
+        ..color = isFocused ? color : color.withValues(alpha: 0.88)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeW
+        ..strokeCap = StrokeCap.round;
+
+      final rect = Rect.fromCircle(center: center, radius: radius);
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        clamped * 2 * math.pi,
+        false,
+        activePaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _InteractiveRoutineDonutPainter oldDelegate) {
+    return oldDelegate.medFraction != medFraction ||
+        oldDelegate.hydrationFraction != hydrationFraction ||
+        oldDelegate.sleepFraction != sleepFraction ||
+        oldDelegate.focus != focus;
+  }
 }
 
 // =============================================================================
