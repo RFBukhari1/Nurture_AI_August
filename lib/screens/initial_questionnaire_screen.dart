@@ -7,6 +7,7 @@ import 'talk_sessions_screen.dart';
 import 'companion_screen.dart';
 import '../repositories/initial_questionnaire_repository.dart';
 import '../services/initial_questionnaire_mapping_service.dart';
+import '../services/tts_service.dart';
 
 // --- Assessment Option Model ---
 class AssessmentOption {
@@ -567,12 +568,26 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
   int _currentIndexInQueue = 0;
   final Map<int, int> _answers = {};
 
-  // Mock Text-To-Speech (TTS) Simulation state
+  // Text-To-Speech (TTS) Service & playback state
+  final TtsService _ttsService = TtsService();
   bool _ttsIsPlaying = false;
   String _ttsPlayingText = '';
+  bool _ttsPlayingIsUrdu = false;
   Timer? _ttsTimer;
 
+  void _stopSpeech() {
+    _ttsTimer?.cancel();
+    _ttsService.stop();
+    if (mounted && (_ttsIsPlaying || _ttsPlayingText.isNotEmpty)) {
+      setState(() {
+        _ttsIsPlaying = false;
+        _ttsPlayingText = '';
+      });
+    }
+  }
+
   void _navigateBackToHome() {
+    _stopSpeech();
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     } else {
@@ -590,12 +605,14 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
 
   // Starts the assessment, sets up the initial queue of core questions
   void _startAssessment() {
+    _stopSpeech();
     setState(() {
       _answers.clear();
       _currentIndexInQueue = 0;
       _currentQueue = [1, 2, 3, 4, 5, 8, 16, 19, 22]; // Core baseline
       _viewState = 1;
       _ttsIsPlaying = false;
+      _ttsPlayingText = '';
     });
   }
 
@@ -720,27 +737,32 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
     });
   }
 
-  // Toggles TTS simulation for a given string
-  void _playTtsSimulation(String englishText, String urduText) {
+  // Speaks text in English or Urdu via TtsService
+  void _playSpeech(String text, {required bool isUrdu}) {
     _ttsTimer?.cancel();
-    String speakingText;
-    if (_selectedLanguageMode == 'English') {
-      speakingText = englishText;
-    } else if (_selectedLanguageMode == 'Urdu') {
-      speakingText = urduText;
-    } else {
-      speakingText = "$englishText. $urduText";
+    if (_ttsIsPlaying && _ttsPlayingText == text && _ttsPlayingIsUrdu == isUrdu) {
+      _ttsService.stop();
+      setState(() {
+        _ttsIsPlaying = false;
+        _ttsPlayingText = '';
+      });
+      return;
     }
 
+    _ttsService.stop();
     setState(() {
       _ttsIsPlaying = true;
-      _ttsPlayingText = speakingText;
+      _ttsPlayingText = text;
+      _ttsPlayingIsUrdu = isUrdu;
     });
 
-    _ttsTimer = Timer(const Duration(seconds: 4), () {
+    _ttsService.speak(text, isUrdu: isUrdu);
+
+    _ttsTimer = Timer(const Duration(seconds: 5), () {
       if (mounted) {
         setState(() {
           _ttsIsPlaying = false;
+          _ttsPlayingText = '';
         });
       }
     });
@@ -754,6 +776,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
   }
 
   void _nextQuestion() {
+    _stopSpeech();
     final currentQuestionId = _currentQueue[_currentIndexInQueue];
     if (!_answers.containsKey(currentQuestionId)) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -835,6 +858,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
   }
 
   void _previousQuestion() {
+    _stopSpeech();
     if (_currentIndexInQueue > 0) {
       setState(() {
         _currentIndexInQueue--;
@@ -856,6 +880,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
   @override
   void dispose() {
     _ttsTimer?.cancel();
+    _ttsService.stop();
     super.dispose();
   }
 
@@ -1118,7 +1143,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Question section tag + TTS audio button
+                  // Question section tag + TTS audio controls (EN / Urdu)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -1137,14 +1162,34 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                           ),
                         ),
                       ),
-                      // TTS Button next to question
-                      IconButton(
-                        icon: const Icon(Icons.volume_up_rounded, color: Color(0xFF849467), size: 24),
-                        onPressed: () => _playTtsSimulation(question.englishQuestion, question.urduQuestion),
-                      ),
+                      if (_selectedLanguageMode == 'Both')
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildTtsPillButton(
+                              question.englishQuestion,
+                              label: 'EN',
+                              isUrdu: false,
+                            ),
+                            const SizedBox(width: 6),
+                            _buildTtsPillButton(
+                              question.urduQuestion,
+                              label: 'اردو',
+                              isUrdu: true,
+                            ),
+                          ],
+                        )
+                      else
+                        _buildTtsIconButton(
+                          _selectedLanguageMode == 'Urdu'
+                              ? question.urduQuestion
+                              : question.englishQuestion,
+                          isUrdu: _selectedLanguageMode == 'Urdu',
+                          size: 32,
+                        ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
 
                   // Open, compartment-free Bilingual Question Prompt directly on canvas
                   _buildBilingualQuestionPrompt(question),
@@ -1163,6 +1208,102 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
           // Footer buttons: Back & Next
           _buildAssessmentFooter(selectedOptionIndex),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTtsIconButton(String text, {required bool isUrdu, double size = 28}) {
+    final isPlayingThis = _ttsIsPlaying && _ttsPlayingText == text && _ttsPlayingIsUrdu == isUrdu;
+    return Semantics(
+      button: true,
+      label: isUrdu ? "آواز سنیں" : "Listen",
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _playSpeech(text, isUrdu: isUrdu),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: isPlayingThis
+                  ? const Color(0xFF233B27)
+                  : Colors.white.withValues(alpha: 0.55),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isPlayingThis
+                    ? const Color(0xFF233B27)
+                    : const Color(0xFF849467).withValues(alpha: 0.45),
+                width: 1.0,
+              ),
+            ),
+            child: Center(
+              child: Icon(
+                Icons.volume_up_rounded,
+                size: size * 0.54,
+                color: isPlayingThis ? Colors.white : const Color(0xFF233B27),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTtsPillButton(String text, {required String label, required bool isUrdu}) {
+    final isPlayingThis = _ttsIsPlaying && _ttsPlayingText == text && _ttsPlayingIsUrdu == isUrdu;
+    return Semantics(
+      button: true,
+      label: isUrdu ? "اردو میں سنیں" : "Listen in English",
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _playSpeech(text, isUrdu: isUrdu),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: isPlayingThis
+                  ? const Color(0xFF233B27)
+                  : Colors.white.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isPlayingThis
+                    ? const Color(0xFF233B27)
+                    : const Color(0xFF849467).withValues(alpha: 0.45),
+                width: 1.0,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.volume_up_rounded,
+                  size: 13,
+                  color: isPlayingThis ? Colors.white : const Color(0xFF233B27),
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  label,
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.bold,
+                          height: 1.35,
+                          color: isPlayingThis ? Colors.white : const Color(0xFF233B27),
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: isPlayingThis ? Colors.white : const Color(0xFF233B27),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1201,9 +1342,12 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
     final isUrduLabel = value == 'Urdu';
     return GestureDetector(
       onTap: () {
-        setState(() {
-          _selectedLanguageMode = value;
-        });
+        if (_selectedLanguageMode != value) {
+          _stopSpeech();
+          setState(() {
+            _selectedLanguageMode = value;
+          });
+        }
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -1240,28 +1384,46 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (showEng)
-            Text(
-              question.englishQuestion,
-              style: GoogleFonts.cormorantGaramond(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFF233B27),
-                height: 1.22,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    question.englishQuestion,
+                    style: GoogleFonts.cormorantGaramond(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF233B27),
+                      height: 1.22,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _buildTtsIconButton(question.englishQuestion, isUrdu: false, size: 28),
+              ],
             ),
           if (showEng && showUrdu) const SizedBox(height: 8),
           if (showUrdu)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                question.urduQuestion,
-                textDirection: TextDirection.rtl,
-                style: GoogleFonts.notoNastaliqUrdu(
-                  fontSize: 16.0,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF233B27),
-                  height: 1.8,
-                ),
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text(
+                      question.urduQuestion,
+                      textDirection: TextDirection.rtl,
+                      style: GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 16.0,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF233B27),
+                        height: 1.8,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _buildTtsIconButton(question.urduQuestion, isUrdu: true, size: 28),
+                ],
               ),
             ),
         ],
@@ -1278,7 +1440,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
         crossAxisCount: 2,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
-        childAspectRatio: 1.15,
+        childAspectRatio: 1.05,
       ),
       itemCount: question.options.length,
       itemBuilder: (context, index) {
@@ -1321,7 +1483,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
       borderRadius: BorderRadius.circular(20),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: EdgeInsets.symmetric(horizontal: isGrid ? 10 : 14, vertical: isGrid ? 10 : 12),
         decoration: BoxDecoration(
           color: isSelected ? activeBgColor : Colors.white.withValues(alpha: 0.28),
           borderRadius: BorderRadius.circular(20),
@@ -1334,13 +1496,33 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             ? Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Large Emoji
-                  Text(option.emoji, style: const TextStyle(fontSize: 28)),
+                  // Top row with Emoji + English/Urdu TTS buttons
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (showEng && showUrdu)
+                        _buildTtsPillButton(option.englishText, label: 'EN', isUrdu: false)
+                      else
+                        const SizedBox(width: 26),
+                      Text(option.emoji, style: const TextStyle(fontSize: 26)),
+                      if (showEng && showUrdu)
+                        _buildTtsPillButton(option.urduText, label: 'اردو', isUrdu: true)
+                      else
+                        _buildTtsIconButton(
+                          showUrdu ? option.urduText : option.englishText,
+                          isUrdu: showUrdu,
+                          size: 26,
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 6),
                   if (showEng)
                     Text(
                       option.englishText,
                       textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
@@ -1355,7 +1537,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.notoNastaliqUrdu(
-                        fontSize: 12.0,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF2C302E),
                         height: 1.65,
@@ -1374,37 +1556,60 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (showEng)
-                          Text(
-                            option.englishText,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 13,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                              color: const Color(0xFF2C302E),
-                            ),
-                          ),
-                        if (showUrdu)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Text(
-                              option.urduText,
-                              textDirection: TextDirection.rtl,
-                              style: GoogleFonts.notoNastaliqUrdu(
-                                fontSize: 13.0,
-                                fontWeight: FontWeight.bold,
-                                color: const Color(0xFF2C302E),
-                                height: 1.75,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  option.englishText,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 13,
+                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                                    color: const Color(0xFF2C302E),
+                                  ),
+                                ),
                               ),
+                              if (showEng && showUrdu) ...[
+                                const SizedBox(width: 6),
+                                _buildTtsIconButton(option.englishText, isUrdu: false, size: 26),
+                              ],
+                            ],
+                          ),
+                        if (showEng && showUrdu) const SizedBox(height: 4),
+                        if (showUrdu)
+                          Directionality(
+                            textDirection: TextDirection.rtl,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    option.urduText,
+                                    textDirection: TextDirection.rtl,
+                                    style: GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 13.0,
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF2C302E),
+                                      height: 1.75,
+                                    ),
+                                  ),
+                                ),
+                                if (showEng && showUrdu) ...[
+                                  const SizedBox(width: 6),
+                                  _buildTtsIconButton(option.urduText, isUrdu: true, size: 26),
+                                ],
+                              ],
                             ),
                           ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  // Row TTS sound button
-                  IconButton(
-                    icon: const Icon(Icons.volume_down_rounded, color: Color(0xFF6E7E72), size: 20),
-                    onPressed: () => _playTtsSimulation(option.englishText, option.urduText),
-                  ),
+                  if (!(showEng && showUrdu)) ...[
+                    const SizedBox(width: 8),
+                    _buildTtsIconButton(
+                      showUrdu ? option.urduText : option.englishText,
+                      isUrdu: showUrdu,
+                      size: 28,
+                    ),
+                  ],
                 ],
               ),
       ),
@@ -1516,7 +1721,8 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                   _ttsPlayingText,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: _selectedLanguageMode == 'Urdu'
+                  textDirection: _ttsPlayingIsUrdu ? TextDirection.rtl : TextDirection.ltr,
+                  style: _ttsPlayingIsUrdu
                       ? GoogleFonts.notoNastaliqUrdu(
                           color: Colors.white,
                           fontSize: 11.5,
@@ -1532,11 +1738,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
               ),
               IconButton(
                 icon: const Icon(Icons.stop_circle_rounded, color: Color(0xFFE07A7F), size: 26),
-                onPressed: () {
-                  setState(() {
-                    _ttsIsPlaying = false;
-                  });
-                },
+                onPressed: _stopSpeech,
               ),
             ],
           ),
