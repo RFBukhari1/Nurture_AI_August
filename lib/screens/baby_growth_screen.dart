@@ -2046,19 +2046,19 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [headerGreen, Color(0xFF38573D)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: headerGreen.withValues(alpha: 0.28),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: headerGreen.withValues(alpha: 0.24),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -2076,18 +2076,18 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     Text(
                       metricName,
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 16.5,
+                        fontSize: 16.0,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       "Current: $metricValue (${percentile}th Percentile)",
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
+                        fontSize: 12.0,
                         fontWeight: FontWeight.w600,
                         color: navBeige,
                       ),
@@ -2098,7 +2098,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               const SizedBox(width: 8),
               // Metric switcher dropdown/pill
               Container(
-                height: 32,
+                height: 30,
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
                   color: const Color(0xFF28402B),
@@ -2116,11 +2116,11 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
             ],
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           // Interactive WHO Percentile Curve Chart
           SizedBox(
-            height: 140,
+            height: 102,
             width: double.infinity,
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -2136,7 +2136,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     });
                   },
                   child: CustomPaint(
-                    size: Size(constraints.maxWidth, 140),
+                    size: Size(constraints.maxWidth, 102),
                     painter: _InteractiveWhoChartPainter(
                       history: _growthHistory,
                       metric: _selectedMetric,
@@ -2150,13 +2150,13 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
             ),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
 
           // "+ Log Growth" Button
           GestureDetector(
             onTap: _openLogGrowthDialog,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.18),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.45)),
@@ -2170,7 +2170,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                   Text(
                     "Log Growth",
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
                     ),

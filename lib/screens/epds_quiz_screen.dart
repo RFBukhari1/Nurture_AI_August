@@ -37,6 +37,23 @@ class EpdsQuestion {
     required this.icon,
     required this.options,
   });
+
+  /// Scene background illustration for this question (Q1..Q10)
+  String get backgroundAsset => 'assets/images/epds_wide_q$id.png';
+
+  /// Custom illustrated mood emoji asset for an option based on question group & points (0..3)
+  String optionEmojiAsset(int points) {
+    final clampedPts = points.clamp(0, 3);
+    if (id <= 2) {
+      return 'assets/images/epds_icon_q1_2_pts$clampedPts.png';
+    } else if (id <= 5) {
+      return 'assets/images/epds_icon_q3_5_pts$clampedPts.png';
+    } else if (id <= 9) {
+      return 'assets/images/epds_icon_q6_9_pts$clampedPts.png';
+    } else {
+      return 'assets/images/epds_icon_q10_pts$clampedPts.png';
+    }
+  }
 }
 
 /// The 10 standard EPDS questions with exact wording & scoring (Bilingual English & Urdu)
@@ -44,24 +61,24 @@ const List<EpdsQuestion> kEpdsQuestions = [
   EpdsQuestion(
     id: 1,
     question: "I have been able to laugh and see the funny side of things",
-    urduQuestion: "میں ہنس سکی ہوں اور باتوں کے پرلطف پہلو دیکھ سکی ہوں",
+    urduQuestion: "میں کھل کر ہنس پائی ہوں اور باتوں میں خوشی محسوس کر سکی ہوں",
     icon: Icons.emoji_emotions_rounded,
     options: [
       EpdsOption(
         text: "As much as I always could",
-        urduText: "جتنا میں ہمیشہ کر سکتی تھی",
+        urduText: "جتنا پہلے ہنستی تھی",
         emoji: "😄",
         points: 0,
       ),
       EpdsOption(
         text: "Not quite so much now",
-        urduText: "اب اتنا زیادہ نہیں",
+        urduText: "اب اتنا نہیں",
         emoji: "🙂",
         points: 1,
       ),
       EpdsOption(
         text: "Definitely not so much now",
-        urduText: "اب یقیناً بہت کم",
+        urduText: "اب پہلے سے کافی کم",
         emoji: "😐",
         points: 2,
       ),
@@ -76,30 +93,30 @@ const List<EpdsQuestion> kEpdsQuestions = [
   EpdsQuestion(
     id: 2,
     question: "I have looked forward with enjoyment to things",
-    urduQuestion: "میں چیزوں کا خوشی اور شوق سے انتظار کرتی رہی ہوں",
+    urduQuestion: "مجھے اچھی باتوں اور کاموں کا شوق اور خوشی رہی ہے",
     icon: Icons.auto_awesome_rounded,
     options: [
       EpdsOption(
         text: "As much as I ever did",
-        urduText: "جتنا ہمیشہ کرتی تھی",
+        urduText: "جتنی پہلے ہوتی تھی",
         emoji: "😊",
         points: 0,
       ),
       EpdsOption(
         text: "Rather less than I used to",
-        urduText: "پہلے سے کچھ کم",
+        urduText: "پہلے سے تھوڑا کم",
         emoji: "🙂",
         points: 1,
       ),
       EpdsOption(
         text: "Definitely less than I used to",
-        urduText: "پہلے کے مقابلے میں یقیناً کم",
+        urduText: "پہلے سے کافی کم",
         emoji: "😕",
         points: 2,
       ),
       EpdsOption(
         text: "Hardly at all",
-        urduText: "شاید ہی کبھی",
+        urduText: "بالکل نہ ہونے کے برابر",
         emoji: "😞",
         points: 3,
       ),
@@ -108,7 +125,7 @@ const List<EpdsQuestion> kEpdsQuestions = [
   EpdsQuestion(
     id: 3,
     question: "I have felt scared or panicky for no very good reason",
-    urduQuestion: "بغیر کسی خاص وجہ کے مجھے خوف یا گھبراہٹ محسوس ہوئی ہے",
+    urduQuestion: "مجھے بلاوجہ ڈر یا گھبراہٹ محسوس ہوئی ہے",
     icon: Icons.notifications_active_rounded,
     options: [
       EpdsOption(
@@ -125,13 +142,13 @@ const List<EpdsQuestion> kEpdsQuestions = [
       ),
       EpdsOption(
         text: "No, not much",
-        urduText: "نہیں، زیادہ نہیں",
+        urduText: "نہیں، کچھ خاص نہیں",
         emoji: "🙂",
         points: 1,
       ),
       EpdsOption(
         text: "No, not at all",
-        urduText: "نہیں، بالکل نہیں",
+        urduText: "نہیں، بالکل بھی نہیں",
         emoji: "😌",
         points: 0,
       ),
@@ -140,7 +157,7 @@ const List<EpdsQuestion> kEpdsQuestions = [
   EpdsQuestion(
     id: 4,
     question: "I have blamed myself unnecessarily when things went wrong",
-    urduQuestion: "جب معاملات خراب ہوئے تو میں نے بلاوجہ خود کو قصوروار ٹھہرایا",
+    urduQuestion: "کچھ بھی غلط ہونے پر میں نے بلاوجہ خود کو ہی قصوروار سمجھا ہے",
     icon: Icons.psychology_alt_rounded,
     options: [
       EpdsOption(
@@ -151,19 +168,19 @@ const List<EpdsQuestion> kEpdsQuestions = [
       ),
       EpdsOption(
         text: "Yes, some of the time",
-        urduText: "ہاں، کچھ وقت",
+        urduText: "ہاں، کبھی کبھی",
         emoji: "🙁",
         points: 2,
       ),
       EpdsOption(
         text: "Not very often",
-        urduText: "زیادہ تر نہیں",
+        urduText: "بہت کم",
         emoji: "🙂",
         points: 1,
       ),
       EpdsOption(
         text: "No, never",
-        urduText: "نہیں، کبھی نہیں",
+        urduText: "نہیں، کبھی بھی نہیں",
         emoji: "😌",
         points: 0,
       ),
@@ -172,18 +189,18 @@ const List<EpdsQuestion> kEpdsQuestions = [
   EpdsQuestion(
     id: 5,
     question: "I have been anxious or worried for no good reason",
-    urduQuestion: "میں بغیر کسی معقول وجہ کے بے چین یا پریشان رہی ہوں",
+    urduQuestion: "میں کسی وجہ کے بغیر ہی پریشان یا بے چین رہی ہوں",
     icon: Icons.psychology_rounded,
     options: [
       EpdsOption(
         text: "No, not at all",
-        urduText: "نہیں، بالکل نہیں",
+        urduText: "نہیں، بالکل بھی نہیں",
         emoji: "😌",
         points: 0,
       ),
       EpdsOption(
         text: "Hardly ever",
-        urduText: "شاید ہی کبھی",
+        urduText: "بہت ہی کم",
         emoji: "🙂",
         points: 1,
       ),
@@ -195,7 +212,7 @@ const List<EpdsQuestion> kEpdsQuestions = [
       ),
       EpdsOption(
         text: "Yes, very often",
-        urduText: "ہاں، بہت اکثر",
+        urduText: "ہاں، اکثر",
         emoji: "😰",
         points: 3,
       ),
@@ -204,30 +221,30 @@ const List<EpdsQuestion> kEpdsQuestions = [
   EpdsQuestion(
     id: 6,
     question: "Things have been getting on top of me",
-    urduQuestion: "معاملات اور ذمہ داریاں مجھ پر حاوی ہوتی رہی ہیں",
+    urduQuestion: "مجھے لگا ہے کہ کام اور ذمہ داریاں مجھ سے سنبھالی نہیں جا رہیں",
     icon: Icons.waves_rounded,
     options: [
       EpdsOption(
         text: "Yes, most of the time I haven't coped at all",
-        urduText: "ہاں، اکثر اوقات میں بالکل نہیں سنبھال سکی",
+        urduText: "ہاں، زیادہ تر وقت مجھ سے کچھ بھی نہیں سنبھالا گیا",
         emoji: "😫",
         points: 3,
       ),
       EpdsOption(
         text: "Yes, sometimes I haven't coped as well",
-        urduText: "ہاں، کبھی کبھار میں اچھی طرح نہیں سنبھال سکی",
+        urduText: "ہاں، کبھی کبھی میں ٹھیک سے نہیں سنبھال پائی",
         emoji: "😣",
         points: 2,
       ),
       EpdsOption(
         text: "No, most of the time I have coped well",
-        urduText: "نہیں، بیشتر اوقات میں نے اچھے طریقے سے سنبھالا",
+        urduText: "نہیں، زیادہ تر میں نے سب ٹھیک سے سنبھال لیا",
         emoji: "🙂",
         points: 1,
       ),
       EpdsOption(
         text: "No, I have been coping as well as ever",
-        urduText: "نہیں، میں ہمیشہ کی طرح بخوبی سنبھالتی رہی ہوں",
+        urduText: "نہیں، میں پہلے کی طرح سب کچھ آرام سے سنبھال رہی ہوں",
         emoji: "😊",
         points: 0,
       ),
@@ -236,7 +253,7 @@ const List<EpdsQuestion> kEpdsQuestions = [
   EpdsQuestion(
     id: 7,
     question: "I have been so unhappy that I have had difficulty sleeping",
-    urduQuestion: "میں اتنی اداس رہی ہوں کہ مجھے سونے میں دشواری ہوئی ہے",
+    urduQuestion: "میں اتنی اداس یا پریشان رہی ہوں کہ مجھے ٹھیک سے نیند نہیں آئی",
     icon: Icons.bedtime_rounded,
     options: [
       EpdsOption(
@@ -253,13 +270,13 @@ const List<EpdsQuestion> kEpdsQuestions = [
       ),
       EpdsOption(
         text: "Not very often",
-        urduText: "زیادہ تر نہیں",
+        urduText: "بہت کم",
         emoji: "🙂",
         points: 1,
       ),
       EpdsOption(
         text: "No, not at all",
-        urduText: "نہیں، بالکل نہیں",
+        urduText: "نہیں، بالکل بھی نہیں",
         emoji: "😴",
         points: 0,
       ),
@@ -268,7 +285,7 @@ const List<EpdsQuestion> kEpdsQuestions = [
   EpdsQuestion(
     id: 8,
     question: "I have felt sad or miserable",
-    urduQuestion: "میں نے اداسی یا مایوسی محسوس کی ہے",
+    urduQuestion: "میرا دل اداس اور بوجھل رہا ہے",
     icon: Icons.cloud_rounded,
     options: [
       EpdsOption(
@@ -279,19 +296,19 @@ const List<EpdsQuestion> kEpdsQuestions = [
       ),
       EpdsOption(
         text: "Yes, quite often",
-        urduText: "ہاں، کافی حد تک",
+        urduText: "ہاں، اکثر",
         emoji: "😔",
         points: 2,
       ),
       EpdsOption(
         text: "Not very often",
-        urduText: "زیادہ تر نہیں",
+        urduText: "بہت کم",
         emoji: "😐",
         points: 1,
       ),
       EpdsOption(
         text: "No, not at all",
-        urduText: "نہیں، بالکل نہیں",
+        urduText: "نہیں، بالکل بھی نہیں",
         emoji: "😊",
         points: 0,
       ),
@@ -300,7 +317,7 @@ const List<EpdsQuestion> kEpdsQuestions = [
   EpdsQuestion(
     id: 9,
     question: "I have been so unhappy that I have been crying",
-    urduQuestion: "میں اتنی غمگین رہی ہوں کہ روتی رہی ہوں",
+    urduQuestion: "میں اتنی اداس رہی ہوں کہ مجھے رونا آتا رہا ہے",
     icon: Icons.water_drop_rounded,
     options: [
       EpdsOption(
@@ -311,19 +328,19 @@ const List<EpdsQuestion> kEpdsQuestions = [
       ),
       EpdsOption(
         text: "Yes, quite often",
-        urduText: "ہاں، اکثر اوقات",
+        urduText: "ہاں، اکثر",
         emoji: "😢",
         points: 2,
       ),
       EpdsOption(
         text: "Only occasionally",
-        urduText: "صرف کبھی کبھار",
+        urduText: "صرف کبھی کبھی",
         emoji: "🥺",
         points: 1,
       ),
       EpdsOption(
         text: "No, never",
-        urduText: "نہیں، کبھی نہیں",
+        urduText: "نہیں، کبھی بھی نہیں",
         emoji: "😊",
         points: 0,
       ),
@@ -332,30 +349,30 @@ const List<EpdsQuestion> kEpdsQuestions = [
   EpdsQuestion(
     id: 10,
     question: "The thought of harming myself has occurred to me",
-    urduQuestion: "خود کو نقصان پہنچانے کا خیال میرے ذہن میں آیا ہے",
+    urduQuestion: "میرے دل میں خود کو نقصان پہنچانے کا خیال آیا ہے",
     icon: Icons.health_and_safety_rounded,
     options: [
       EpdsOption(
         text: "Yes, quite often",
-        urduText: "ہاں، کافی اکثر",
+        urduText: "ہاں، اکثر",
         emoji: "💔",
         points: 3,
       ),
       EpdsOption(
         text: "Sometimes",
-        urduText: "کبھی کبھار",
+        urduText: "کبھی کبھی",
         emoji: "😟",
         points: 2,
       ),
       EpdsOption(
         text: "Hardly ever",
-        urduText: "شاید ہی کبھی",
+        urduText: "بہت ہی کم",
         emoji: "🙂",
         points: 1,
       ),
       EpdsOption(
         text: "Never",
-        urduText: "کبھی نہیں",
+        urduText: "کبھی بھی نہیں",
         emoji: "😊",
         points: 0,
       ),
@@ -430,8 +447,9 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
           SnackBar(
             content: Text(
               _isUrdu
-                  ? "براہ کرم جمع کرانے سے پہلے سوال ${i + 1} کا جواب دیں۔"
+                  ? "جمع کرنے سے پہلے سوال ${i + 1} کا جواب دے دیں۔"
                   : "Please answer Question ${i + 1} before submitting.",
+              style: _isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 13, height: 1.8) : null,
             ),
             backgroundColor: const Color(0xFFB32631),
             duration: const Duration(seconds: 2),
@@ -483,8 +501,9 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
           SnackBar(
             content: Text(
               _isUrdu
-                  ? "جائزہ مکمل نہیں ہو سکا۔ براہ کرم تمام سوالات چیک کریں۔"
+                  ? "نتیجہ تیار نہیں ہو سکا۔ پلیز سارے جواب چیک کر لیں۔"
                   : "Unable to evaluate assessment. Please verify all questions.",
+              style: _isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 13, height: 1.8) : null,
             ),
             backgroundColor: const Color(0xFFB32631),
           ),
@@ -584,11 +603,11 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                   Text(
                     _isUrdu ? "ایڈنبرگ" : "epds",
                     style: _isUrdu
-                        ? GoogleFonts.notoSansArabic(
-                            fontSize: 24,
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 20,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
-                            height: 1.1,
+                            height: 1.55,
                           )
                         : GoogleFonts.cormorantGaramond(
                             fontSize: 30,
@@ -601,11 +620,11 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                   Text(
                     _isUrdu ? "جائزہ" : "assessment",
                     style: _isUrdu
-                        ? GoogleFonts.notoSansArabic(
-                            fontSize: 24,
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 20,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
-                            height: 1.1,
+                            height: 1.55,
                           )
                         : GoogleFonts.cormorantGaramond(
                             fontSize: 30,
@@ -734,7 +753,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                               duration: const Duration(milliseconds: 160),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
-                                vertical: 3,
+                                vertical: 2,
                               ),
                               decoration: BoxDecoration(
                                 color:
@@ -743,9 +762,10 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                               ),
                               child: Text(
                                 "اردو",
-                                style: GoogleFonts.notoSansArabic(
-                                  fontSize: 11.5,
+                                style: GoogleFonts.notoNastaliqUrdu(
+                                  fontSize: 11,
                                   fontWeight: FontWeight.bold,
+                                  height: 1.4,
                                   color: _isUrdu
                                       ? const Color(0xFF243015)
                                       : Colors.white.withValues(alpha: 0.85),
@@ -789,7 +809,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
             ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
 
           // Progress Section: "Question X of 10" + "% (Y questions left)"
           Directionality(
@@ -799,12 +819,13 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
               children: [
                 Text(
                   _isUrdu
-                      ? "سوال ${_currentIndex + 1} از ${kEpdsQuestions.length}"
+                      ? "${kEpdsQuestions.length} میں سے سوال ${_currentIndex + 1}"
                       : "Question ${_currentIndex + 1} of ${kEpdsQuestions.length}",
                   style: _isUrdu
-                      ? GoogleFonts.notoSansArabic(
-                          fontSize: 13,
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w600,
+                          height: 1.6,
                           color: Colors.white.withValues(alpha: 0.90),
                         )
                       : GoogleFonts.plusJakartaSans(
@@ -818,9 +839,10 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                       ? "$progressPercent% (${questionsLeft == 0 ? 'آخری سوال' : '$questionsLeft سوال باقی'})"
                       : "$progressPercent% (${questionsLeft == 0 ? 'Final question' : '$questionsLeft left'})",
                   style: _isUrdu
-                      ? GoogleFonts.notoSansArabic(
-                          fontSize: 12,
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 11.5,
                           fontWeight: FontWeight.bold,
+                          height: 1.6,
                           color: Colors.white.withValues(alpha: 0.95),
                         )
                       : GoogleFonts.plusJakartaSans(
@@ -833,7 +855,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
             ),
           ),
 
-          const SizedBox(height: 6),
+          const SizedBox(height: 5),
 
           // Horizontal Animated Linear Progress Bar
           ClipRRect(
@@ -856,202 +878,292 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 2),
 
-          // Question Theme Topic Icon Badge
-          Center(
-            child: Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.18),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.35),
-                  width: 1.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
+          // Scene Background Illustration (full horizontal width between progress bar and question text, unobstructed)
+          Expanded(
+            flex: 42,
+            child: SizedBox(
+              width: double.infinity,
+              child: Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  // Full-width horizontal illustration blended at top and bottom into sage green
+                  Positioned(
+                    top: -4,
+                    bottom: -2,
+                    left: -22,
+                    right: -22,
+                    child: Image.asset(
+                      question.backgroundAsset,
+                      fit: BoxFit.fill,
+                      alignment: Alignment.center,
+                      errorBuilder: (context, error, stackTrace) => Center(
+                        child: Icon(
+                          question.icon,
+                          color: Colors.white,
+                          size: 36,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-              child: Center(
-                child: Icon(
-                  question.icon,
-                  color: Colors.white,
-                  size: 26,
-                ),
-              ),
             ),
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 5),
 
-          // Main Question Prompt Text
+          // Main Question Prompt Text + Inline Audio Button (below the picture, never overlapping it)
           Directionality(
             textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
-            child: Center(
-              child: Text(
-                _isUrdu ? question.urduQuestion : question.question,
-                textAlign: TextAlign.center,
-                style: _isUrdu
-                    ? GoogleFonts.notoSansArabic(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        height: 1.35,
-                      )
-                    : GoogleFonts.plusJakartaSans(
-                        fontSize: 17.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        height: 1.28,
-                        letterSpacing: -0.1,
-                      ),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // 4 Options List with Emojis & Audio Read Button
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: List.generate(question.options.length, (index) {
-                final option = question.options[index];
-                final isSelected = selectedOptionIndex == index;
-
-                return AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Colors.white
-                        : Colors.white.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(24),
-                    border: isSelected
-                        ? null
-                        : Border.all(
-                            color: Colors.white.withValues(alpha: 0.40),
-                            width: 1.2,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    _isUrdu ? question.urduQuestion : question.question,
+                    textAlign: TextAlign.center,
+                    style: _isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 14.0,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            height: 1.6,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 15.0,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            height: 1.18,
+                            letterSpacing: -0.1,
                           ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ]
-                        : [],
                   ),
-                  child: Directionality(
-                    textDirection:
-                        _isUrdu ? TextDirection.rtl : TextDirection.ltr,
-                    child: Row(
-                      children: [
-                        // Clickable option text and emoji area (tapping selects option)
-                        Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => _onSelectOption(_currentIndex, index),
-                            child: Row(
-                              children: [
-                                Text(
-                                  option.emoji,
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    height: 1.1,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    _isUrdu ? option.urduText : option.text,
-                                    style: _isUrdu
-                                        ? GoogleFonts.notoSansArabic(
-                                            fontSize: 13.5,
-                                            fontWeight: isSelected
-                                                ? FontWeight.bold
-                                                : FontWeight.w600,
-                                            color: isSelected
-                                                ? const Color(0xFF243015)
-                                                : Colors.white,
-                                            height: 1.25,
-                                          )
-                                        : GoogleFonts.plusJakartaSans(
-                                            fontSize: 13.5,
-                                            fontWeight: isSelected
-                                                ? FontWeight.bold
-                                                : FontWeight.w600,
-                                            color: isSelected
-                                                ? const Color(0xFF243015)
-                                                : Colors.white,
-                                          ),
-                                  ),
+                ),
+                const SizedBox(width: 8),
+                Builder(
+                  builder: (context) {
+                    final qText = _isUrdu ? question.urduQuestion : question.question;
+                    final isQPlaying = _playingText == qText;
+
+                    return Semantics(
+                      button: true,
+                      label: _isUrdu ? "سوال سنیں" : "Listen to question",
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _playSpeech(qText),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: isQPlaying
+                                  ? const Color(0xFF243015)
+                                  : Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.12),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
                                 ),
                               ],
                             ),
+                            child: Center(
+                              child: Icon(
+                                Icons.volume_up_rounded,
+                                color: isQPlaying
+                                    ? Colors.white
+                                    : const Color(0xFF4A5634),
+                                size: 16,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        // Dedicated Audio Speaker Button (independent tap target)
-                        Builder(
-                          builder: (context) {
-                            final optionText = _isUrdu ? option.urduText : option.text;
-                            final isOptPlaying = _playingText == optionText;
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
 
-                            return Semantics(
-                              button: true,
-                              label: _isUrdu ? "آپشن سنیں" : "Read option",
-                              child: MouseRegion(
-                                cursor: SystemMouseCursors.click,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => _playSpeech(optionText),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 200),
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      color: isOptPlaying
-                                          ? (isSelected
-                                              ? const Color(0xFF243015)
-                                              : Colors.white)
-                                          : (isSelected
-                                              ? const Color(0xFF243015)
-                                                  .withValues(alpha: 0.10)
-                                              : Colors.white.withValues(alpha: 0.16)),
-                                      shape: BoxShape.circle,
+          const SizedBox(height: 5),
+
+          // 4 Options List with Large Custom Illustrated Mood Portraits & Audio Read Button
+          Expanded(
+            flex: 58,
+            child: Column(
+              children: List.generate(question.options.length, (index) {
+                final option = question.options[index];
+                final isSelected = selectedOptionIndex == index;
+                final emojiAsset = question.optionEmojiAsset(option.points);
+
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2.5),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: double.infinity,
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 3,
+                        end: 8,
+                        top: 2,
+                        bottom: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(18),
+                        border: isSelected
+                            ? null
+                            : Border.all(
+                                color: Colors.white.withValues(alpha: 0.45),
+                                width: 1.2,
+                              ),
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.10),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ]
+                            : [],
+                      ),
+                      child: Directionality(
+                        textDirection:
+                            _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                        child: Row(
+                          children: [
+                            // Clickable option custom emoji portrait and text area
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _onSelectOption(_currentIndex, index),
+                                child: Row(
+                                  children: [
+                                    // Large custom illustrated mood portrait badge filling card height
+                                    AspectRatio(
+                                      aspectRatio: 1.22,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFDFBF7),
+                                          borderRadius: BorderRadius.circular(15),
+                                          border: Border.all(
+                                            color: isSelected
+                                                ? const Color(0xFFE6DEC8)
+                                                : Colors.white.withValues(alpha: 0.6),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(14),
+                                          child: Image.asset(
+                                            emojiAsset,
+                                            fit: BoxFit.cover,
+                                            alignment: Alignment.topCenter,
+                                            errorBuilder: (context, error, stackTrace) => Center(
+                                              child: Text(
+                                                option.emoji,
+                                                style: const TextStyle(fontSize: 22),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    child: Center(
-                                      child: Icon(
-                                        Icons.volume_up_rounded,
-                                        size: 16,
-                                        color: isOptPlaying
-                                            ? (isSelected
-                                                ? Colors.white
-                                                : const Color(0xFF243015))
-                                            : (isSelected
-                                                ? const Color(0xFF243015)
-                                                : Colors.white),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        _isUrdu ? option.urduText : option.text,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: _isUrdu
+                                            ? GoogleFonts.notoNastaliqUrdu(
+                                                fontSize: 12.5,
+                                                fontWeight: isSelected
+                                                    ? FontWeight.bold
+                                                    : FontWeight.w600,
+                                                color: isSelected
+                                                    ? const Color(0xFF243015)
+                                                    : Colors.white,
+                                                height: 1.6,
+                                              )
+                                            : GoogleFonts.plusJakartaSans(
+                                                fontSize: 13.0,
+                                                fontWeight: isSelected
+                                                    ? FontWeight.bold
+                                                    : FontWeight.w600,
+                                                color: isSelected
+                                                    ? const Color(0xFF243015)
+                                                    : Colors.white,
+                                                height: 1.18,
+                                              ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            // Dedicated Audio Speaker Button (independent tap target)
+                            Builder(
+                              builder: (context) {
+                                final optionText = _isUrdu ? option.urduText : option.text;
+                                final isOptPlaying = _playingText == optionText;
+
+                                return Semantics(
+                                  button: true,
+                                  label: _isUrdu ? "آپشن سنیں" : "Read option",
+                                  child: MouseRegion(
+                                    cursor: SystemMouseCursors.click,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => _playSpeech(optionText),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 200),
+                                        width: 30,
+                                        height: 30,
+                                        margin: const EdgeInsets.only(right: 4, left: 4),
+                                        decoration: BoxDecoration(
+                                          color: isOptPlaying
+                                              ? (isSelected
+                                                  ? const Color(0xFF243015)
+                                                  : Colors.white)
+                                              : (isSelected
+                                                  ? const Color(0xFF243015)
+                                                      .withValues(alpha: 0.10)
+                                                  : Colors.white.withValues(alpha: 0.18)),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Center(
+                                          child: Icon(
+                                            Icons.volume_up_rounded,
+                                            size: 15,
+                                            color: isOptPlaying
+                                                ? (isSelected
+                                                    ? Colors.white
+                                                    : const Color(0xFF243015))
+                                                : (isSelected
+                                                    ? const Color(0xFF243015)
+                                                    : Colors.white),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
-                            );
-                          },
+                                );
+                              },
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 );
@@ -1059,9 +1171,9 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
 
-          // Bottom Action Row (Back outline pill & White solid Circle Arrow button)
+          // Bottom Action Row (Back outline pill & Next + White solid Circle Arrow button)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -1069,7 +1181,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
               GestureDetector(
                 onTap: _previousQuestion,
                 child: Container(
-                  height: 46,
+                  height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.04),
@@ -1083,9 +1195,10 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                     child: Text(
                       _isUrdu ? "واپس" : "Back",
                       style: _isUrdu
-                          ? GoogleFonts.notoSansArabic(
-                              fontSize: 14,
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 13.0,
                               fontWeight: FontWeight.w600,
+                              height: 1.6,
                               color: Colors.white,
                             )
                           : GoogleFonts.plusJakartaSans(
@@ -1098,7 +1211,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                 ),
               ),
 
-              // Next / Proceed Button (White Circle with Arrow)
+              // Next / Proceed Button ("Next" label + White Circle with Arrow)
               GestureDetector(
                 onTap: selectedOptionIndex != null
                     ? _nextQuestion
@@ -1107,8 +1220,9 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                           SnackBar(
                             content: Text(
                               _isUrdu
-                                  ? "براہ کرم آگے بڑھنے کے لیے ایک آپشن منتخب کریں۔"
+                                  ? "آگے جانے کے لیے کوئی ایک جواب چنیں۔"
                                   : "Please select an option to proceed",
+                              style: _isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 13, height: 1.8) : null,
                             ),
                             duration: const Duration(seconds: 1),
                             backgroundColor: const Color(0xFF4A5634),
@@ -1118,33 +1232,54 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 200),
                   opacity: selectedOptionIndex != null ? 1.0 : 0.6,
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.arrow_forward_rounded,
-                        color: Color(0xFF243015),
-                        size: 22,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _isUrdu ? "آگے" : "Next",
+                        style: _isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                height: 1.6,
+                                color: Colors.white,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.12),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Color(0xFF243015),
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
         ],
       ),
     );
