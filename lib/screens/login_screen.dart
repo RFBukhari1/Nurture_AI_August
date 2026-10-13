@@ -386,7 +386,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         const SizedBox(height: 12),
 
-                        // Top Back Button
+                        // Top Back Button (blended translucent circle)
                         Row(
                           children: [
                             GestureDetector(
@@ -396,15 +396,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                 width: 42,
                                 height: 42,
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.9),
+                                  color: Colors.white.withValues(alpha: 0.30),
                                   shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.06),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ],
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.55),
+                                    width: 1.0,
+                                  ),
                                 ),
                                 child: const Icon(
                                   Icons.arrow_back_ios_new_rounded,
@@ -428,432 +425,387 @@ class _LoginScreenState extends State<LoginScreen> {
                               children: [
                                 Text(
                                   "welcome",
-                                style: GoogleFonts.cormorantGaramond(
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.bold,
-                                  height: 1.05,
-                                  color: textColor,
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                              Row(
-                                children: [
-                                  Text(
-                                    "back",
-                                    style: GoogleFonts.cormorantGaramond(
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.bold,
-                                      height: 1.05,
-                                      color: textColor,
-                                      letterSpacing: -0.3,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Text("🌸", style: TextStyle(fontSize: 18)),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-
-                      // Subtitle: "It's good to have\nyou here again."
-                      Text(
-                        "It's good to have\nyou here again.",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          height: 1.3,
-                          color: textColor.withValues(alpha: 0.85),
-                        ),
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // TOP CONTINUOUS SEGMENTED BUTTON: Phone & Email (1 continuous button with 2 parts)
-                      Container(
-                        height: 48,
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFAF8F5),
-                          borderRadius: BorderRadius.circular(25),
-                          border: Border.all(
-                            color: const Color(0xFFE2DBD0),
-                            width: 1.2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.03),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            // Left Part: Phone
-                            Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  if (!_isPhoneSelected) {
-                                    setState(() {
-                                      _isPhoneSelected = true;
-                                    });
-                                  }
-                                },
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 220),
-                                  curve: Curves.easeInOut,
-                                  decoration: BoxDecoration(
-                                    color: _isPhoneSelected
-                                        ? const Color(0xFFDC6A73)
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(21),
-                                    boxShadow: _isPhoneSelected
-                                        ? [
-                                            BoxShadow(
-                                              color: const Color(0xFFDC6A73)
-                                                  .withValues(alpha: 0.35),
-                                              blurRadius: 8,
-                                              offset: const Offset(0, 3),
-                                            ),
-                                          ]
-                                        : null,
-                                  ),
-                                  child: Center(
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.smartphone_outlined,
-                                          size: 18,
-                                          color: _isPhoneSelected
-                                              ? Colors.white
-                                              : const Color(0xFF6B726E),
-                                        ),
-                                        const SizedBox(width: 7),
-                                        Text(
-                                          "Phone",
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 14,
-                                            fontWeight: _isPhoneSelected
-                                                ? FontWeight.w700
-                                                : FontWeight.w600,
-                                            color: _isPhoneSelected
-                                                ? Colors.white
-                                                : const Color(0xFF6B726E),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            // Right Part: Email
-                            Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  if (_isPhoneSelected) {
-                                    setState(() {
-                                      _isPhoneSelected = false;
-                                    });
-                                  }
-                                },
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 220),
-                                  curve: Curves.easeInOut,
-                                  decoration: BoxDecoration(
-                                    color: !_isPhoneSelected
-                                        ? const Color(0xFFDC6A73)
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(21),
-                                    boxShadow: !_isPhoneSelected
-                                        ? [
-                                            BoxShadow(
-                                              color: const Color(0xFFDC6A73)
-                                                  .withValues(alpha: 0.35),
-                                              blurRadius: 8,
-                                              offset: const Offset(0, 3),
-                                            ),
-                                          ]
-                                        : null,
-                                  ),
-                                  child: Center(
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.mail_outline_rounded,
-                                          size: 18,
-                                          color: !_isPhoneSelected
-                                              ? Colors.white
-                                              : const Color(0xFF6B726E),
-                                        ),
-                                        const SizedBox(width: 7),
-                                        Text(
-                                          "Email",
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 14,
-                                            fontWeight: !_isPhoneSelected
-                                                ? FontWeight.w700
-                                                : FontWeight.w600,
-                                            color: !_isPhoneSelected
-                                                ? Colors.white
-                                                : const Color(0xFF6B726E),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      // WHITE ROUNDED LOGIN FORM CARD (Matching Reference Image Exact Scaling)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 22,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(26),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 18,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Field: "phone number" or "email address"
-                            Text(
-                              _isPhoneSelected ? "phone number" : "email address",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: textColor,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            TextField(
-                              key: ValueKey<bool>(_isPhoneSelected),
-                              controller: _isPhoneSelected
-                                  ? _phoneController
-                                  : _emailController,
-                              keyboardType: _isPhoneSelected
-                                  ? TextInputType.phone
-                                  : TextInputType.emailAddress,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13.5,
-                                color: textColor,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: _isPhoneSelected
-                                    ? "+92 300 1234567"
-                                    : "name@example.com",
-                                hintStyle: GoogleFonts.plusJakartaSans(
-                                  color: const Color(0xFFA5ACA8),
-                                  fontSize: 13.5,
-                                ),
-                                prefixIcon: Icon(
-                                  _isPhoneSelected
-                                      ? Icons.smartphone_outlined
-                                      : Icons.mail_outline_rounded,
-                                  color: const Color(0xFF5A665E),
-                                  size: 19,
-                                ),
-                                filled: true,
-                                fillColor: const Color(0xFFFAF8F5),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                  horizontal: 18,
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(24),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFEEE8DF),
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(24),
-                                  borderSide: const BorderSide(
+                                  style: GoogleFonts.cormorantGaramond(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.bold,
+                                    height: 1.05,
                                     color: textColor,
-                                    width: 1.5,
+                                    letterSpacing: -0.3,
                                   ),
                                 ),
-                              ),
+                                Row(
+                                  children: [
+                                    Text(
+                                      "back",
+                                      style: GoogleFonts.cormorantGaramond(
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.bold,
+                                        height: 1.05,
+                                        color: textColor,
+                                        letterSpacing: -0.3,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Text("🌸", style: TextStyle(fontSize: 18)),
+                                  ],
+                                ),
+                              ],
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
 
-                            const SizedBox(height: 18),
+                        // Subtitle: "It's good to have\nyou here again."
+                        Text(
+                          "It's good to have\nyou here again.",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.3,
+                            color: textColor.withValues(alpha: 0.85),
+                          ),
+                        ),
 
-                            // Primary Action Button: "send otp ->" (Pill-shaped)
-                            SizedBox(
-                              width: double.infinity,
-                              height: 50,
-                              child: ElevatedButton(
-                                onPressed: _isLoading ? null : _handleSendOtp,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFDC6A73), // Coral pink button color
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(25),
-                                  ),
-                                  shadowColor: const Color(0xFFDC6A73).withValues(alpha: 0.25),
-                                ),
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          color: Colors.white,
-                                          strokeWidth: 2.2,
-                                        ),
-                                      )
-                                    : Row(
+                        const SizedBox(height: 22),
+
+                        // TOP CONTINUOUS SEGMENTED BUTTON: Phone & Email (translucent blended pill)
+                        Container(
+                          height: 48,
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.28),
+                            borderRadius: BorderRadius.circular(25),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.55),
+                              width: 1.0,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              // Left Part: Phone
+                              Expanded(
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    if (!_isPhoneSelected) {
+                                      setState(() {
+                                        _isPhoneSelected = true;
+                                      });
+                                    }
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 220),
+                                    curve: Curves.easeInOut,
+                                    decoration: BoxDecoration(
+                                      color: _isPhoneSelected
+                                          ? const Color(0xFFDC6A73)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(21),
+                                    ),
+                                    child: Center(
+                                      child: Row(
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
-                                          Text(
-                                            "send otp",
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.white,
-                                            ),
+                                          Icon(
+                                            Icons.smartphone_outlined,
+                                            size: 18,
+                                            color: _isPhoneSelected
+                                                ? Colors.white
+                                                : const Color(0xFF5A665E),
                                           ),
-                                          const SizedBox(width: 8),
-                                          const Icon(
-                                            Icons.arrow_forward_rounded,
-                                            color: Colors.white,
-                                            size: 17,
+                                          const SizedBox(width: 7),
+                                          Text(
+                                            "Phone",
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 14,
+                                              fontWeight: _isPhoneSelected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w600,
+                                              color: _isPhoneSelected
+                                                  ? Colors.white
+                                                  : const Color(0xFF5A665E),
+                                            ),
                                           ),
                                         ],
                                       ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              // Right Part: Email
+                              Expanded(
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    if (_isPhoneSelected) {
+                                      setState(() {
+                                        _isPhoneSelected = false;
+                                      });
+                                    }
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 220),
+                                    curve: Curves.easeInOut,
+                                    decoration: BoxDecoration(
+                                      color: !_isPhoneSelected
+                                          ? const Color(0xFFDC6A73)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(21),
+                                    ),
+                                    child: Center(
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.mail_outline_rounded,
+                                            size: 18,
+                                            color: !_isPhoneSelected
+                                                ? Colors.white
+                                                : const Color(0xFF5A665E),
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Text(
+                                            "Email",
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 14,
+                                              fontWeight: !_isPhoneSelected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w600,
+                                              color: !_isPhoneSelected
+                                                  ? Colors.white
+                                                  : const Color(0xFF5A665E),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 22),
+
+                        // CONTINUOUS BLENDED LOGIN FORM (No compartment box)
+                        Text(
+                          _isPhoneSelected ? "phone number" : "email address",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: textColor,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          key: ValueKey<bool>(_isPhoneSelected),
+                          controller: _isPhoneSelected
+                              ? _phoneController
+                              : _emailController,
+                          keyboardType: _isPhoneSelected
+                              ? TextInputType.phone
+                              : TextInputType.emailAddress,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            color: textColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: _isPhoneSelected
+                                ? "+92 300 1234567"
+                                : "name@example.com",
+                            hintStyle: GoogleFonts.plusJakartaSans(
+                              color: const Color(0xFF7A827D),
+                              fontSize: 13.5,
+                            ),
+                            prefixIcon: Icon(
+                              _isPhoneSelected
+                                  ? Icons.smartphone_outlined
+                                  : Icons.mail_outline_rounded,
+                              color: const Color(0xFF5A665E),
+                              size: 19,
+                            ),
+                            filled: true,
+                            fillColor: Colors.white.withValues(alpha: 0.30),
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 14,
+                              horizontal: 18,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide(
+                                color: Colors.white.withValues(alpha: 0.55),
+                                width: 1.0,
                               ),
                             ),
-
-                            const SizedBox(height: 20),
-
-                            // Divider: "or continue with"
-                            Row(
-                              children: [
-                                const Expanded(
-                                  child: Divider(color: Color(0xFFEBE5DB), thickness: 1),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                                  child: Text(
-                                    "or continue with",
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      color: const Color(0xFF8C9590),
-                                    ),
-                                  ),
-                                ),
-                                const Expanded(
-                                  child: Divider(color: Color(0xFFEBE5DB), thickness: 1),
-                                ),
-                              ],
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: const BorderSide(
+                                color: textColor,
+                                width: 1.5,
+                              ),
                             ),
+                          ),
+                        ),
 
-                            const SizedBox(height: 18),
+                        const SizedBox(height: 18),
 
-                            // Social Buttons (Google, Apple, Leaf)
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                // Google Button
-                                _buildSocialButton(
-                                  child: Text(
-                                    "G",
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.bold,
-                                      color: const Color(0xFF4285F4),
-                                    ),
-                                  ),
-                                  onTap: _handleSendOtp,
-                                ),
-                                const SizedBox(width: 16),
-
-                                // Apple Button
-                                _buildSocialButton(
-                                  child: const Icon(
-                                    Icons.apple_rounded,
-                                    color: textColor,
-                                    size: 22,
-                                  ),
-                                  onTap: _handleSendOtp,
-                                ),
-                                const SizedBox(width: 16),
-
-                                // Leaf Guest Button
-                                _buildSocialButton(
-                                  child: const Icon(
-                                    Icons.eco_outlined,
-                                    color: Color(0xFF536E52),
-                                    size: 20,
-                                  ),
-                                  onTap: _handleSendOtp,
-                                ),
-                              ],
+                        // Primary Action Button: "send otp ->" (Pill-shaped)
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: ElevatedButton(
+                            onPressed: _isLoading ? null : _handleSendOtp,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFDC6A73),
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(25),
+                              ),
                             ),
-
-                            const SizedBox(height: 22),
-
-                            // Footer Link: "don't have an account? sign up"
-                            Center(
-                              child: GestureDetector(
-                                onTap: _showSignUpModal,
-                                child: RichText(
-                                  text: TextSpan(
-                                    text: "don't have an account? ",
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 13,
-                                      color: const Color(0xFF6B726E),
-                                      fontWeight: FontWeight.w500,
+                            child: _isLoading
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2.2,
                                     ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      TextSpan(
-                                        text: "sign up",
+                                      Text(
+                                        "send otp",
                                         style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 13,
-                                          color: const Color(0xFFDC6A73), // Coral pink link color
+                                          fontSize: 15,
                                           fontWeight: FontWeight.bold,
+                                          color: Colors.white,
                                         ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Icon(
+                                        Icons.arrow_forward_rounded,
+                                        color: Colors.white,
+                                        size: 17,
                                       ),
                                     ],
                                   ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 22),
+
+                        // Divider: "or continue with"
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Divider(
+                                color: const Color(0xFF849467).withValues(alpha: 0.25),
+                                thickness: 1,
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                              child: Text(
+                                "or continue with",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: const Color(0xFF6B726E),
                                 ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Divider(
+                                color: const Color(0xFF849467).withValues(alpha: 0.25),
+                                thickness: 1,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
+
+                        const SizedBox(height: 18),
+
+                        // Social Buttons (Google, Apple, Leaf)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            // Google Button
+                            _buildSocialButton(
+                              child: Text(
+                                "G",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF4285F4),
+                                ),
+                              ),
+                              onTap: _handleSendOtp,
+                            ),
+                            const SizedBox(width: 16),
+
+                            // Apple Button
+                            _buildSocialButton(
+                              child: const Icon(
+                                Icons.apple_rounded,
+                                color: textColor,
+                                size: 22,
+                              ),
+                              onTap: _handleSendOtp,
+                            ),
+                            const SizedBox(width: 16),
+
+                            // Leaf Guest Button
+                            _buildSocialButton(
+                              child: const Icon(
+                                Icons.eco_outlined,
+                                color: Color(0xFF536E52),
+                                size: 20,
+                              ),
+                              onTap: _handleSendOtp,
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        // Footer Link: "don't have an account? sign up"
+                        Center(
+                          child: GestureDetector(
+                            onTap: _showSignUpModal,
+                            child: RichText(
+                              text: TextSpan(
+                                text: "don't have an account? ",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  color: const Color(0xFF5A665E),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: "sign up",
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 13,
+                                      color: const Color(0xFFDC6A73),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );
@@ -866,9 +818,12 @@ class _LoginScreenState extends State<LoginScreen> {
         width: 52,
         height: 46,
         decoration: BoxDecoration(
-          color: const Color(0xFFFAF8F5),
+          color: Colors.white.withValues(alpha: 0.28),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFEEE8DF)),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.55),
+            width: 1.0,
+          ),
         ),
         child: Center(child: child),
       ),

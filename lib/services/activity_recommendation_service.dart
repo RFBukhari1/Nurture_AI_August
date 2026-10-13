@@ -71,19 +71,19 @@ class ActivityRecommendationResult {
   String curationSubtitle(bool isUrdu) {
     if (hasQuestionnaire && hasEpds) {
       return isUrdu
-          ? "آپ کے ابتدائی جائزے اور جذباتی اسکریننگ کی بنیاد پر منتخب کردہ:"
+          ? "آپ کی بتائی ہوئی باتوں کے مطابق خاص آپ کے لیے:"
           : "Curated from your initial check-in & wellbeing screening:";
     } else if (hasQuestionnaire) {
       return isUrdu
-          ? "آپ کے ابتدائی جائزے کی بنیاد پر منتخب کردہ:"
+          ? "آپ کے ابتدائی سوالات کے جوابات کی بنیاد پر آپ کے لیے:"
           : "Curated from your initial check-in profile:";
     } else if (hasEpds) {
       return isUrdu
-          ? "آپ کی جذباتی اسکریننگ کی بنیاد پر منتخب کردہ:"
+          ? "آپ کے حالیہ موڈ چیک اِن کے مطابق آپ کے لیے:"
           : "Curated from your recent wellbeing screening:";
     } else {
       return isUrdu
-          ? "آج اپنی ذات کے لیے ایک پرسکون لمحہ منتخب کریں:"
+          ? "جب بھی دل چاہے، اپنے سکون کے لیے ان میں سے کچھ آزمائیں:"
           : "Gentle practices you can explore anytime:";
     }
   }
@@ -181,7 +181,7 @@ class ActivityRecommendationService {
           activity: act,
           internalScore: 100.0,
           explanationEn: 'Gentle support to help you feel grounded and safe right now.',
-          explanationUr: 'اس وقت پرسکون اور محفوظ محسوس کرنے کے لیے ایک نرم رہنمائی۔',
+          explanationUr: 'اس وقت دل کو تھوڑا سکون اور سہارا دینے کے لیے ایک ہلکا سا قدم۔',
           isSafeFallback: true,
         );
       }).toList();
@@ -192,7 +192,7 @@ class ActivityRecommendationService {
         safetyMessageEn:
             'We hear you and want you to be supported. Professional support and gentle care are here for you right now.',
         safetyMessageUr:
-            'ہم آپ کی بات سمجھتے ہیں اور آپ کی مدد چاہتے ہیں۔ اس وقت پیشہ ورانہ رہنمائی اور نرم دیکھ بھال آپ کے لیے دستیاب ہے۔',
+            'ہم آپ کے ساتھ ہیں اور آپ کا خیال رکھنا چاہتے ہیں۔ آپ اکیلی نہیں ہیں، اس وقت آپ کے لیے مدد اور سہارا موجود ہے۔',
         isPersonalized: true,
         hasQuestionnaire: latestQuestionnaire != null,
         hasEpds: latestEpds != null,
@@ -212,7 +212,7 @@ class ActivityRecommendationService {
           activity: act,
           internalScore: 10.0,
           explanationEn: 'A gentle practice you can explore anytime.',
-          explanationUr: 'ایک پرسکون عمل جسے آپ کسی بھی وقت آزما سکتی ہیں۔',
+          explanationUr: 'ایک چھوٹا سا پُرسکون کام جو آپ جب چاہیں کر سکتی ہیں۔',
         );
       }).toList();
 
@@ -223,7 +223,7 @@ class ActivityRecommendationService {
         hasQuestionnaire: false,
         hasEpds: false,
         greetingEn: 'Take a gentle moment for yourself today.',
-        greetingUr: 'آج اپنی ذات کے لیے کچھ پرسکون لمحات نکالیں۔',
+        greetingUr: 'آج تھوڑا سا وقت اپنے لیے بھی نکالیں۔',
       );
     }
 
@@ -357,7 +357,7 @@ class ActivityRecommendationService {
         score += 3.5;
         if (matchedReasonsEn.length < 2) {
           matchedReasonsEn.add('Recommended to support moments of tension and worry noted in your screening.');
-          matchedReasonsUr.add('حالیہ اسکریننگ میں اضطراب کے پیش نظر پرسکون رہنمائی کے لیے تجویز کردہ۔');
+          matchedReasonsUr.add('آپ کے حالیہ چیک اِن میں بے چینی اور گھبراہٹ دیکھ کر دل کے سکون کے لیے چنا گیا۔');
         }
       }
 
@@ -367,7 +367,7 @@ class ActivityRecommendationService {
         score += 3.5;
         if (matchedReasonsEn.length < 2) {
           matchedReasonsEn.add('A gentle pause to ease the overwhelm highlighted in your recent check-in.');
-          matchedReasonsUr.add('حالیہ جائزے میں شدید دباؤ کے احساس کو نرم کرنے کے لیے پرسکون وقفہ۔');
+          matchedReasonsUr.add('حالیہ چیک اِن میں ذہن پر بوجھ محسوس ہوا، اس لیے یہ چھوٹا سا وقفہ آپ کے لیے ہے۔');
         }
       }
 
@@ -376,7 +376,7 @@ class ActivityRecommendationService {
         score += 3.5;
         if (matchedReasonsEn.length < 2) {
           matchedReasonsEn.add('Gentle rest and wind-down practice to support restorative sleep.');
-          matchedReasonsUr.add('پرسکون نیند اور ذہنی آرام کے لیے نرم رہنمائی۔');
+          matchedReasonsUr.add('نیند اور ذہن کے آرام میں مدد کے لیے خاص آپ کے لیے۔');
         }
       }
 
@@ -386,7 +386,7 @@ class ActivityRecommendationService {
         score += 3.0;
         if (matchedReasonsEn.length < 2) {
           matchedReasonsEn.add('A warm, gentle practice to support emotional comfort and mood.');
-          matchedReasonsUr.add('جذباتی سکون اور موڈ کی بہتری کے لیے ایک نرم عمل۔');
+          matchedReasonsUr.add('دل کو ہلکا کرنے اور موڈ بہتر بنانے کے لیے ایک پیارا سا قدم۔');
         }
       }
 
@@ -397,7 +397,7 @@ class ActivityRecommendationService {
         score += 3.0;
         if (matchedReasonsEn.length < 2) {
           matchedReasonsEn.add('Self-compassion practice to soften self-judgment and guilt.');
-          matchedReasonsUr.add('خود پر الزام تراشی کم کرنے اور نرمی پیدا کرنے کے لیے معاون عمل۔');
+          matchedReasonsUr.add('خود کو کوسنا کم کرنے اور اپنے ساتھ نرمی برتنے کے لیے۔');
         }
       }
 
@@ -417,7 +417,7 @@ class ActivityRecommendationService {
           : 'Selected to match your daily wellbeing profile.';
       final explUr = matchedReasonsUr.isNotEmpty
           ? matchedReasonsUr.first
-          : 'آپ کی روزمرہ کی ضرورت کے مطابق منتخب کیا گیا۔';
+          : 'آپ کی روز کی ضرورت کو دیکھتے ہوئے چنا گیا۔';
 
       scoredList.add(
         RecommendedActivity(
@@ -489,25 +489,25 @@ class ActivityRecommendationService {
     if (tone.contains('Motivating')) {
       return {
         'en': "You've handled difficult moments before. Let's take one small step.",
-        'ur': 'آپ پہلے بھی مشکل لمحات سے گزری ہیں۔ آئیے ایک چھوٹا سا قدم اٹھائیں۔',
+        'ur': 'آپ نے پہلے بھی مشکل وقت ہمت سے گزارا ہے۔ چلیں آج بھی ایک چھوٹا سا قدم لیتے ہیں۔',
       };
     }
     if (tone.contains('Practical')) {
       return {
         'en': 'Choose one thing you can do in the next 10 minutes.',
-        'ur': 'کوئی ایک ایسی چیز چنیں جو آپ اگلے 10 منٹ میں کر سکیں۔',
+        'ur': 'کوئی ایک ایسا کام چنیں جو آپ اگلے 10 منٹ میں آرام سے کر سکیں۔',
       };
     }
     if (tone.contains('supportive friend') || tone.contains('friend')) {
       return {
         'en': "Okay, let's make today a little easier together.",
-        'ur': 'آئیے مل کر آج کے دن کو کچھ آسان بناتے ہیں۔',
+        'ur': 'چلیں مل کر آج کے دن کو تھوڑا آسان بناتے ہیں۔',
       };
     }
     // Default: Soft & comforting
     return {
       'en': "Let's take a small, gentle pause together.",
-      'ur': 'آئیے ایک پرسکون اور نرم وقفہ لیتے ہیں۔',
+      'ur': 'چلیں تھوڑی دیر رُک کر اپنے لیے ایک پُرسکون سانس لیتے ہیں۔',
     };
   }
 
@@ -544,29 +544,29 @@ class ActivityRecommendationService {
   String _goalReasonUr(String goal) {
     switch (goal) {
       case 'improve_sleep':
-        return 'اس لیے تجویز کیا گیا کیونکہ آپ نے نیند کو بہتر بنانے کی خواہش ظاہر کی۔';
+        return 'آپ نے کہا تھا کہ آپ اپنی نیند بہتر کرنا چاہتی ہیں، اس لیے یہ آپ کے لیے ہے۔';
       case 'calm_anxiety':
-        return 'پریشانی اور بے چینی کو پرسکون کرنے کے لیے تجویز کیا گیا۔';
+        return 'آپ کی پریشانی اور گھبراہٹ کم کرنے کے لیے چنا گیا۔';
       case 'quiet_overthinking':
-        return 'سوچوں کے ہجوم کو پرسکون کرنے کے لیے تجویز کیا گیا۔';
+        return 'ہر وقت چلنے والی سوچوں سے ذہن کو تھوڑا آرام دینے کے لیے۔';
       case 'lift_mood':
-        return 'موڈ کو بہتر بنانے اور خوشگوار احساس کے لیے تجویز کیا گیا۔';
+        return 'آپ کا موڈ اچھا کرنے اور دل کو خوشی دینے کے لیے۔';
       case 'feel_less_alone':
-        return 'تنہائی کا احساس کم کرنے اور اپنائیت کے لیے تجویز کیا گیا۔';
+        return 'تاکہ آپ خود کو اکیلا نہ محسوس کریں اور اپنوں سے جڑی رہیں۔';
       case 'maternal_confidence':
-        return 'ماں کے طور پر آپ کے اعتماد کو بڑھانے کے لیے تجویز کیا گیا۔';
+        return 'ماں کے طور پر آپ کا حوصلہ اور اعتماد بڑھانے کے لیے۔';
       case 'bond_with_baby':
-        return 'بچے کے ساتھ بغیر دباؤ کے پیار بھرے تعلق کے لیے تجویز کیا گیا۔';
+        return 'بغیر کسی بوجھ کے اپنے بچے کے ساتھ پیار بھرے لمحے گزارنے کے لیے۔';
       case 'more_energy':
-        return 'جسمانی توانائی کو بحال کرنے کے لیے تجویز کیا گیا۔';
+        return 'آپ کے جسم کی تھکن اتارنے اور توانائی بحال کرنے کے لیے۔';
       case 'feel_better_about_myself':
-        return 'اپنے ساتھ مہربانی اور حوصلہ افزائی کے لیے تجویز کیا گیا۔';
+        return 'تاکہ آپ اپنے ساتھ نرمی برتیں اور خود کو سراہیں۔';
       case 'manage_stress':
-        return 'روزمرہ کے تناؤ اور بوجھ کو ہلکا کرنے کے لیے تجویز کیا گیا۔';
+        return 'روز کی ٹینشن اور ذہنی بوجھ کو ہلکا کرنے کے لیے۔';
       case 'understand_feelings':
-        return 'اپنے احساسات کو بہتر سمجھنے کے لیے تجویز کیا گیا۔';
+        return 'اپنے دل کی کیفیت اور جذبات کو بہتر طور پر سمجھنے کے لیے۔';
       default:
-        return 'آپ کے منتخب کردہ مقصد کی مناسبت سے تجویز کیا گیا۔';
+        return 'جو بات آپ کے لیے اہم ہے، اسی کو سامنے رکھ کر چنا گیا۔';
     }
   }
 
@@ -596,23 +596,23 @@ class ActivityRecommendationService {
   String _copingReasonUr(String pref) {
     switch (pref) {
       case 'quiet':
-        return 'آپ نے خاموشی اور تنہائی کو پرسکون ذریعہ قرار دیا۔';
+        return 'آپ نے بتایا تھا کہ خاموشی میں بیٹھنے سے آپ کو سکون ملتا ہے۔';
       case 'music':
-        return 'آپ نے موسیقی اور دھیمی آوازوں کو سکون بخش قرار دیا۔';
+        return 'آپ نے بتایا تھا کہ ہلکی آوازیں یا موسیقی سننا آپ کو اچھا لگتا ہے۔';
       case 'rest':
-        return 'آپ نے آرام کو توانائی کی بحالی کا ذریعہ منتخب کیا۔';
+        return 'آپ نے بتایا تھا کہ تھوڑا آرام کرنے سے آپ میں ہمت آتی ہے۔';
       case 'outside':
-        return 'آپ نے تازہ ہوا کو سکون کا ذریعہ بتایا۔';
+        return 'آپ نے بتایا تھا کہ کھلی ہوا میں جانے سے ذہن فریش ہو جاتا ہے۔';
       case 'talking':
-        return 'آپ نے بات چیت اور رابطے کو پسندیدہ ذریعہ بتایا۔';
+        return 'آپ نے بتایا تھا کہ کسی اپنے سے بات کر کے دل ہلکا ہوتا ہے۔';
       case 'self_care':
-        return 'آپ نے اپنی ذات کے خیال کو سکون بخش قرار دیا۔';
+        return 'آپ نے بتایا تھا کہ اپنا تھوڑا خیال رکھنے سے آپ کو اچھا لگتا ہے۔';
       case 'creative':
-        return 'آپ نے تخلیقی اظہار کو مفید قرار دیا۔';
+        return 'آپ نے بتایا تھا کہ لکھنے یا کچھ تخلیقی کرنے سے ذہن ہلکا ہوتا ہے۔';
       case 'baby_time':
-        return 'آپ نے بچے کے ساتھ پرسکون وقت کو تسلی بخش پایا۔';
+        return 'آپ نے بتایا تھا کہ بچے کے ساتھ پُرسکون وقت گزارنے سے دل کو راحت ملتی ہے۔';
       default:
-        return 'آپ کے پسندیدہ طریقۂ سکون کی مناسبت سے۔';
+        return 'جس طریقے سے آپ کو سکون ملتا ہے، اسی کے مطابق چنا گیا۔';
     }
   }
 
@@ -638,19 +638,19 @@ class ActivityRecommendationService {
   String _triggerReasonUr(String trigger) {
     switch (trigger) {
       case 'overthinking':
-        return 'جب سوچیں بہت زیادہ پریشان کر رہی ہوں تو یہ سکون دیتا ہے۔';
+        return 'جب بہت زیادہ سوچیں دماغ تھکا رہی ہوں، تو یہ سکون دے گا۔';
       case 'poor_sleep':
-        return 'کم نیند والے دنوں میں پرسکون آرام کے لیے تیار کیا گیا۔';
+        return 'جن دنوں نیند پوری نہ ہو سکے، ان دنوں میں آرام دینے کے لیے۔';
       case 'everything_at_once':
-        return 'جب تمام کام ایک ساتھ سر پر ہوں تو بوجھ کم کرنے کے لیے۔';
+        return 'جب سارے کام ایک ساتھ سر پر آ پڑیں، تو بوجھ کم کرنے کے لیے۔';
       case 'being_alone':
-        return 'تنہائی کے لمحات میں تسلی اور ہمدردی کے لیے۔';
+        return 'جب اکیلا پن محسوس ہو، تو دل کو تسلی اور ساتھ دینے کے لیے۔';
       case 'household_work':
-        return 'گھریلو کاموں کے دباؤ سے ایک مختصر وقفہ۔';
+        return 'گھر کے کاموں کی تھکن سے تھوڑا سا بریک لینے کے لیے۔';
       case 'baby_difficulties':
-        return 'جب بچے کی دیکھ بھال مشکل لگ رہی ہو تو اس وقت کے لیے۔';
+        return 'جب بچے کو سنبھالنا مشکل لگ رہا ہو، تو اس وقت کے سہارے کے لیے۔';
       default:
-        return 'مشکل لمحات میں پرسکون رہنے کے لیے۔';
+        return 'مشکل گھڑی میں دل کو تھوڑا پُرسکون رکھنے کے لیے۔';
     }
   }
 
@@ -680,23 +680,23 @@ class ActivityRecommendationService {
   String _domainReasonUr(String domain) {
     switch (domain) {
       case 'sleep':
-        return 'نیند اور آرام کی ضرورت کے پیش نظر منتخب کیا گیا۔';
+        return 'چونکہ آج کل نیند اور آرام مشکل ہو رہا ہے، اس لیے یہ چنا گیا۔';
       case 'anxiety':
-        return 'اعصابی تناؤ اور بے چینی کو کم کرنے کے لیے منتخب کیا گیا۔';
+        return 'دل کی گھبراہٹ اور جسم کے کھنچاؤ کو کم کرنے کے لیے۔';
       case 'overwhelm':
-        return 'ذہنی بوجھ کو ہلکا اور دن کو آسان بنانے کے لیے۔';
+        return 'ذہن کا بوجھ ہلکا کرنے اور آج کا دن آسان بنانے کے لیے۔';
       case 'mood':
-        return 'دل کو نرمی اور خوشگوار تسلی دینے کے لیے۔';
+        return 'دل کو سکون اور اچھا احساس دینے کے لیے۔';
       case 'social':
-        return 'سماجی رابطے اور مدد کو فروغ دینے کے لیے۔';
+        return 'اپنوں سے جڑے رہنے اور اکیلا پن دور کرنے کے لیے۔';
       case 'maternal':
-        return 'ماں کے طور پر آپ کے اعتماد کی بحالی کے لیے۔';
+        return 'ماں کے طور پر آپ کی ہمت اور بھروسہ بڑھانے کے لیے۔';
       case 'bonding':
-        return 'بچے سے پرسکون اور محبت بھرا رشتہ قائم کرنے کے لیے۔';
+        return 'بچے کے ساتھ پیار اور سکون بھرا وقت گزارنے کے لیے۔';
       case 'physical':
-        return 'جسمانی تھکن اور کھنچاؤ دور کرنے کے لیے۔';
+        return 'جسم کی تھکن اور کھنچاؤ دور کرنے کے لیے۔';
       default:
-        return 'آپ کے موجودہ جائزے کے مطابق منتخب کیا گیا۔';
+        return 'آپ کے حالیہ چیک اِن کو دیکھتے ہوئے خاص آپ کے لیے۔';
     }
   }
 }

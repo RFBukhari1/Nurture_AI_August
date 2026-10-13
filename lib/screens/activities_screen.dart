@@ -5,6 +5,7 @@ import '../data/activity_catalogue.dart';
 import '../models/activity.dart';
 import '../repositories/activity_repository.dart';
 import '../services/activity_recommendation_service.dart';
+import '../services/tts_service.dart';
 import '../utils/activity_icon_helper.dart';
 import 'crisis_contacts_screen.dart';
 import 'home_dashboard_screen.dart';
@@ -14,7 +15,7 @@ import 'initial_questionnaire_screen.dart';
 ///
 /// Features:
 /// - Three-section editorial structure: "For You" (Top 3), "Explore" (Categories), "Completed" (History).
-/// - 100% Bilingual English / Urdu with interactive language toggle and RTL support.
+/// - 100% Bilingual English / Urdu with interactive language toggle, RTL support, and TTS audio.
 /// - Uncompromising snapshot safety override with immediate crisis pathway support.
 /// - Guided step-by-step modal with pulse animation and recommendation feedback logging.
 /// - Retains botanical NurtureAI visual aesthetics (warm ivory, forest green, sage, organic blobs).
@@ -31,6 +32,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   final ActivityRecommendationService _recommendationService =
       ActivityRecommendationService();
   final ActivityRepository _activityRepository = LocalActivityRepository();
+  final TtsService _ttsService = TtsService();
 
   final ScrollController _categoryScrollController = ScrollController();
   final ScrollController _forYouScrollController = ScrollController();
@@ -41,6 +43,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   ActivityCategory _selectedExploreCategory = ActivityCategory.mood;
   bool _isUrdu = false;
   bool _isLoading = true;
+  String? _playingText;
 
   ActivityRecommendationResult? _recommendationResult;
   List<ActivityCompletion> _completionHistory = [];
@@ -53,11 +56,24 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
 
   @override
   void dispose() {
+    _ttsService.stop();
     _categoryScrollController.dispose();
     _forYouScrollController.dispose();
     _exploreScrollController.dispose();
     _completedScrollController.dispose();
     super.dispose();
+  }
+
+  void _playSpeech(String text) {
+    setState(() {
+      if (_playingText == text) {
+        _playingText = null;
+        _ttsService.stop();
+      } else {
+        _playingText = text;
+        _ttsService.speak(text, isUrdu: _isUrdu);
+      }
+    });
   }
 
   Future<void> _loadData() async {
@@ -85,6 +101,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   }
 
   void _navigateBackToHome() {
+    _ttsService.stop();
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     } else {
@@ -103,6 +120,8 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   }
 
   void _openActivitySheet(Activity activity, {String? reason}) {
+    _ttsService.stop();
+    setState(() => _playingText = null);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -122,7 +141,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const backgroundColor = Color(0xFFFAF6F0);
+    const backgroundColor = Color(0xFFFAF6EE);
 
     return Scaffold(
       backgroundColor: const Color(0xFFECE7DF),
@@ -139,7 +158,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
             color: backgroundColor,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
+                color: Colors.black.withValues(alpha: 0.10),
                 blurRadius: 25,
                 offset: const Offset(0, 8),
               ),
@@ -147,113 +166,229 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
           ),
           child: Stack(
             children: [
-              // LAYER 1: Background Texture Blob
+              // --- Background Vectors ---
               Positioned(
-                top: -40,
-                left: -30,
-                width: 360,
-                height: 360,
+                top: -45,
+                left: -35,
+                width: 420,
+                height: 420,
                 child: Opacity(
-                  opacity: 0.35,
+                  opacity: 0.55,
+                  child: IgnorePointer(
+                    child: Image.asset(
+                      'assets/images/organic_blobs.png',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.topLeft,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 120,
+                right: -10,
+                width: 290,
+                child: IgnorePointer(
                   child: Image.asset(
-                    'assets/images/organic_blobs.png',
+                    'assets/images/community_top_vector.png',
                     fit: BoxFit.contain,
-                    alignment: Alignment.topLeft,
+                    alignment: Alignment.bottomRight,
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: -10,
+                left: -25,
+                width: 170,
+                child: IgnorePointer(
+                  child: Image.asset(
+                    'assets/images/community_bottom_vector.png',
+                    fit: BoxFit.contain,
+                    alignment: Alignment.bottomLeft,
                   ),
                 ),
               ),
 
-              // LAYER 2: Botanical Leaves
-              Positioned(
-                top: 10,
-                right: 0,
-                height: 240,
-                child: Image.asset(
-                  'assets/images/botanical_leaves.png',
-                  fit: BoxFit.contain,
-                  alignment: Alignment.topRight,
-                ),
-              ),
-
-              // LAYER 3: Main Content Layout
+              // LAYER 3: Main Continuous Content Layout
               SafeArea(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 12),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 48.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 12),
 
-                    // Top Bar: Back Button & Language Toggle
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _InteractiveIconButton(
-                            icon: Icons.arrow_back_ios_new_rounded,
-                            onTap: _navigateBackToHome,
-                          ),
-                          _buildLanguageToggle(),
-                        ],
+                      // Top Bar: Back Button, Header Audio Button & Language Toggle
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _InteractiveIconButton(
+                              icon: Icons.arrow_back_ios_new_rounded,
+                              onTap: _navigateBackToHome,
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Builder(
+                                  builder: (context) {
+                                    final headerSpeech = _isUrdu
+                                        ? "اپنے لیے چند لمحات۔ ${_recommendationResult?.localizedGreeting(true) ?? 'آج تھوڑا سا وقت اپنے سکون کے لیے بھی نکالیں۔'}"
+                                        : "Take a moment for you. ${_recommendationResult?.localizedGreeting(false) ?? 'Gentle practices curated for your wellbeing today.'}";
+                                    final isHeaderPlaying =
+                                        _playingText == headerSpeech;
+                                    return GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => _playSpeech(headerSpeech),
+                                      child: AnimatedContainer(
+                                        duration:
+                                            const Duration(milliseconds: 180),
+                                        width: 38,
+                                        height: 38,
+                                        decoration: BoxDecoration(
+                                          color: isHeaderPlaying
+                                              ? const Color(0xFF233B27)
+                                              : Colors.white
+                                                  .withValues(alpha: 0.30),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.55),
+                                            width: 1.0,
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: Icon(
+                                            Icons.volume_up_rounded,
+                                            size: 18,
+                                            color: isHeaderPlaying
+                                                ? Colors.white
+                                                : const Color(0xFF233B27),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                _buildLanguageToggle(),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-                    // Editorial Header
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 22.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _isUrdu
-                                ? "اپنی ذات کے لیے\nچند لمحات"
-                                : "take a\nmoment\nfor you",
-                            style: GoogleFonts.cormorantGaramond(
-                              fontSize: 42,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF233B27),
-                              height: 1.05,
-                              letterSpacing: -0.4,
+                      // Editorial Header
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 22.0),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10.0,
+                            vertical: 6.0,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            gradient: LinearGradient(
+                              begin: _isUrdu
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
+                              end: _isUrdu
+                                  ? Alignment.centerLeft
+                                  : Alignment.centerRight,
+                              stops: const [0.0, 0.68, 1.0],
+                              colors: [
+                                const Color(0xFFFAF6F0).withValues(alpha: 0.86),
+                                const Color(0xFFFAF6F0).withValues(alpha: 0.58),
+                                const Color(0xFFFAF6F0).withValues(alpha: 0.0),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _recommendationResult?.localizedGreeting(_isUrdu) ??
-                                (_isUrdu
-                                    ? "آج اپنی ذات کے لیے ایک پرسکون لمحہ نکالیں۔"
-                                    : "Gentle practices curated for your wellbeing today."),
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFF555C57),
-                            ),
+                          child: Column(
+                            crossAxisAlignment: _isUrdu
+                                ? CrossAxisAlignment.end
+                                : CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _isUrdu
+                                    ? "اپنے لیے\nچند لمحات"
+                                    : "take a\nmoment\nfor you",
+                                textAlign:
+                                    _isUrdu ? TextAlign.right : TextAlign.left,
+                                textDirection: _isUrdu
+                                    ? TextDirection.rtl
+                                    : TextDirection.ltr,
+                                style: _isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF233B27),
+                                        height: 1.55,
+                                      )
+                                    : GoogleFonts.cormorantGaramond(
+                                        fontSize: 42,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF233B27),
+                                        height: 1.05,
+                                        letterSpacing: -0.4,
+                                      ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _recommendationResult
+                                        ?.localizedGreeting(_isUrdu) ??
+                                    (_isUrdu
+                                        ? "آج تھوڑا سا وقت اپنے سکون کے لیے بھی نکالیں۔"
+                                        : "Gentle practices curated for your wellbeing today."),
+                                textAlign:
+                                    _isUrdu ? TextAlign.right : TextAlign.left,
+                                textDirection: _isUrdu
+                                    ? TextDirection.rtl
+                                    : TextDirection.ltr,
+                                style: _isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF3A433C),
+                                        height: 1.75,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF3A433C),
+                                      ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 18),
+                      const SizedBox(height: 18),
 
-                    // Tab Selector: [ For You | Explore | Completed ]
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 22.0),
-                      child: _buildSegmentedTabBar(),
-                    ),
+                      // Tab Selector: [ For You | Explore | Completed ]
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 22.0),
+                        child: _buildSegmentedTabBar(),
+                      ),
 
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 14),
 
-                    // Active Section Content
-                    Expanded(
-                      child: _isLoading
-                          ? const Center(
-                              child: CircularProgressIndicator(
-                                color: Color(0xFF233B27),
+                      // Active Section Content flowing continuously
+                      _isLoading
+                          ? const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 60.0),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF233B27),
+                                ),
                               ),
                             )
                           : _buildSelectedTabContent(),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -263,31 +398,50 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     );
   }
 
-  // --- Header Language Toggle ---
+  // --- Header Language Toggle (Blended Translucent Pill) ---
   Widget _buildLanguageToggle() {
     return Container(
       height: 38,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85),
+        color: const Color(0xFFFAF6F0).withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.75),
+          width: 1.0,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildLanguageChip(label: 'EN', isActive: !_isUrdu, onSelect: () {
-            setState(() => _isUrdu = false);
-          }),
-          _buildLanguageChip(label: 'اردو', isActive: _isUrdu, onSelect: () {
-            setState(() => _isUrdu = true);
-          }),
+          _buildLanguageChip(
+            label: 'EN',
+            isUrduChip: false,
+            isActive: !_isUrdu,
+            onSelect: () {
+              if (_isUrdu) {
+                _ttsService.stop();
+                setState(() {
+                  _playingText = null;
+                  _isUrdu = false;
+                });
+              }
+            },
+          ),
+          _buildLanguageChip(
+            label: 'اردو',
+            isUrduChip: true,
+            isActive: _isUrdu,
+            onSelect: () {
+              if (!_isUrdu) {
+                _ttsService.stop();
+                setState(() {
+                  _playingText = null;
+                  _isUrdu = true;
+                });
+              }
+            },
+          ),
         ],
       ),
     );
@@ -295,6 +449,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
 
   Widget _buildLanguageChip({
     required String label,
+    required bool isUrduChip,
     required bool isActive,
     required VoidCallback onSelect,
   }) {
@@ -302,72 +457,109 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
       behavior: HitTestBehavior.opaque,
       onTap: onSelect,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: isUrduChip ? 2 : 6,
+        ),
         decoration: BoxDecoration(
           color: isActive ? const Color(0xFF233B27) : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
         ),
-        child: Text(
-          label,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: isActive ? Colors.white : const Color(0xFF555C57),
+        child: Center(
+          child: Text(
+            label,
+            style: isUrduChip
+                ? GoogleFonts.notoNastaliqUrdu(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isActive ? Colors.white : const Color(0xFF3A433C),
+                    height: 1.35,
+                  )
+                : GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isActive ? Colors.white : const Color(0xFF3A433C),
+                  ),
           ),
         ),
       ),
     );
   }
 
-  // --- Segmented Tab Bar ---
+  // --- Segmented Tab Bar (Soft Cream Gradient Veil Pill) ---
   Widget _buildSegmentedTabBar() {
     final tabs = [
       _isUrdu ? 'آپ کے لیے' : 'For You',
-      _isUrdu ? 'تمام سرگرمیاں' : 'Explore',
-      _isUrdu ? 'مکمل شدہ' : 'Completed',
+      _isUrdu ? 'سب دیکھیں' : 'Explore',
+      _isUrdu ? 'مکمل کیے ہوئے' : 'Completed',
     ];
 
     return Container(
-      height: 44,
+      height: 46,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEBE4D8),
+        gradient: LinearGradient(
+          begin: _isUrdu ? Alignment.centerRight : Alignment.centerLeft,
+          end: _isUrdu ? Alignment.centerLeft : Alignment.centerRight,
+          colors: [
+            const Color(0xFFFAF6F0).withValues(alpha: 0.85),
+            const Color(0xFFFAF6F0).withValues(alpha: 0.50),
+          ],
+        ),
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.75),
+          width: 1.0,
+        ),
       ),
       child: Row(
+        textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
         children: List.generate(tabs.length, (index) {
           final isSelected = _selectedTabIndex == index;
           return Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _selectedTabIndex = index),
+              onTap: () {
+                _ttsService.stop();
+                setState(() {
+                  _playingText = null;
+                  _selectedTabIndex = index;
+                });
+              },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeInOut,
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.white : Colors.transparent,
+                  color: isSelected
+                      ? Colors.white.withValues(alpha: 0.88)
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.08),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : [],
                 ),
                 child: Center(
                   child: Text(
                     tabs[index],
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13.5,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
-                      color: isSelected
-                          ? const Color(0xFF233B27)
-                          : const Color(0xFF6B726B),
-                    ),
+                    textDirection:
+                        _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                    style: _isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 12.0,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? const Color(0xFF233B27)
+                                : const Color(0xFF555C57),
+                            height: 1.45,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? const Color(0xFF233B27)
+                                : const Color(0xFF555C57),
+                          ),
                   ),
                 ),
               ),
@@ -399,90 +591,124 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     final rec = _recommendationResult;
     final topRecs = rec?.topRecommendations ?? [];
 
-    return Scrollbar(
-      controller: _forYouScrollController,
-      thumbVisibility: true,
-      child: ListView(
-        controller: _forYouScrollController,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        padding: const EdgeInsets.fromLTRB(22.0, 8.0, 22.0, 60.0),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 22.0),
+      child: Column(
+        crossAxisAlignment:
+            _isUrdu ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
-        // Safety Pathway Banner (Prioritized at top if active safety concern is present)
-        if (rec?.hasActiveSafetyConcern == true) _buildSafetyBanner(),
+          // Safety Pathway Banner (Prioritized at top if active safety concern is present)
+          if (rec?.hasActiveSafetyConcern == true) _buildSafetyBanner(),
 
-        // Unpersonalized Prompt (if user hasn't completed Initial Questionnaire)
-        if (rec?.hasQuestionnaire == false) _buildNoQuestionnaireCard(),
+          // Unpersonalized Prompt (if user hasn't completed Initial Questionnaire)
+          if (rec?.hasQuestionnaire == false) _buildNoQuestionnaireCard(),
 
-        // Subtitle indicator
-        if (topRecs.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12.0),
-            child: Text(
-              rec?.curationSubtitle(_isUrdu) ??
-                  (_isUrdu
-                      ? "آپ کی ضروریات کے مطابق منتخب کردہ:"
-                      : "Based on what you've shared, these might feel useful today:"),
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF5A665A),
-              ),
-            ),
-          ),
-          ...topRecs.map((recommended) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 14.0),
-              child: _PersonalizedActivityCard(
-                activity: recommended.activity,
-                explanation: recommended.localizedExplanation(_isUrdu),
-                isUrdu: _isUrdu,
-                onTap: () => _openActivitySheet(
-                  recommended.activity,
-                  reason: recommended.localizedExplanation(_isUrdu),
+          // Subtitle indicator
+          if (topRecs.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12.0),
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  gradient: LinearGradient(
+                    begin:
+                        _isUrdu ? Alignment.centerRight : Alignment.centerLeft,
+                    end: _isUrdu ? Alignment.centerLeft : Alignment.centerRight,
+                    stops: const [0.0, 0.72, 1.0],
+                    colors: [
+                      const Color(0xFFFAF6F0).withValues(alpha: 0.92),
+                      const Color(0xFFFAF6F0).withValues(alpha: 0.75),
+                      const Color(0xFFFAF6F0).withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+                child: Text(
+                  rec?.curationSubtitle(_isUrdu) ??
+                      (_isUrdu
+                          ? "آپ کی ضرورت کو دیکھتے ہوئے یہ چند کام آپ کے لیے چنے گئے ہیں:"
+                          : "Based on what you've shared, these might feel useful today:"),
+                  textAlign: _isUrdu ? TextAlign.right : TextAlign.left,
+                  textDirection:
+                      _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                  style: _isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF2C382E),
+                          height: 1.75,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF2C382E),
+                        ),
                 ),
               ),
-            );
-          }),
-        ] else ...[
-          const SizedBox(height: 40),
-          Center(
-            child: Text(
-              _isUrdu
-                  ? "اس وقت کوئی تجویز دستیاب نہیں۔"
-                  : "No recommendations available right now.",
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 15,
-                color: const Color(0xFF7A847B),
+            ),
+            ...topRecs.map((recommended) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14.0),
+                child: _PersonalizedActivityCard(
+                  activity: recommended.activity,
+                  explanation: recommended.localizedExplanation(_isUrdu),
+                  isUrdu: _isUrdu,
+                  playingText: _playingText,
+                  onSpeak: _playSpeech,
+                  onTap: () => _openActivitySheet(
+                    recommended.activity,
+                    reason: recommended.localizedExplanation(_isUrdu),
+                  ),
+                ),
+              );
+            }),
+          ] else ...[
+            const SizedBox(height: 40),
+            Center(
+              child: Text(
+                _isUrdu
+                    ? "ابھی کوئی مشورہ موجود نہیں ہے۔"
+                    : "No recommendations available right now.",
+                textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                style: _isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 14,
+                        color: const Color(0xFF7A847B),
+                        height: 1.7,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 15,
+                        color: const Color(0xFF7A847B),
+                      ),
               ),
             ),
-          ),
+          ],
         ],
+      ),
+    );
+  }
 
-        const SizedBox(height: 24),
-      ],
-    ),
-  );
-}
-
-  // Active Safety Pathway Banner
+  // Active Safety Pathway Banner (Blended Translucent)
   Widget _buildSafetyBanner() {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFFFDECEE),
+        color: const Color(0xFFDC6A73).withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: const Color(0xFFDC6A73).withValues(alpha: 0.4),
-          width: 1.5,
+          color: const Color(0xFFDC6A73).withValues(alpha: 0.45),
+          width: 1.2,
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+            _isUrdu ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           Row(
+            textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
             children: [
               const Icon(
                 Icons.support_agent_rounded,
@@ -490,32 +716,56 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                 size: 24,
               ),
               const SizedBox(width: 10),
-              Text(
-                _isUrdu ? "مدد اور رہنمائی دستیاب ہے" : "Support Is Always Here",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFFB54D55),
+              Expanded(
+                child: Text(
+                  _isUrdu
+                      ? "آپ اکیلی نہیں ہیں، مدد موجود ہے"
+                      : "Support Is Always Here",
+                  textAlign: _isUrdu ? TextAlign.right : TextAlign.left,
+                  textDirection:
+                      _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                  style: _isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFFB54D55),
+                          height: 1.65,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFFB54D55),
+                        ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            _recommendationResult?.safetyMessageEn ??
+            (_isUrdu
+                    ? _recommendationResult?.safetyMessageUr
+                    : _recommendationResult?.safetyMessageEn) ??
                 (_isUrdu
-                    ? "ہم آپ کے ساتھ ہیں اور آپ کی مدد چاہتے ہیں۔ براہ کرم ماہرین سے رابطہ کریں۔"
+                    ? "ہم آپ کے ساتھ ہیں اور آپ کا خیال رکھنا چاہتے ہیں۔ پلیز ابھی کسی ماہر یا مددگار سے بات کریں۔"
                     : "We hear you and want you to be supported. Reach out to dedicated maternal care right now."),
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13.5,
-              height: 1.4,
-              color: const Color(0xFF4C3B3C),
-            ),
+            textAlign: _isUrdu ? TextAlign.right : TextAlign.left,
+            textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+            style: _isUrdu
+                ? GoogleFonts.notoNastaliqUrdu(
+                    fontSize: 13,
+                    height: 1.75,
+                    color: const Color(0xFF4C3B3C),
+                  )
+                : GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    height: 1.4,
+                    color: const Color(0xFF4C3B3C),
+                  ),
           ),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            height: 42,
+            height: 44,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFDC6A73),
@@ -527,11 +777,20 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
               ),
               icon: const Icon(Icons.phone_in_talk_rounded, size: 18),
               label: Text(
-                _isUrdu ? "مدد کے وسائل دیکھیں" : "View Crisis & Support Contacts",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
+                _isUrdu
+                    ? "مدد اور رابطہ نمبر دیکھیں"
+                    : "View Crisis & Support Contacts",
+                textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                style: _isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        height: 1.5,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
               ),
               onPressed: () {
                 Navigator.of(context).push(
@@ -547,23 +806,34 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     );
   }
 
-  // Card inviting user to complete Initial Questionnaire
+  // Card inviting user to complete Initial Questionnaire (Soft Cream Gradient Veil)
   Widget _buildNoQuestionnaireCard() {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.9),
+        gradient: LinearGradient(
+          begin: _isUrdu ? Alignment.centerRight : Alignment.centerLeft,
+          end: _isUrdu ? Alignment.centerLeft : Alignment.centerRight,
+          stops: const [0.0, 0.65, 1.0],
+          colors: [
+            const Color(0xFFF0E3CC).withValues(alpha: 0.94),
+            const Color(0xFFFAF3E6).withValues(alpha: 0.82),
+            const Color(0xFFFAF6F0).withValues(alpha: 0.32),
+          ],
+        ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: const Color(0xFF829474).withValues(alpha: 0.35),
-          width: 1.2,
+          color: Colors.white.withValues(alpha: 0.80),
+          width: 1.0,
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+            _isUrdu ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           Row(
+            textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
             children: [
               const Icon(
                 Icons.spa_rounded,
@@ -571,12 +841,26 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                 size: 22,
               ),
               const SizedBox(width: 10),
-              Text(
-                _isUrdu ? "اپنا جائزہ مکمل کریں" : "Personalize Your Toolkit",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF233B27),
+              Expanded(
+                child: Text(
+                  _isUrdu
+                      ? "اپنے لیے بہتر مشورے پائیں"
+                      : "Personalize Your Toolkit",
+                  textAlign: _isUrdu ? TextAlign.right : TextAlign.left,
+                  textDirection:
+                      _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                  style: _isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF233B27),
+                          height: 1.65,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF233B27),
+                        ),
                 ),
               ),
             ],
@@ -584,20 +868,29 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
           const SizedBox(height: 6),
           Text(
             _isUrdu
-                ? "اپنی ترجیحات اور ضروریات کے مطابق مشورے حاصل کرنے کے لیے مختصر ابتدائی جائزہ مکمل کریں۔"
+                ? "اپنی طبیعت اور ضرورت کے مطابق مشورے پانے کے لیے 3 منٹ کے آسان سوالات مکمل کریں۔"
                 : "Complete your initial check-in so NurtureAI can tailor gentle coping activities to your specific needs.",
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              height: 1.35,
-              color: const Color(0xFF555C57),
-            ),
+            textAlign: _isUrdu ? TextAlign.right : TextAlign.left,
+            textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+            style: _isUrdu
+                ? GoogleFonts.notoNastaliqUrdu(
+                    fontSize: 12.5,
+                    height: 1.75,
+                    color: const Color(0xFF3A433C),
+                  )
+                : GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    height: 1.35,
+                    color: const Color(0xFF3A433C),
+                  ),
           ),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            height: 40,
+            height: 42,
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
+                backgroundColor: Colors.white.withValues(alpha: 0.45),
                 foregroundColor: const Color(0xFF233B27),
                 side: const BorderSide(color: Color(0xFF233B27), width: 1.4),
                 shape: RoundedRectangleBorder(
@@ -605,18 +898,28 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                 ),
               ),
               onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => const InitialQuestionnaireScreen(),
-                  ),
-                ).then((_) => _loadData());
+                Navigator.of(context)
+                    .push(
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            const InitialQuestionnaireScreen(),
+                      ),
+                    )
+                    .then((_) => _loadData());
               },
               child: Text(
-                _isUrdu ? "ابھی جائزہ لیں" : "Start 3-Minute Check-In",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                ),
+                _isUrdu ? "سوالات شروع کریں" : "Start 3-Minute Check-In",
+                textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                style: _isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        height: 1.5,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
               ),
             ),
           ),
@@ -629,9 +932,11 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   // SECTION 2: EXPLORE (All 35 Activities by Category)
   // ===========================================================================
   Widget _buildExploreSection() {
-    final activities = ActivityCatalogue.getByCategory(_selectedExploreCategory);
+    final activities =
+        ActivityCatalogue.getByCategory(_selectedExploreCategory);
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Horizontal Scrollable Category Chips with desktop navigation arrows
         Padding(
@@ -645,18 +950,20 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
               const SizedBox(width: 4),
               Expanded(
                 child: SizedBox(
-                  height: 44,
+                  height: 46,
                   child: ListView.separated(
                     controller: _categoryScrollController,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     scrollDirection: Axis.horizontal,
                     physics: const BouncingScrollPhysics(),
                     itemCount: ActivityCategory.values.length,
-                    separatorBuilder: (context, index) => const SizedBox(width: 8),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(width: 8),
                     itemBuilder: (context, index) {
                       final cat = ActivityCategory.values[index];
                       final isSelected = _selectedExploreCategory == cat;
-                      final catColor = ActivityIconHelper.getCategoryColor(cat);
+                      final catColor =
+                          ActivityIconHelper.getCategoryColor(cat);
 
                       return GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -665,40 +972,50 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                           _autoScrollToCategoryIndex(index);
                         },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 8),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: _isUrdu ? 4 : 8,
+                          ),
                           decoration: BoxDecoration(
-                            color: isSelected ? catColor : Colors.white,
+                            color: isSelected
+                                ? catColor
+                                : const Color(0xFFFAF6F0)
+                                    .withValues(alpha: 0.78),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
                               color: isSelected
                                   ? catColor
-                                  : const Color(0xFFDDD8CE),
-                              width: 1.2,
+                                  : Colors.white.withValues(alpha: 0.75),
+                              width: 1.0,
                             ),
-                            boxShadow: isSelected
-                                ? [
-                                    BoxShadow(
-                                      color: catColor.withValues(alpha: 0.28),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ]
-                                : [],
                           ),
                           child: Center(
                             child: Text(
                               ActivityIconHelper.getCategoryLabel(cat,
                                   isUrdu: _isUrdu),
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? Colors.white
-                                    : const Color(0xFF2C332D),
-                              ),
+                              textDirection: _isUrdu
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
+                              style: _isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 12,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : const Color(0xFF233B27),
+                                      height: 1.45,
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      fontSize: 13,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : const Color(0xFF233B27),
+                                    ),
                             ),
                           ),
                         ),
@@ -718,29 +1035,23 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
 
         const SizedBox(height: 12),
 
-        // Activities List for Selected Category with visible Scrollbar and 60px bottom padding
-        Expanded(
-          child: Scrollbar(
-            controller: _exploreScrollController,
-            thumbVisibility: true,
-            child: ListView.separated(
-              controller: _exploreScrollController,
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
-              ),
-              padding: const EdgeInsets.fromLTRB(22, 6, 22, 60),
-              itemCount: activities.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final act = activities[index];
-                return _CompactActivityCard(
-                  activity: act,
-                  isUrdu: _isUrdu,
-                  onTap: () => _openActivitySheet(act),
-                );
-              },
-            ),
-          ),
+        // Activities List flowing continuously
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 6.0),
+          itemCount: activities.length,
+          separatorBuilder: (context, index) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final act = activities[index];
+            return _CompactActivityCard(
+              activity: act,
+              isUrdu: _isUrdu,
+              playingText: _playingText,
+              onSpeak: _playSpeech,
+              onTap: () => _openActivitySheet(act),
+            );
+          },
         ),
       ],
     );
@@ -757,15 +1068,12 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         width: 30,
         height: 30,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: const Color(0xFFFAF6F0).withValues(alpha: 0.75),
           shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.75),
+            width: 1.0,
+          ),
         ),
         child: Center(
           child: Icon(
@@ -822,23 +1130,41 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                _isUrdu ? "ابھی کوئی سرگرمی مکمل نہیں ہوئی" : "No Completed Sessions Yet",
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF233B27),
-                ),
+                _isUrdu
+                    ? "ابھی تک کوئی سرگرمی پوری نہیں کی"
+                    : "No Completed Sessions Yet",
+                textAlign: TextAlign.center,
+                textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                style: _isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF233B27),
+                        height: 1.65,
+                      )
+                    : GoogleFonts.cormorantGaramond(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF233B27),
+                      ),
               ),
               const SizedBox(height: 6),
               Text(
                 _isUrdu
-                    ? "جب آپ کوئی سرگرمی مکمل کریں گی، وہ یہاں محفوظ ہو جائے گی۔"
+                    ? "جب آپ کوئی سرگرمی پوری کریں گی، تو وہ یہاں محفوظ ہو جائے گی۔"
                     : "Activities you complete will appear here with your personal reflection feedback.",
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  color: const Color(0xFF6B726B),
-                ),
+                textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                style: _isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 13,
+                        color: const Color(0xFF3A433C),
+                        height: 1.75,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 14,
+                        color: const Color(0xFF3A433C),
+                      ),
               ),
             ],
           ),
@@ -846,15 +1172,10 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
       );
     }
 
-    return Scrollbar(
-      controller: _completedScrollController,
-      thumbVisibility: true,
-      child: ListView.separated(
-        controller: _completedScrollController,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        padding: const EdgeInsets.fromLTRB(22, 8, 22, 60),
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 8.0),
       itemCount: _completionHistory.length,
       separatorBuilder: (context, index) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
@@ -864,17 +1185,24 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            gradient: LinearGradient(
+              begin: _isUrdu ? Alignment.centerRight : Alignment.centerLeft,
+              end: _isUrdu ? Alignment.centerLeft : Alignment.centerRight,
+              stops: const [0.0, 0.70, 1.0],
+              colors: [
+                const Color(0xFFFAF6F0).withValues(alpha: 0.90),
+                const Color(0xFFFAF6F0).withValues(alpha: 0.72),
+                const Color(0xFFFAF6F0).withValues(alpha: 0.25),
+              ],
+            ),
             borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.75),
+              width: 1.0,
+            ),
           ),
           child: Row(
+            textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
             children: [
               if (activity != null)
                 ActivityIconHelper.buildSemanticIcon(
@@ -883,27 +1211,50 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                   iconSize: 20,
                 )
               else
-                const Icon(Icons.check_circle_outline, color: Color(0xFF233B27)),
+                const Icon(Icons.check_circle_outline,
+                    color: Color(0xFF233B27)),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: _isUrdu
+                      ? CrossAxisAlignment.end
+                      : CrossAxisAlignment.start,
                   children: [
                     Text(
-                      activity?.localizedTitle(_isUrdu) ?? completion.activityId,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF233B27),
-                      ),
+                      activity?.localizedTitle(_isUrdu) ??
+                          completion.activityId,
+                      textAlign: _isUrdu ? TextAlign.right : TextAlign.left,
+                      textDirection:
+                          _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                      style: _isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF233B27),
+                              height: 1.65,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF233B27),
+                            ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _formatCompletedDate(completion.completedAt),
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
-                        color: const Color(0xFF7A847B),
-                      ),
+                      textAlign: _isUrdu ? TextAlign.right : TextAlign.left,
+                      textDirection:
+                          _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                      style: _isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 11.5,
+                              color: const Color(0xFF7A847B),
+                              height: 1.6,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 12.5,
+                              color: const Color(0xFF7A847B),
+                            ),
                     ),
                   ],
                 ),
@@ -914,38 +1265,48 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
           ),
         );
       },
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildFeedbackBadge(String feedback) {
     String label = feedback;
     Color color = const Color(0xFF5E8B63);
 
     if (feedback == 'yes') {
-      label = _isUrdu ? 'مفید رہا' : 'Helpful';
+      label = _isUrdu ? 'اچھا لگا' : 'Helpful';
       color = const Color(0xFF5E8B63);
     } else if (feedback == 'a_little') {
-      label = _isUrdu ? 'تھوڑا مفید' : 'A little';
+      label = _isUrdu ? 'تھوڑا سکون ملا' : 'A little';
       color = const Color(0xFFD48B68);
     } else if (feedback == 'not_really') {
-      label = _isUrdu ? 'زیادہ نہیں' : 'Not really';
+      label = _isUrdu ? 'خاص نہیں' : 'Not really';
       color = const Color(0xFF8D7B9D);
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: _isUrdu ? 3 : 4,
+      ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         label,
-        style: GoogleFonts.plusJakartaSans(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
+        textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+        style: _isUrdu
+            ? GoogleFonts.notoNastaliqUrdu(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: color,
+                height: 1.5,
+              )
+            : GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
       ),
     );
   }
@@ -954,29 +1315,33 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     final now = DateTime.now();
     final diff = now.difference(date);
     if (diff.inMinutes < 60) {
-      return _isUrdu ? "${diff.inMinutes} منٹ قبل" : "${diff.inMinutes}m ago";
+      return _isUrdu ? "${diff.inMinutes} منٹ پہلے" : "${diff.inMinutes}m ago";
     }
     if (diff.inHours < 24) {
-      return _isUrdu ? "${diff.inHours} گھنٹے قبل" : "${diff.inHours}h ago";
+      return _isUrdu ? "${diff.inHours} گھنٹے پہلے" : "${diff.inHours}h ago";
     }
     return "${date.day}/${date.month}/${date.year}";
   }
 }
 
 // =============================================================================
-// COMPONENT: Large Editorial Personalized Card (For You)
+// COMPONENT: Large Editorial Personalized Card (For You) — Blended Translucent
 // =============================================================================
 class _PersonalizedActivityCard extends StatefulWidget {
   final Activity activity;
   final String explanation;
   final bool isUrdu;
   final VoidCallback onTap;
+  final String? playingText;
+  final ValueChanged<String> onSpeak;
 
   const _PersonalizedActivityCard({
     required this.activity,
     required this.explanation,
     required this.isUrdu,
     required this.onTap,
+    required this.playingText,
+    required this.onSpeak,
   });
 
   @override
@@ -990,6 +1355,9 @@ class _PersonalizedActivityCardState extends State<_PersonalizedActivityCard> {
   @override
   Widget build(BuildContext context) {
     final act = widget.activity;
+    final speechText =
+        '${act.localizedTitle(widget.isUrdu)}. ${act.localizedShortDescription(widget.isUrdu)}. ${widget.explanation}';
+    final isPlaying = widget.playingText == speechText;
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _isPressed = true),
@@ -1004,47 +1372,120 @@ class _PersonalizedActivityCardState extends State<_PersonalizedActivityCard> {
         child: Container(
           padding: const EdgeInsets.all(18.0),
           decoration: BoxDecoration(
-            color: Colors.white,
+            gradient: LinearGradient(
+              begin:
+                  widget.isUrdu ? Alignment.centerRight : Alignment.centerLeft,
+              end: widget.isUrdu ? Alignment.centerLeft : Alignment.centerRight,
+              stops: const [0.0, 0.65, 1.0],
+              colors: [
+                const Color(0xFFF0E3CC).withValues(alpha: 0.94),
+                const Color(0xFFFAF3E6).withValues(alpha: 0.82),
+                const Color(0xFFFAF6F0).withValues(alpha: 0.30),
+              ],
+            ),
             borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.82),
+              width: 1.0,
+            ),
           ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: widget.isUrdu
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
             children: [
-              // Category & Duration Row
+              // Category & Duration + Audio Row
               Row(
+                textDirection:
+                    widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: widget.isUrdu ? 2 : 3,
+                    ),
                     decoration: BoxDecoration(
                       color: ActivityIconHelper.getCategoryColor(act.category)
-                          .withValues(alpha: 0.12),
+                          .withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       ActivityIconHelper.getCategoryLabel(act.category,
                           isUrdu: widget.isUrdu),
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: ActivityIconHelper.getCategoryColor(act.category),
-                      ),
+                      textDirection:
+                          widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                      style: widget.isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: ActivityIconHelper.getCategoryColor(
+                                  act.category),
+                              height: 1.5,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: ActivityIconHelper.getCategoryColor(
+                                  act.category),
+                            ),
                     ),
                   ),
-                  Text(
-                    "${act.estimatedMinutes} ${widget.isUrdu ? 'منٹ' : 'min'}",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF6B726B),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    textDirection:
+                        widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                    children: [
+                      Text(
+                        "${act.estimatedMinutes} ${widget.isUrdu ? 'منٹ' : 'min'}",
+                        textDirection: widget.isUrdu
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
+                        style: widget.isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF3A433C),
+                                height: 1.5,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF3A433C),
+                              ),
+                      ),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => widget.onSpeak(speechText),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: isPlaying
+                                ? const Color(0xFF233B27)
+                                : Colors.white.withValues(alpha: 0.65),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isPlaying
+                                  ? const Color(0xFF233B27)
+                                  : Colors.white.withValues(alpha: 0.85),
+                              width: 1.0,
+                            ),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Icons.volume_up_rounded,
+                              size: 16,
+                              color: isPlaying
+                                  ? Colors.white
+                                  : const Color(0xFF233B27),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -1053,6 +1494,8 @@ class _PersonalizedActivityCardState extends State<_PersonalizedActivityCard> {
 
               // Icon & Title Row
               Row(
+                textDirection:
+                    widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
                 children: [
                   ActivityIconHelper.buildSemanticIcon(
                     activity: act,
@@ -1062,27 +1505,52 @@ class _PersonalizedActivityCardState extends State<_PersonalizedActivityCard> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: widget.isUrdu
+                          ? CrossAxisAlignment.end
+                          : CrossAxisAlignment.start,
                       children: [
                         Text(
                           act.localizedTitle(widget.isUrdu),
-                          style: GoogleFonts.cormorantGaramond(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF233B27),
-                            height: 1.1,
-                          ),
+                          textAlign:
+                              widget.isUrdu ? TextAlign.right : TextAlign.left,
+                          textDirection: widget.isUrdu
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
+                          style: widget.isUrdu
+                              ? GoogleFonts.notoNastaliqUrdu(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF233B27),
+                                  height: 1.65,
+                                )
+                              : GoogleFonts.cormorantGaramond(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF233B27),
+                                  height: 1.1,
+                                ),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           act.localizedShortDescription(widget.isUrdu),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13,
-                            color: const Color(0xFF555C57),
-                            height: 1.3,
-                          ),
+                          textAlign:
+                              widget.isUrdu ? TextAlign.right : TextAlign.left,
+                          textDirection: widget.isUrdu
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
+                          style: widget.isUrdu
+                              ? GoogleFonts.notoNastaliqUrdu(
+                                  fontSize: 12.5,
+                                  color: const Color(0xFF3A433C),
+                                  height: 1.7,
+                                )
+                              : GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  color: const Color(0xFF3A433C),
+                                  height: 1.3,
+                                ),
                         ),
                       ],
                     ),
@@ -1090,40 +1558,45 @@ class _PersonalizedActivityCardState extends State<_PersonalizedActivityCard> {
                 ],
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
 
-              // Human-readable explainable reason pill
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFAF6EE),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFFE8E1D3),
-                    width: 1.0,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
+              // Human-readable explainable reason flowing directly without a nested compartment box
+              Row(
+                textDirection:
+                    widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 3),
+                    child: Icon(
                       Icons.lightbulb_outline_rounded,
                       size: 15,
-                      color: Color(0xFF829474),
+                      color: Color(0xFF5E7352),
                     ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        widget.explanation,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: const Color(0xFF555C57),
-                        ),
-                      ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      widget.explanation,
+                      textAlign:
+                          widget.isUrdu ? TextAlign.right : TextAlign.left,
+                      textDirection:
+                          widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                      style: widget.isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF3A433C),
+                              height: 1.7,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF3A433C),
+                            ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
 
               const SizedBox(height: 14),
@@ -1131,7 +1604,7 @@ class _PersonalizedActivityCardState extends State<_PersonalizedActivityCard> {
               // Start Session Button
               SizedBox(
                 width: double.infinity,
-                height: 42,
+                height: 44,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF233B27),
@@ -1143,11 +1616,19 @@ class _PersonalizedActivityCardState extends State<_PersonalizedActivityCard> {
                   ),
                   onPressed: widget.onTap,
                   child: Text(
-                    widget.isUrdu ? "آغاز کریں" : "Start Activity",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    widget.isUrdu ? "شروع کریں" : "Start Activity",
+                    textDirection:
+                        widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                    style: widget.isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.5,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
                   ),
                 ),
               ),
@@ -1160,21 +1641,29 @@ class _PersonalizedActivityCardState extends State<_PersonalizedActivityCard> {
 }
 
 // =============================================================================
-// COMPONENT: Compact Activity Card (Explore Section)
+// COMPONENT: Compact Activity Card (Explore Section) — Soft Cream Gradient Veil
 // =============================================================================
 class _CompactActivityCard extends StatelessWidget {
   final Activity activity;
   final bool isUrdu;
   final VoidCallback onTap;
+  final String? playingText;
+  final ValueChanged<String> onSpeak;
 
   const _CompactActivityCard({
     required this.activity,
     required this.isUrdu,
     required this.onTap,
+    required this.playingText,
+    required this.onSpeak,
   });
 
   @override
   Widget build(BuildContext context) {
+    final speechText =
+        '${activity.localizedTitle(isUrdu)}. ${activity.localizedShortDescription(isUrdu)}';
+    final isPlaying = playingText == speechText;
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -1182,17 +1671,24 @@ class _CompactActivityCard extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 84),
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         decoration: BoxDecoration(
-          color: Colors.white,
+          gradient: LinearGradient(
+            begin: isUrdu ? Alignment.centerRight : Alignment.centerLeft,
+            end: isUrdu ? Alignment.centerLeft : Alignment.centerRight,
+            stops: const [0.0, 0.65, 1.0],
+            colors: [
+              const Color(0xFFF0E3CC).withValues(alpha: 0.94),
+              const Color(0xFFFAF3E6).withValues(alpha: 0.82),
+              const Color(0xFFFAF6F0).withValues(alpha: 0.30),
+            ],
+          ),
           borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.82),
+            width: 1.0,
+          ),
         ),
         child: Row(
+          textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
           children: [
             ActivityIconHelper.buildSemanticIcon(
               activity: activity,
@@ -1203,31 +1699,80 @@ class _CompactActivityCard extends StatelessWidget {
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment:
+                    isUrdu ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                 children: [
                   Text(
                     activity.localizedTitle(isUrdu),
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF233B27),
-                    ),
+                    textAlign: isUrdu ? TextAlign.right : TextAlign.left,
+                    textDirection:
+                        isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF233B27),
+                            height: 1.65,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF233B27),
+                          ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     "${activity.estimatedMinutes} ${isUrdu ? 'منٹ' : 'min'} • ${activity.localizedShortDescription(isUrdu)}",
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
-                      color: const Color(0xFF6B726B),
-                      height: 1.35,
-                    ),
+                    textAlign: isUrdu ? TextAlign.right : TextAlign.left,
+                    textDirection:
+                        isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 12,
+                            color: const Color(0xFF3A433C),
+                            height: 1.7,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 12.5,
+                            color: const Color(0xFF3A433C),
+                            height: 1.35,
+                          ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSpeak(speechText),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: isPlaying
+                      ? const Color(0xFF233B27)
+                      : Colors.white.withValues(alpha: 0.45),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isPlaying
+                        ? const Color(0xFF233B27)
+                        : Colors.white.withValues(alpha: 0.7),
+                    width: 1.0,
+                  ),
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.volume_up_rounded,
+                    color: isPlaying ? Colors.white : const Color(0xFF233B27),
+                    size: 16,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
             Container(
               width: 32,
               height: 32,
@@ -1279,6 +1824,8 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulseController;
   final ActivityRepository _activityRepository = LocalActivityRepository();
+  final TtsService _ttsService = TtsService();
+  String? _playingText;
 
   DateTime? _startedAt;
   bool _isSessionActive = false;
@@ -1296,8 +1843,21 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
 
   @override
   void dispose() {
+    _ttsService.stop();
     _pulseController.dispose();
     super.dispose();
+  }
+
+  void _playSpeech(String text) {
+    setState(() {
+      if (_playingText == text) {
+        _playingText = null;
+        _ttsService.stop();
+      } else {
+        _playingText = text;
+        _ttsService.speak(text, isUrdu: widget.isUrdu);
+      }
+    });
   }
 
   void _startSession() {
@@ -1308,13 +1868,19 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
   }
 
   void _finishSession() {
+    _ttsService.stop();
     setState(() {
+      _playingText = null;
       _showFeedbackScreen = true;
     });
   }
 
   Future<void> _recordCompletionWithFeedback(String? feedback) async {
-    setState(() => _isSaving = true);
+    _ttsService.stop();
+    setState(() {
+      _playingText = null;
+      _isSaving = true;
+    });
     final now = DateTime.now();
     final started = _startedAt ?? now.subtract(const Duration(minutes: 3));
     final durationSec = now.difference(started).inSeconds;
@@ -1339,8 +1905,20 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
         SnackBar(
           content: Text(
             widget.isUrdu
-                ? "آپ کی سرگرمی مکمل ہو گئی۔ شکریہ!"
+                ? "شاباش! آپ نے اپنے لیے وقت نکالا۔"
                 : "Activity recorded. Take care of yourself today!",
+            textDirection:
+                widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+            style: widget.isUrdu
+                ? GoogleFonts.notoNastaliqUrdu(
+                    fontSize: 13.5,
+                    color: Colors.white,
+                    height: 1.6,
+                  )
+                : GoogleFonts.plusJakartaSans(
+                    fontSize: 14,
+                    color: Colors.white,
+                  ),
           ),
           backgroundColor: const Color(0xFF233B27),
           duration: const Duration(seconds: 2),
@@ -1371,17 +1949,25 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
   // View 1: Step-by-Step Guidance
   Widget _buildGuidanceView(Activity act) {
     final steps = act.localizedSteps(widget.isUrdu);
+    final fullGuideSpeech =
+        '${act.localizedTitle(widget.isUrdu)}. ${act.localizedFullDescription(widget.isUrdu)}. ${steps.join(" ")}';
+    final isFullPlaying = _playingText == fullGuideSpeech;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment:
+          widget.isUrdu ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [
-        // Top handle and close button
+        // Top handle, audio button, and close button
         Row(
+          textDirection: widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              padding: EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: widget.isUrdu ? 2 : 3,
+              ),
               decoration: BoxDecoration(
                 color: ActivityIconHelper.getCategoryColor(act.category)
                     .withValues(alpha: 0.14),
@@ -1390,16 +1976,61 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
               child: Text(
                 ActivityIconHelper.getCategoryLabel(act.category,
                     isUrdu: widget.isUrdu),
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: ActivityIconHelper.getCategoryColor(act.category),
-                ),
+                textDirection:
+                    widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                style: widget.isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color:
+                            ActivityIconHelper.getCategoryColor(act.category),
+                        height: 1.5,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color:
+                            ActivityIconHelper.getCategoryColor(act.category),
+                      ),
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.close_rounded, color: Color(0xFF233B27)),
-              onPressed: () => Navigator.pop(context),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _playSpeech(fullGuideSpeech),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: isFullPlaying
+                          ? const Color(0xFF233B27)
+                          : const Color(0xFF233B27).withValues(alpha: 0.10),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Icon(
+                        Icons.volume_up_rounded,
+                        size: 18,
+                        color: isFullPlaying
+                            ? Colors.white
+                            : const Color(0xFF233B27),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  icon:
+                      const Icon(Icons.close_rounded, color: Color(0xFF233B27)),
+                  onPressed: () {
+                    _ttsService.stop();
+                    Navigator.pop(context);
+                  },
+                ),
+              ],
             ),
           ],
         ),
@@ -1408,6 +2039,7 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
 
         // Title and Duration
         Row(
+          textDirection: widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
           children: [
             ActivityIconHelper.buildSemanticIcon(
               activity: act,
@@ -1418,12 +2050,22 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
             Expanded(
               child: Text(
                 act.localizedTitle(widget.isUrdu),
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF233B27),
-                  height: 1.1,
-                ),
+                textAlign: widget.isUrdu ? TextAlign.right : TextAlign.left,
+                textDirection:
+                    widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                style: widget.isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF233B27),
+                        height: 1.65,
+                      )
+                    : GoogleFonts.cormorantGaramond(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF233B27),
+                        height: 1.1,
+                      ),
               ),
             ),
           ],
@@ -1434,11 +2076,19 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
         // Full Description
         Text(
           act.localizedFullDescription(widget.isUrdu),
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 14,
-            height: 1.4,
-            color: const Color(0xFF4C544E),
-          ),
+          textAlign: widget.isUrdu ? TextAlign.right : TextAlign.left,
+          textDirection: widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+          style: widget.isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 13.5,
+                  height: 1.8,
+                  color: const Color(0xFF4C544E),
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  height: 1.4,
+                  color: const Color(0xFF4C544E),
+                ),
         ),
 
         const SizedBox(height: 16),
@@ -1477,7 +2127,7 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
 
         const SizedBox(height: 16),
 
-        // Step-by-Step Instructions
+        // Step-by-Step Instructions with per-step audio button
         Flexible(
           child: ListView.separated(
             shrinkWrap: true,
@@ -1485,7 +2135,11 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
             itemCount: steps.length,
             separatorBuilder: (context, index) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
+              final stepText = steps[index];
+              final isStepPlaying = _playingText == stepText;
               return Row(
+                textDirection:
+                    widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
@@ -1510,11 +2164,47 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      steps[index],
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13.5,
-                        height: 1.35,
-                        color: const Color(0xFF2C332D),
+                      stepText,
+                      textAlign:
+                          widget.isUrdu ? TextAlign.right : TextAlign.left,
+                      textDirection:
+                          widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                      style: widget.isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 13,
+                              height: 1.75,
+                              color: const Color(0xFF2C332D),
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 13.5,
+                              height: 1.35,
+                              color: const Color(0xFF2C332D),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _playSpeech(stepText),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 28,
+                      height: 28,
+                      margin: const EdgeInsets.only(top: 2),
+                      decoration: BoxDecoration(
+                        color: isStepPlaying
+                            ? const Color(0xFF233B27)
+                            : const Color(0xFF233B27).withValues(alpha: 0.08),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Icon(
+                          Icons.volume_up_rounded,
+                          size: 14,
+                          color: isStepPlaying
+                              ? Colors.white
+                              : const Color(0xFF233B27),
+                        ),
                       ),
                     ),
                   ),
@@ -1542,14 +2232,22 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
             onPressed: _isSessionActive ? _finishSession : _startSession,
             child: Text(
               _isSessionActive
-                  ? (widget.isUrdu ? "مکمل کریں" : "Complete Session")
+                  ? (widget.isUrdu ? "پورا ہو گیا" : "Complete Session")
                   : (widget.isUrdu
                       ? "شروع کریں (${act.estimatedMinutes} منٹ)"
                       : "Start Session (${act.estimatedMinutes} min)"),
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
+              textDirection:
+                  widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+              style: widget.isUrdu
+                  ? GoogleFonts.notoNastaliqUrdu(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      height: 1.5,
+                    )
+                  : GoogleFonts.plusJakartaSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
             ),
           ),
         ),
@@ -1559,6 +2257,11 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
 
   // View 2: User Feedback Modal ("Did this feel useful?")
   Widget _buildFeedbackModal() {
+    final promptSpeech = widget.isUrdu
+        ? "کیا اس سے آپ کو اچھا لگا؟ آپ کے بتانے سے ہم آئندہ آپ کے لیے اور بہتر چیزیں چن سکیں گے۔"
+        : "Did this feel useful? Your gentle feedback helps personalize future coping suggestions.";
+    final isPromptPlaying = _playingText == promptSpeech;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 20.0),
       child: Column(
@@ -1570,24 +2273,78 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
             size: 52,
           ),
           const SizedBox(height: 16),
-          Text(
-            widget.isUrdu ? "کیا یہ عمل مفید رہا؟" : "Did this feel useful?",
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF233B27),
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            textDirection:
+                widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+            children: [
+              Flexible(
+                child: Text(
+                  widget.isUrdu
+                      ? "کیا اس سے آپ کو اچھا لگا؟"
+                      : "Did this feel useful?",
+                  textAlign: TextAlign.center,
+                  textDirection:
+                      widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                  style: widget.isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF233B27),
+                          height: 1.65,
+                        )
+                      : GoogleFonts.cormorantGaramond(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF233B27),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _playSpeech(promptSpeech),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: isPromptPlaying
+                        ? const Color(0xFF233B27)
+                        : const Color(0xFF233B27).withValues(alpha: 0.10),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.volume_up_rounded,
+                      size: 16,
+                      color: isPromptPlaying
+                          ? Colors.white
+                          : const Color(0xFF233B27),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
             widget.isUrdu
-                ? "آپ کی رائے سے آئندہ تجاویز مزید بہتر ہوں گی۔"
+                ? "آپ کے بتانے سے ہم آئندہ آپ کے لیے اور بہتر چیزیں چن سکیں گے۔"
                 : "Your gentle feedback helps personalize future coping suggestions.",
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13.5,
-              color: const Color(0xFF6B726B),
-            ),
+            textDirection:
+                widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+            style: widget.isUrdu
+                ? GoogleFonts.notoNastaliqUrdu(
+                    fontSize: 13,
+                    color: const Color(0xFF6B726B),
+                    height: 1.75,
+                  )
+                : GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    color: const Color(0xFF6B726B),
+                  ),
           ),
           const SizedBox(height: 24),
 
@@ -1596,19 +2353,25 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
             const CircularProgressIndicator(color: Color(0xFF233B27))
           else ...[
             _buildFeedbackOption(
-              label: widget.isUrdu ? "🙂 ہاں، مفید رہا" : "🙂 Yes, it helped",
+              label: widget.isUrdu ? "🙂 ہاں، اچھا لگا" : "🙂 Yes, it helped",
+              speechLabel: widget.isUrdu ? "ہاں، اچھا لگا" : "Yes, it helped",
               feedbackKey: 'yes',
               primaryColor: const Color(0xFF233B27),
             ),
             const SizedBox(height: 10),
             _buildFeedbackOption(
-              label: widget.isUrdu ? "♡ تھوڑا سا سکون ملا" : "♡ A little bit",
+              label:
+                  widget.isUrdu ? "♡ تھوڑا سا سکون ملا" : "♡ A little bit",
+              speechLabel:
+                  widget.isUrdu ? "تھوڑا سا سکون ملا" : "A little bit",
               feedbackKey: 'a_little',
               primaryColor: const Color(0xFF829474),
             ),
             const SizedBox(height: 10),
             _buildFeedbackOption(
-              label: widget.isUrdu ? "→ زیادہ نہیں" : "→ Not really for me",
+              label: widget.isUrdu ? "→ کچھ خاص نہیں" : "→ Not really for me",
+              speechLabel:
+                  widget.isUrdu ? "کچھ خاص نہیں" : "Not really for me",
               feedbackKey: 'not_really',
               primaryColor: const Color(0xFF8D7B9D),
             ),
@@ -1620,27 +2383,73 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
 
   Widget _buildFeedbackOption({
     required String label,
+    required String speechLabel,
     required String feedbackKey,
     required Color primaryColor,
   }) {
+    final isOptionPlaying = _playingText == speechLabel;
     return SizedBox(
       width: double.infinity,
-      height: 48,
+      height: 50,
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
-          side: BorderSide(color: primaryColor.withValues(alpha: 0.5), width: 1.5),
+          side:
+              BorderSide(color: primaryColor.withValues(alpha: 0.5), width: 1.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
         ),
         onPressed: () => _recordCompletionWithFeedback(feedbackKey),
-        child: Text(
-          label,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: const Color(0xFF233B27),
-          ),
+        child: Row(
+          textDirection: widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const SizedBox(width: 30),
+            Expanded(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                textDirection:
+                    widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                style: widget.isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF233B27),
+                        height: 1.55,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF233B27),
+                      ),
+              ),
+            ),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _playSpeech(speechLabel),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: isOptionPlaying
+                      ? const Color(0xFF233B27)
+                      : const Color(0xFF233B27).withValues(alpha: 0.08),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.volume_up_rounded,
+                    size: 15,
+                    color: isOptionPlaying
+                        ? Colors.white
+                        : const Color(0xFF233B27),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1680,15 +2489,12 @@ class _InteractiveIconButtonState extends State<_InteractiveIconButton> {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.30),
             shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.55),
+              width: 1.0,
+            ),
           ),
           child: Center(
             child: Icon(
