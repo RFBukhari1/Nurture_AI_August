@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/community_post.dart';
 import '../services/community_moderation_service.dart';
 import '../services/community_service.dart';
+import 'crisis_contacts_screen.dart';
 import 'home_dashboard_screen.dart';
 
 class ExploreCategory {
@@ -129,15 +130,25 @@ class _CommunityScreenState extends State<CommunityScreen> {
     showDialog(
       context: context,
       builder: (ctx) {
+        String title = "Community Guidelines";
+        String icon = "🛡️ ";
+        if (result.isCrisisRelated) {
+          title = "We are here for you 🕊️";
+          icon = "❤️ ";
+        } else if (result.violationType == ModerationViolationType.identifyingPii) {
+          title = "Privacy Protection 🔒";
+          icon = "🛡️ ";
+        }
+
         return AlertDialog(
           backgroundColor: const Color(0xFFFAF6EE),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           title: Row(
             children: [
-              const Text("🛡️ ", style: TextStyle(fontSize: 22)),
+              Text(icon, style: const TextStyle(fontSize: 22)),
               Expanded(
                 child: Text(
-                  "Community Guidelines",
+                  title,
                   style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
@@ -169,7 +180,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     border: Border.all(color: const Color(0xFFDC6A73).withValues(alpha: 0.35)),
                   ),
                   child: Text(
-                    "Flagged words: ${result.flaggedWords.join(', ')}",
+                    result.violationType == ModerationViolationType.identifyingPii
+                        ? "Detected personal details: ${result.flaggedWords.join(', ')}"
+                        : "Flagged terms: ${result.flaggedWords.join(', ')}",
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12.5,
                       fontWeight: FontWeight.bold,
@@ -180,7 +193,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
               ],
               const SizedBox(height: 14),
               Text(
-                "The Village is an emotionally safe space for all mothers. Please rephrase your thoughts to adhere to our supportive community guidelines.",
+                result.isCrisisRelated
+                    ? "If you or your baby are in danger or feeling overwhelmed, please know you are never alone. Professional, confidential support is available 24/7."
+                    : (result.violationType == ModerationViolationType.identifyingPii
+                        ? "To maintain absolute safety from social stigma and protect your confidentiality, The Village never displays phone numbers, emails, or personal identifiers."
+                        : "The Village is an emotionally safe space for all mothers. Please rephrase your thoughts to adhere to our supportive community guidelines."),
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 12,
                   fontStyle: FontStyle.italic,
@@ -191,6 +208,23 @@ class _CommunityScreenState extends State<CommunityScreen> {
             ],
           ),
           actions: [
+            if (result.isCrisisRelated)
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const CrisisContactsScreen()),
+                  );
+                },
+                child: Text(
+                  "Crisis Helpline",
+                  style: GoogleFonts.plusJakartaSans(
+                    color: const Color(0xFFDC6A73),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFDC6A73),
