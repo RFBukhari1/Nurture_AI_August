@@ -24,6 +24,7 @@ import 'crisis_contacts_screen.dart';
 import 'journal_screen.dart';
 import '../models/epds_assessment.dart';
 import '../repositories/epds_repository.dart';
+import '../services/emergency_sos_service.dart';
 
 /// Screen: Home Dashboard
 /// Cohesive Nurture AI Pink & Green Theme:
@@ -1042,30 +1043,74 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                   ),
                                 ),
 
-                                // Profile Icon Button with Coral Rose Highlight
-                                GestureDetector(
-                                  onTap: () => _navigateTo(const ProfileScreen()),
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: coralRose,
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: coralRose.withValues(alpha: 0.4),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 2),
+                                // Top Right Actions: Emergency SOS & Profile
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // 1-Tap Emergency SOS Quick Action Pill
+                                    GestureDetector(
+                                      onTap: () => EmergencySosService.instance.openEmergencySosSheet(context),
+                                      behavior: HitTestBehavior.opaque,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                        decoration: BoxDecoration(
+                                          color: coralRose,
+                                          borderRadius: BorderRadius.circular(20),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: coralRose.withValues(alpha: 0.4),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
                                         ),
-                                      ],
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.emergency_rounded,
+                                              color: Colors.white,
+                                              size: 15,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              "SOS",
+                                              style: GoogleFonts.plusJakartaSans(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                                letterSpacing: 0.4,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                    child: const Icon(
-                                      Icons.person_rounded,
-                                      color: Colors.white,
-                                      size: 22,
+                                    const SizedBox(width: 10),
+
+                                    // Profile Icon Button
+                                    GestureDetector(
+                                      onTap: () => _navigateTo(const ProfileScreen()),
+                                      behavior: HitTestBehavior.opaque,
+                                      child: Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF3B6040),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: const Color(0xFF5E8B65),
+                                            width: 1.2,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.person_rounded,
+                                          color: Colors.white,
+                                          size: 20,
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
                               ],
                             ),
