@@ -502,10 +502,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         Container(
                           width: double.infinity,
                           height: 42,
+                          padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFAF8F5),
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              stops: const [0.0, 0.65, 1.0],
+                              colors: [
+                                const Color(0xFFF0E3CC).withValues(alpha: 0.85),
+                                const Color(0xFFFAF3E6).withValues(alpha: 0.75),
+                                const Color(0xFFFAF6EE).withValues(alpha: 0.35),
+                              ],
+                            ),
                             borderRadius: BorderRadius.circular(22),
-                            border: Border.all(color: const Color(0xFFE2DBD0)),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.82),
+                              width: 1.2,
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -520,9 +533,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     height: double.infinity,
                                     decoration: BoxDecoration(
                                       color: _isPhoneSelected
-                                          ? textColor
+                                          ? const Color(0xFFDC6A73)
                                           : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(20),
+                                      borderRadius: BorderRadius.circular(19),
+                                      boxShadow: _isPhoneSelected
+                                          ? [
+                                              BoxShadow(
+                                                color: const Color(0xFFDC6A73)
+                                                    .withValues(alpha: 0.30),
+                                                blurRadius: 6,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ]
+                                          : null,
                                     ),
                                     child: Center(
                                       child: Row(
@@ -566,9 +589,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     height: double.infinity,
                                     decoration: BoxDecoration(
                                       color: !_isPhoneSelected
-                                          ? textColor
+                                          ? const Color(0xFFDC6A73)
                                           : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(20),
+                                      borderRadius: BorderRadius.circular(19),
+                                      boxShadow: !_isPhoneSelected
+                                          ? [
+                                              BoxShadow(
+                                                color: const Color(0xFFDC6A73)
+                                                    .withValues(alpha: 0.30),
+                                                blurRadius: 6,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ]
+                                          : null,
                                     ),
                                     child: Center(
                                       child: Row(
@@ -607,7 +640,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
                         const SizedBox(height: 12),
 
-                        // WHITE ROUNDED SIGN UP FORM CARD (Fits 100% in 1 Screen)
+                        // STYLE 2 SOFT CREAM GRADIENT VEIL SIGN UP FORM CARD
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(
@@ -615,11 +648,24 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             vertical: 18,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              stops: const [0.0, 0.65, 1.0],
+                              colors: [
+                                const Color(0xFFF0E3CC).withValues(alpha: 0.94),
+                                const Color(0xFFFAF3E6).withValues(alpha: 0.85),
+                                const Color(0xFFFAF6EE).withValues(alpha: 0.35),
+                              ],
+                            ),
                             borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.80),
+                              width: 1.2,
+                            ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.05),
+                                color: Colors.black.withValues(alpha: 0.04),
                                 blurRadius: 16,
                                 offset: const Offset(0, 5),
                               ),
@@ -658,15 +704,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     size: 18,
                                   ),
                                   filled: true,
-                                  fillColor: const Color(0xFFFAF8F5),
+                                  fillColor: Colors.white.withValues(alpha: 0.65),
                                   contentPadding: const EdgeInsets.symmetric(
                                     vertical: 11,
                                     horizontal: 14,
                                   ),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(14),
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFFEEE8DF),
+                                    borderSide: BorderSide(
+                                      color: Colors.white.withValues(alpha: 0.90),
+                                      width: 1.0,
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
@@ -720,15 +767,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     size: 18,
                                   ),
                                   filled: true,
-                                  fillColor: const Color(0xFFFAF8F5),
+                                  fillColor: Colors.white.withValues(alpha: 0.65),
                                   contentPadding: const EdgeInsets.symmetric(
                                     vertical: 11,
                                     horizontal: 14,
                                   ),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(14),
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFFEEE8DF),
+                                    borderSide: BorderSide(
+                                      color: Colors.white.withValues(alpha: 0.90),
+                                      width: 1.0,
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
@@ -786,15 +834,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                       },
                                     ),
                                     filled: true,
-                                    fillColor: const Color(0xFFFAF8F5),
+                                    fillColor: Colors.white.withValues(alpha: 0.65),
                                     contentPadding: const EdgeInsets.symmetric(
                                       vertical: 11,
                                       horizontal: 14,
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(14),
-                                      borderSide: const BorderSide(
-                                        color: Color(0xFFEEE8DF),
+                                      borderSide: BorderSide(
+                                        color: Colors.white.withValues(alpha: 0.90),
+                                        width: 1.0,
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
@@ -852,15 +901,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                       },
                                     ),
                                     filled: true,
-                                    fillColor: const Color(0xFFFAF8F5),
+                                    fillColor: Colors.white.withValues(alpha: 0.65),
                                     contentPadding: const EdgeInsets.symmetric(
                                       vertical: 11,
                                       horizontal: 14,
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(14),
-                                      borderSide: const BorderSide(
-                                        color: Color(0xFFEEE8DF),
+                                      borderSide: BorderSide(
+                                        color: Colors.white.withValues(alpha: 0.90),
+                                        width: 1.0,
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
@@ -912,12 +962,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     decoration: BoxDecoration(
                                       color: _agreeToTerms
                                           ? const Color(0xFF768E71)
-                                          : Colors.white,
+                                          : Colors.white.withValues(alpha: 0.85),
                                       borderRadius: BorderRadius.circular(5),
                                       border: Border.all(
                                         color: _agreeToTerms
                                             ? const Color(0xFF768E71)
-                                            : const Color(0xFFC7C0B5),
+                                            : Colors.white.withValues(alpha: 0.95),
                                         width: 1.5,
                                       ),
                                     ),

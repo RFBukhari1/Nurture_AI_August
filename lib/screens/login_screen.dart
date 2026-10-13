@@ -569,10 +569,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         height: 48,
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFAF8F5),
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            stops: const [0.0, 0.65, 1.0],
+                            colors: [
+                              const Color(0xFFF0E3CC).withValues(alpha: 0.85),
+                              const Color(0xFFFAF3E6).withValues(alpha: 0.75),
+                              const Color(0xFFFAF6EE).withValues(alpha: 0.35),
+                            ],
+                          ),
                           borderRadius: BorderRadius.circular(25),
                           border: Border.all(
-                            color: const Color(0xFFE2DBD0),
+                            color: Colors.white.withValues(alpha: 0.82),
                             width: 1.2,
                           ),
                           boxShadow: [
@@ -712,7 +721,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       const SizedBox(height: 12),
 
-                      // WHITE ROUNDED LOGIN FORM CARD (Matching Reference Image Exact Scaling)
+                      // STYLE 2 SOFT CREAM GRADIENT VEIL LOGIN FORM CARD
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
@@ -720,11 +729,24 @@ class _LoginScreenState extends State<LoginScreen> {
                           vertical: 22,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            stops: const [0.0, 0.65, 1.0],
+                            colors: [
+                              const Color(0xFFF0E3CC).withValues(alpha: 0.94),
+                              const Color(0xFFFAF3E6).withValues(alpha: 0.85),
+                              const Color(0xFFFAF6EE).withValues(alpha: 0.35),
+                            ],
+                          ),
                           borderRadius: BorderRadius.circular(26),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.80),
+                            width: 1.2,
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
+                              color: Colors.black.withValues(alpha: 0.04),
                               blurRadius: 18,
                               offset: const Offset(0, 6),
                             ),
@@ -773,15 +795,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                   size: 19,
                                 ),
                                 filled: true,
-                                fillColor: const Color(0xFFFAF8F5),
+                                fillColor: Colors.white.withValues(alpha: 0.65),
                                 contentPadding: const EdgeInsets.symmetric(
                                   vertical: 14,
                                   horizontal: 18,
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(24),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFEEE8DF),
+                                  borderSide: BorderSide(
+                                    color: Colors.white.withValues(alpha: 0.90),
+                                    width: 1.0,
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(
@@ -840,15 +863,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                     },
                                   ),
                                   filled: true,
-                                  fillColor: const Color(0xFFFAF8F5),
+                                  fillColor: Colors.white.withValues(alpha: 0.65),
                                   contentPadding: const EdgeInsets.symmetric(
                                     vertical: 14,
                                     horizontal: 18,
                                   ),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(24),
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFFEEE8DF),
+                                    borderSide: BorderSide(
+                                      color: Colors.white.withValues(alpha: 0.90),
+                                      width: 1.0,
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
@@ -929,8 +953,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             // Divider: "or continue with"
                             Row(
                               children: [
-                                const Expanded(
-                                  child: Divider(color: Color(0xFFEBE5DB), thickness: 1),
+                                Expanded(
+                                  child: Divider(
+                                    color: const Color(0xFF849467).withValues(alpha: 0.25),
+                                    thickness: 1,
+                                  ),
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 12.0),
@@ -939,12 +966,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
-                                      color: const Color(0xFF8C9590),
+                                      color: const Color(0xFF6B726E),
                                     ),
                                   ),
                                 ),
-                                const Expanded(
-                                  child: Divider(color: Color(0xFFEBE5DB), thickness: 1),
+                                Expanded(
+                                  child: Divider(
+                                    color: const Color(0xFF849467).withValues(alpha: 0.25),
+                                    thickness: 1,
+                                  ),
                                 ),
                               ],
                             ),
@@ -1003,7 +1033,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     text: "don't have an account? ",
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 13,
-                                      color: const Color(0xFF6B726E),
+                                      color: const Color(0xFF5A665E),
                                       fontWeight: FontWeight.w500,
                                     ),
                                     children: [
@@ -1042,9 +1072,12 @@ class _LoginScreenState extends State<LoginScreen> {
         width: 52,
         height: 46,
         decoration: BoxDecoration(
-          color: const Color(0xFFFAF8F5),
+          color: Colors.white.withValues(alpha: 0.40),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFEEE8DF)),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.85),
+            width: 1.0,
+          ),
         ),
         child: Center(child: child),
       ),
