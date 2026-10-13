@@ -10,7 +10,7 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 /// initialization so that the repository and UI remain completely platform-agnostic.
 class DatabaseHelper {
   static const String _databaseName = 'nurture_ai.db';
-  static const int _databaseVersion = 3;
+  static const int _databaseVersion = 5;
 
   // Table & Column names - EPDS
   static const String tableEpdsAssessments = 'epds_assessments';
@@ -53,6 +53,66 @@ class DatabaseHelper {
   static const String colDurationSeconds = 'duration_seconds';
   static const String colFeedback = 'feedback';
   static const String colActCompCreatedAt = 'created_at';
+
+  // Table & Column names - Offline Medication Reminders (SRDS §3.1.4 & §5.4.6)
+  static const String tableMedicationReminders = 'medication_reminders';
+  static const String colMedId = 'medicine_id';
+  static const String colMedUserId = 'user_id';
+  static const String colMedName = 'name';
+  static const String colMedDosage = 'dosage';
+  static const String colMedUnit = 'unit';
+  static const String colMedFrequency = 'frequency';
+  static const String colMedTiming = 'timing';
+  static const String colMedScheduledTimes = 'scheduled_times';
+  static const String colMedStartDate = 'start_date';
+  static const String colMedEndDate = 'end_date';
+  static const String colMedNotes = 'notes';
+  static const String colMedIconType = 'icon_type';
+  static const String colMedIsActive = 'is_active';
+  static const String colMedCreatedAt = 'created_at';
+  static const String colMedUpdatedAt = 'updated_at';
+
+  // Table & Column names - Offline Medication Intake History
+  static const String tableMedicationHistory = 'medication_history';
+  static const String colHistId = 'history_id';
+  static const String colHistUserId = 'user_id';
+  static const String colHistMedId = 'medicine_id';
+  static const String colHistMedName = 'medicine_name';
+  static const String colHistDateStr = 'scheduled_date_str';
+  static const String colHistTimeStr = 'scheduled_time';
+  static const String colHistStatus = 'status'; // taken, skipped, snoozed, pending
+  static const String colHistTakenAt = 'taken_at';
+  static const String colHistNotes = 'notes';
+  static const String colHistIconType = 'icon_type';
+  static const String colHistCreatedAt = 'created_at';
+
+  // Table & Column names - Infant Growth Records (SRDS §3.1.8 & §5.6.2)
+  static const String tableBabyGrowthRecords = 'baby_growth_records';
+  static const String colGrowthId = 'record_id';
+  static const String colGrowthUserId = 'user_id';
+  static const String colGrowthMonth = 'month';
+  static const String colGrowthDate = 'date';
+  static const String colGrowthWeightKg = 'weight_kg';
+  static const String colGrowthLengthCm = 'length_cm';
+  static const String colGrowthHeadCircCm = 'head_circumference_cm';
+  static const String colGrowthNotes = 'notes';
+  static const String colGrowthCreatedAt = 'created_at';
+  static const String colGrowthUpdatedAt = 'updated_at';
+
+  // Table & Column names - Infant Feeding Sessions (SRDS §3.1.8)
+  static const String tableBabyFeedingSessions = 'baby_feeding_sessions';
+  static const String colFeedId = 'session_id';
+  static const String colFeedUserId = 'user_id';
+  static const String colFeedType = 'type';
+  static const String colFeedStartTime = 'start_time';
+  static const String colFeedDurationMinutes = 'duration_minutes';
+  static const String colFeedBreastSide = 'breastfeeding_side';
+  static const String colFeedLeftDuration = 'left_duration_minutes';
+  static const String colFeedRightDuration = 'right_duration_minutes';
+  static const String colFeedBottleAmount = 'bottle_amount_ml';
+  static const String colFeedBottleContent = 'bottle_content';
+  static const String colFeedNotes = 'notes';
+  static const String colFeedCreatedAt = 'created_at';
 
   // Singleton instance
   DatabaseHelper._internal();
@@ -153,6 +213,12 @@ class DatabaseHelper {
 
     // Table 3: Activity Completions
     await _createActivityCompletionsTable(db);
+
+    // Table 4 & 5: Offline Medication Reminders & History (SRDS §3.1.4 & §5.4.6)
+    await _createMedicationTables(db);
+
+    // Table 6 & 7: Infant Growth Records & Feeding Sessions (SRDS §3.1.8 & §5.6.2)
+    await _createBabyTrackingTables(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -162,6 +228,124 @@ class DatabaseHelper {
     if (oldVersion < 3) {
       await _createActivityCompletionsTable(db);
     }
+    if (oldVersion < 4) {
+      await _createMedicationTables(db);
+    }
+    if (oldVersion < 5) {
+      await _createBabyTrackingTables(db);
+    }
+  }
+
+  Future<void> _createMedicationTables(Database db) async {
+    // 1. Medication Reminders Definition Table
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableMedicationReminders (
+        $colMedId TEXT PRIMARY KEY,
+        $colMedUserId TEXT,
+        $colMedName TEXT NOT NULL,
+        $colMedDosage TEXT NOT NULL,
+        $colMedUnit TEXT NOT NULL,
+        $colMedFrequency TEXT NOT NULL,
+        $colMedTiming TEXT NOT NULL,
+        $colMedScheduledTimes TEXT NOT NULL,
+        $colMedStartDate TEXT NOT NULL,
+        $colMedEndDate TEXT,
+        $colMedNotes TEXT,
+        $colMedIconType TEXT NOT NULL,
+        $colMedIsActive INTEGER NOT NULL,
+        $colMedCreatedAt TEXT NOT NULL,
+        $colMedUpdatedAt TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_med_user ON $tableMedicationReminders ($colMedUserId)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_med_active ON $tableMedicationReminders ($colMedIsActive)
+    ''');
+
+    // 2. Medication Intake History Table
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableMedicationHistory (
+        $colHistId TEXT PRIMARY KEY,
+        $colHistUserId TEXT,
+        $colHistMedId TEXT NOT NULL,
+        $colHistMedName TEXT NOT NULL,
+        $colHistDateStr TEXT NOT NULL,
+        $colHistTimeStr TEXT NOT NULL,
+        $colHistStatus TEXT NOT NULL,
+        $colHistTakenAt TEXT,
+        $colHistNotes TEXT,
+        $colHistIconType TEXT NOT NULL,
+        $colHistCreatedAt TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_hist_date ON $tableMedicationHistory ($colHistDateStr DESC)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_hist_med ON $tableMedicationHistory ($colHistMedId)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_hist_user ON $tableMedicationHistory ($colHistUserId)
+    ''');
+  }
+
+  Future<void> _createBabyTrackingTables(Database db) async {
+    // 1. Infant Growth Records Table (SRDS §3.1.8 & §5.6.2)
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableBabyGrowthRecords (
+        $colGrowthId TEXT PRIMARY KEY,
+        $colGrowthUserId TEXT,
+        $colGrowthMonth INTEGER NOT NULL,
+        $colGrowthDate TEXT NOT NULL,
+        $colGrowthWeightKg REAL NOT NULL,
+        $colGrowthLengthCm REAL NOT NULL,
+        $colGrowthHeadCircCm REAL NOT NULL,
+        $colGrowthNotes TEXT,
+        $colGrowthCreatedAt TEXT NOT NULL,
+        $colGrowthUpdatedAt TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_growth_date ON $tableBabyGrowthRecords ($colGrowthDate DESC)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_growth_user ON $tableBabyGrowthRecords ($colGrowthUserId)
+    ''');
+
+    // 2. Infant Feeding Sessions Table (SRDS §3.1.8)
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableBabyFeedingSessions (
+        $colFeedId TEXT PRIMARY KEY,
+        $colFeedUserId TEXT,
+        $colFeedType TEXT NOT NULL,
+        $colFeedStartTime TEXT NOT NULL,
+        $colFeedDurationMinutes INTEGER NOT NULL,
+        $colFeedBreastSide TEXT,
+        $colFeedLeftDuration INTEGER,
+        $colFeedRightDuration INTEGER,
+        $colFeedBottleAmount REAL,
+        $colFeedBottleContent TEXT,
+        $colFeedNotes TEXT,
+        $colFeedCreatedAt TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_feed_start_time ON $tableBabyFeedingSessions ($colFeedStartTime DESC)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_feed_user ON $tableBabyFeedingSessions ($colFeedUserId)
+    ''');
   }
 
   Future<void> _createActivityCompletionsTable(Database db) async {

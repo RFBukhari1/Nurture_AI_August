@@ -24,6 +24,9 @@ import 'crisis_contacts_screen.dart';
 import 'journal_screen.dart';
 import '../models/epds_assessment.dart';
 import '../repositories/epds_repository.dart';
+import '../services/emergency_sos_service.dart';
+import '../widgets/language_toggle_pill.dart';
+import '../localization/app_strings.dart';
 
 /// Screen: Home Dashboard
 /// Cohesive Nurture AI Pink & Green Theme:
@@ -1042,30 +1045,78 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                   ),
                                 ),
 
-                                // Profile Icon Button with Coral Rose Highlight
-                                GestureDetector(
-                                  onTap: () => _navigateTo(const ProfileScreen()),
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: coralRose,
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: coralRose.withValues(alpha: 0.4),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 2),
+                                // Top Right Actions: Emergency SOS & Profile
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // Bilingual Language Toggle Pill (EN / اردو)
+                                    const LanguageTogglePill(isDarkHeader: true),
+                                    const SizedBox(width: 8),
+
+                                    // 1-Tap Emergency SOS Quick Action Pill
+                                    GestureDetector(
+                                      onTap: () => EmergencySosService.instance.openEmergencySosSheet(context),
+                                      behavior: HitTestBehavior.opaque,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                        decoration: BoxDecoration(
+                                          color: coralRose,
+                                          borderRadius: BorderRadius.circular(20),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: coralRose.withValues(alpha: 0.4),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
                                         ),
-                                      ],
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.emergency_rounded,
+                                              color: Colors.white,
+                                              size: 15,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              context.tr('sos_button'),
+                                              style: GoogleFonts.plusJakartaSans(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                                letterSpacing: 0.4,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                    child: const Icon(
-                                      Icons.person_rounded,
-                                      color: Colors.white,
-                                      size: 22,
+                                    const SizedBox(width: 10),
+
+                                    // Profile Icon Button
+                                    GestureDetector(
+                                      onTap: () => _navigateTo(const ProfileScreen()),
+                                      behavior: HitTestBehavior.opaque,
+                                      child: Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF3B6040),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: const Color(0xFF5E8B65),
+                                            width: 1.2,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.person_rounded,
+                                          color: Colors.white,
+                                          size: 20,
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -1075,7 +1126,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                             Row(
                               children: [
                                 Text(
-                                  "you're doing great, mama.",
+                                  context.tr('greeting_subtitle'),
                                   style: GoogleFonts.plusJakartaSans(
                                     fontSize: 13.5,
                                     fontStyle: FontStyle.italic,
@@ -1089,7 +1140,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              "How are you today?",
+                              context.tr('greeting_title'),
                               style: GoogleFonts.cormorantGaramond(
                                 fontSize: 32,
                                 fontWeight: FontWeight.bold,
@@ -1309,32 +1360,32 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       _buildNavTab(
                         index: 0,
                         icon: Icons.home_rounded,
-                        label: "Home",
+                        label: context.tr('nav_home'),
                       ),
                       _buildNavTab(
                         index: 1,
                         icon: Icons.spa_rounded,
-                        label: "Wellness",
+                        label: context.tr('nav_wellness'),
                       ),
                       _buildNavTab(
                         index: 2,
                         icon: Icons.groups_rounded,
-                        label: "Village",
+                        label: context.tr('nav_community'),
                       ),
                       _buildNavTab(
                         index: 3,
                         icon: Icons.smart_toy_rounded,
-                        label: "Chat",
+                        label: context.tr('nav_chat'),
                       ),
                       _buildNavTab(
                         index: 4,
                         icon: Icons.show_chart_rounded,
-                        label: "Tracking",
+                        label: context.tr('nav_tracking'),
                       ),
                       _buildNavTab(
                         index: 5,
                         icon: Icons.calendar_today_rounded,
-                        label: "Toolkit",
+                        label: context.tr('nav_toolkit'),
                       ),
                     ],
                   ),

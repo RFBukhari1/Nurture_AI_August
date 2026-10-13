@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -9,7 +10,7 @@ import 'home_dashboard_screen.dart';
 ///
 /// Features:
 /// - Exclusively used for Phone SMS Authentication
-/// - Real Firebase Phone OTP verification
+/// - Real Firebase Phone OTP verification across Web & Android
 /// - 6-digit input boxes with auto-focus traversal
 /// - Real cooldown timer with Firebase Resend code capability
 /// - User-friendly error banners
@@ -20,6 +21,7 @@ class OtpVerificationScreen extends StatefulWidget {
   final String? userName;
   final String? initialVerificationId;
   final int? initialResendToken;
+  final ConfirmationResult? webConfirmationResult;
 
   const OtpVerificationScreen({
     super.key,
@@ -28,6 +30,7 @@ class OtpVerificationScreen extends StatefulWidget {
     this.userName,
     this.initialVerificationId,
     this.initialResendToken,
+    this.webConfirmationResult,
   });
 
   @override
@@ -40,6 +43,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   String? _verificationId;
   int? _resendToken;
+  ConfirmationResult? _webConfirmationResult;
 
   bool _isVerifying = false;
   bool _isResending = false;
@@ -57,14 +61,16 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     super.initState();
     _verificationId = widget.initialVerificationId;
     _resendToken = widget.initialResendToken;
+    _webConfirmationResult =
+        widget.webConfirmationResult ?? AuthService.instance.webConfirmationResult;
 
     _controllers = List.generate(6, (_) => TextEditingController());
     _focusNodes = List.generate(6, (_) => FocusNode());
 
     _startCooldownTimer();
 
-    // If opened without verificationId, trigger send
-    if (_verificationId == null) {
+    // If opened without verificationId and without Web confirmation, trigger send
+    if (_verificationId == null && _webConfirmationResult == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _resendCode();
       });
@@ -114,7 +120,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       return;
     }
 
-    if (_verificationId == null) {
+    if (_verificationId == null && _webConfirmationResult == null) {
       setState(() {
         _errorMessage =
             'Verification session expired. Please tap "Resend Code".';
@@ -129,10 +135,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
     try {
       await AuthService.instance.verifyPhoneOtp(
-        verificationId: _verificationId!,
+        verificationId: _verificationId ?? '',
         smsCode: code,
         name: widget.userName,
         isSignUp: widget.isSignUp,
+        webConfirmation: _webConfirmationResult,
       );
 
       if (!mounted) return;
@@ -190,6 +197,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           setState(() {
             _verificationId = newVerificationId;
             _resendToken = newResendToken;
+            _webConfirmationResult = AuthService.instance.webConfirmationResult;
             _isResending = false;
           });
           _startCooldownTimer();

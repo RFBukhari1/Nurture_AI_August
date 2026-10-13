@@ -53,25 +53,25 @@ class ActivityIconHelper {
     if (isUrdu) {
       switch (category) {
         case ActivityCategory.mood:
-          return 'موڈ';
+          return 'دل اور موڈ';
         case ActivityCategory.anxiety:
-          return 'بے چینی اور پریشانی';
+          return 'گھبراہٹ اور بے چینی';
         case ActivityCategory.overwhelm:
-          return 'ذہنی بوجھ';
+          return 'ذہن کا بوجھ';
         case ActivityCategory.sleep:
           return 'نیند اور آرام';
         case ActivityCategory.thoughts:
-          return 'سوچوں کا ہجوم';
+          return 'الجھی ہوئی سوچیں';
         case ActivityCategory.maternalConfidence:
-          return 'ماں کا اعتماد';
+          return 'ماں کا حوصلہ';
         case ActivityCategory.bonding:
-          return 'بچے سے تعلق';
+          return 'بچے سے پیار';
         case ActivityCategory.socialSupport:
-          return 'سماجی مدد';
+          return 'اپنوں کا ساتھ';
         case ActivityCategory.relationships:
-          return 'رشتے اور تعلقات';
+          return 'گھر اور رشتے';
         case ActivityCategory.physicalWellbeing:
-          return 'جسمانی بحالی';
+          return 'جسم کا آرام';
       }
     }
     switch (category) {

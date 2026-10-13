@@ -48,6 +48,24 @@ class _CrisisContactsScreenState extends State<CrisisContactsScreen> {
   // Pre-populated national & maternal hotlines
   final List<CrisisContact> _crisisContacts = const [
     CrisisContact(
+      title: "Umang Mental Health Helpline (Pakistan)",
+      description: "24/7 confidential psychological first-aid & maternal mental health support across Pakistan.",
+      contactValue: "0311-7786264",
+      category: "Maternal",
+    ),
+    CrisisContact(
+      title: "Rozan Emotional Counseling Helpline",
+      description: "Toll-free dedicated women's and postpartum emotional counseling in Pakistan.",
+      contactValue: "0800-22444",
+      category: "Maternal",
+    ),
+    CrisisContact(
+      title: "Pakistan National Health Helpline",
+      description: "Official 24/7 emergency medical advice, maternal guidance, and hospital triage.",
+      contactValue: "1166",
+      category: "Hotline",
+    ),
+    CrisisContact(
       title: "988 Suicide & Crisis Lifeline",
       description: "Free, confidential, 24/7 support for anyone in suicidal crisis or emotional distress. Call or text.",
       contactValue: "988",
@@ -73,16 +91,10 @@ class _CrisisContactsScreenState extends State<CrisisContactsScreen> {
       category: "Maternal",
     ),
     CrisisContact(
-      title: "National Domestic Violence Hotline",
+      title: "National Domestic Violence Helpline",
       description: "24/7 access to resources and support for safety and relationship help. Call or text START.",
       contactValue: "1-800-799-7233",
       category: "Hotline",
-    ),
-    CrisisContact(
-      title: "Substance Abuse & Mental Health (SAMHSA)",
-      description: "Free, confidential national helpline for treatment referral and info, 24/7.",
-      contactValue: "1-800-662-4357",
-      category: "Mental Health",
     ),
   ];
 

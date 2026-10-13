@@ -1009,7 +1009,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
               ),
             ],
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           Text(
             "initial\nquestionnaire",
             style: GoogleFonts.cormorantGaramond(
@@ -1020,24 +1020,31 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
               letterSpacing: -0.5,
             ),
           ),
-          const SizedBox(height: 24),
-          Text(
-            "I'll ask a few\nquestions to\nunderstand how\nyou're feeling.",
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF2C302E),
-              height: 1.30,
-              letterSpacing: -0.2,
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.only(right: 80.0),
+            child: Text(
+              "I'll ask a few\nquestions to\nunderstand how\nyou're feeling.",
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF233B27),
+                height: 1.30,
+                letterSpacing: -0.2,
+              ),
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            "This warm, conversational baseline check helps tailor NurtureAI support to your unique needs, completely dynamically.",
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
-              color: const Color(0xFF5A665E),
-              height: 1.45,
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.only(right: 60.0),
+            child: Text(
+              "This warm, conversational baseline check helps tailor NurtureAI support to your unique needs, completely dynamically.",
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF5A665E),
+                height: 1.45,
+              ),
             ),
           ),
           const SizedBox(height: 28),
@@ -1129,7 +1136,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             child: LinearProgressIndicator(
               value: _getSectionProgress(),
               minHeight: 5,
-              backgroundColor: Colors.white.withValues(alpha: 0.45),
+              backgroundColor: Colors.white.withValues(alpha: 0.55),
               valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF849467)),
             ),
           ),
@@ -1150,8 +1157,11 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF849467).withValues(alpha: 0.16),
+                          color: const Color(0xFFFAF3E6).withValues(alpha: 0.85),
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFF849467).withValues(alpha: 0.35),
+                          ),
                         ),
                         child: Text(
                           question.section,
@@ -1191,7 +1201,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                   ),
                   const SizedBox(height: 6),
 
-                  // Open, compartment-free Bilingual Question Prompt directly on canvas
+                  // Soft Cream Gradient Veil Bilingual Question Prompt
                   _buildBilingualQuestionPrompt(question),
                   const SizedBox(height: 16),
 
@@ -1229,7 +1239,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             decoration: BoxDecoration(
               color: isPlayingThis
                   ? const Color(0xFF233B27)
-                  : Colors.white.withValues(alpha: 0.55),
+                  : Colors.white.withValues(alpha: 0.70),
               shape: BoxShape.circle,
               border: Border.all(
                 color: isPlayingThis
@@ -1267,7 +1277,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             decoration: BoxDecoration(
               color: isPlayingThis
                   ? const Color(0xFF233B27)
-                  : Colors.white.withValues(alpha: 0.55),
+                  : Colors.white.withValues(alpha: 0.70),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isPlayingThis
@@ -1316,13 +1326,13 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF2C302E), size: 18),
           onPressed: _previousQuestion,
         ),
-        // Translucent language control switcher buttons
+        // Soft Cream language control switcher buttons
         Container(
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.30),
+            color: const Color(0xFFFAF3E6).withValues(alpha: 0.80),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1.0),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.80), width: 1.0),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1352,7 +1362,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isActive ? Colors.white.withValues(alpha: 0.65) : Colors.transparent,
+          color: isActive ? const Color(0xFF233B27) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
@@ -1362,12 +1372,12 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                   fontSize: 10.5,
                   fontWeight: FontWeight.bold,
                   height: 1.4,
-                  color: isActive ? const Color(0xFF2C302E) : const Color(0xFF7A827D),
+                  color: isActive ? Colors.white : const Color(0xFF3A433C),
                 )
               : GoogleFonts.plusJakartaSans(
                   fontSize: 10.5,
                   fontWeight: FontWeight.bold,
-                  color: isActive ? const Color(0xFF2C302E) : const Color(0xFF7A827D),
+                  color: isActive ? Colors.white : const Color(0xFF3A433C),
                 ),
         ),
       ),
@@ -1377,9 +1387,23 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
   Widget _buildBilingualQuestionPrompt(AssessmentQuestion question) {
     final showEng = _selectedLanguageMode == 'English' || _selectedLanguageMode == 'Both';
     final showUrdu = _selectedLanguageMode == 'Urdu' || _selectedLanguageMode == 'Both';
+    final isUrduOnly = _selectedLanguageMode == 'Urdu';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 4.0),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: isUrduOnly ? Alignment.centerRight : Alignment.centerLeft,
+          end: isUrduOnly ? Alignment.centerLeft : Alignment.centerRight,
+          stops: const [0.0, 0.68, 1.0],
+          colors: [
+            const Color(0xFFF0E3CC).withValues(alpha: 0.92),
+            const Color(0xFFFAF3E6).withValues(alpha: 0.78),
+            const Color(0xFFFAF6EE).withValues(alpha: 0.22),
+          ],
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1466,17 +1490,33 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
     );
   }
 
-  // Reusable MCQ Option item — translucent and blended with the background art
+  // Reusable MCQ Option item — Soft Cream Gradient Veil (Style 2)
   Widget _buildMcqCard(AssessmentQuestion question, AssessmentOption option, int index, bool isSelected, {required bool isGrid}) {
     final showEng = _selectedLanguageMode == 'English' || _selectedLanguageMode == 'Both';
     final showUrdu = _selectedLanguageMode == 'Urdu' || _selectedLanguageMode == 'Both';
+    final isUrduOnly = _selectedLanguageMode == 'Urdu';
 
     // Different theme styling for safety question Q34
     final isSafetyQuestion = question.id == 34;
-    Color activeBgColor = isSafetyQuestion
-        ? const Color(0xFFE07A7F).withValues(alpha: 0.20)
-        : const Color(0xFF849467).withValues(alpha: 0.22);
     Color activeBorderColor = isSafetyQuestion ? const Color(0xFFE07A7F) : const Color(0xFF849467);
+
+    final List<Color> gradientColors = isSelected
+        ? (isSafetyQuestion
+            ? [
+                const Color(0xFFF9DADE).withValues(alpha: 0.94),
+                const Color(0xFFFCECEF).withValues(alpha: 0.84),
+                const Color(0xFFFAF6EE).withValues(alpha: 0.45),
+              ]
+            : [
+                const Color(0xFFDDE5CF).withValues(alpha: 0.95),
+                const Color(0xFFEEF3E6).withValues(alpha: 0.85),
+                const Color(0xFFFAF6EE).withValues(alpha: 0.45),
+              ])
+        : [
+            const Color(0xFFF0E3CC).withValues(alpha: 0.94),
+            const Color(0xFFFAF3E6).withValues(alpha: 0.82),
+            const Color(0xFFFAF6EE).withValues(alpha: 0.30),
+          ];
 
     return InkWell(
       onTap: () => _onOptionSelected(question.id, index),
@@ -1485,10 +1525,15 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
         duration: const Duration(milliseconds: 150),
         padding: EdgeInsets.symmetric(horizontal: isGrid ? 10 : 14, vertical: isGrid ? 10 : 12),
         decoration: BoxDecoration(
-          color: isSelected ? activeBgColor : Colors.white.withValues(alpha: 0.28),
+          gradient: LinearGradient(
+            begin: isUrduOnly ? Alignment.centerRight : Alignment.centerLeft,
+            end: isUrduOnly ? Alignment.centerLeft : Alignment.centerRight,
+            stops: const [0.0, 0.65, 1.0],
+            colors: gradientColors,
+          ),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? activeBorderColor : Colors.white.withValues(alpha: 0.55),
+            color: isSelected ? activeBorderColor : Colors.white.withValues(alpha: 0.82),
             width: isSelected ? 1.8 : 1.0,
           ),
         ),
@@ -1830,19 +1875,28 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             textAlign: TextAlign.center,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 13.5,
-              color: const Color(0xFF5A665E),
+              color: const Color(0xFF3A433C),
               height: 1.45,
             ),
           ),
           const SizedBox(height: 20),
 
-          // User baseline summary (blended, no opaque compartment)
+          // User baseline summary (Style 2: Soft Cream Gradient Veil)
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.28),
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  const Color(0xFFF0E3CC).withValues(alpha: 0.94),
+                  const Color(0xFFFAF3E6).withValues(alpha: 0.82),
+                  const Color(0xFFFAF6EE).withValues(alpha: 0.30),
+                ],
+                stops: const [0.0, 0.65, 1.0],
+              ),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1.0),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.72), width: 1.1),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1894,7 +1948,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                     softWrap: true,
                     style: GoogleFonts.notoNastaliqUrdu(
                       fontSize: 12.5,
-                      color: const Color(0xFF4C524F),
+                      color: const Color(0xFF3A433C),
                       height: 1.75,
                     ),
                   ),
@@ -1987,8 +2041,8 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             title,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 13,
-              color: const Color(0xFF5A665E),
-              fontWeight: FontWeight.w500,
+              color: const Color(0xFF3A433C),
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(width: 12),
@@ -2022,16 +2076,25 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.28),
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              const Color(0xFFF0E3CC).withValues(alpha: 0.94),
+              const Color(0xFFFAF3E6).withValues(alpha: 0.82),
+              const Color(0xFFFAF6EE).withValues(alpha: 0.30),
+            ],
+            stops: const [0.0, 0.65, 1.0],
+          ),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1.0),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.72), width: 1.1),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
+                color: color.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(icon, color: color, size: 22),
@@ -2043,7 +2106,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                 children: [
                   Text(title, style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2C302E))),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: const Color(0xFF5A665E))),
+                  Text(subtitle, style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: const Color(0xFF3A433C))),
                 ],
               ),
             ),
@@ -2099,7 +2162,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             textAlign: TextAlign.center,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 14,
-              color: const Color(0xFF6B726E),
+              color: const Color(0xFF3A433C),
               height: 1.45,
             ),
           ),
@@ -2192,8 +2255,8 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                     );
                   },
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: Colors.white.withValues(alpha: 0.25),
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.65), width: 1.5),
+                    backgroundColor: const Color(0xFFF0E3CC).withValues(alpha: 0.75),
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.72), width: 1.5),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   ),
@@ -2202,7 +2265,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF5A665E),
+                      color: const Color(0xFF3A433C),
                     ),
                   ),
                 ),
@@ -2219,9 +2282,18 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.28),
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            const Color(0xFFF0E3CC).withValues(alpha: 0.94),
+            const Color(0xFFFAF3E6).withValues(alpha: 0.82),
+            const Color(0xFFFAF6EE).withValues(alpha: 0.30),
+          ],
+          stops: const [0.0, 0.65, 1.0],
+        ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1.0),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.72), width: 1.1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2236,7 +2308,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
               style: GoogleFonts.notoNastaliqUrdu(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFF7A827D),
+                color: const Color(0xFF3A433C),
                 height: 1.75,
               ),
             ),

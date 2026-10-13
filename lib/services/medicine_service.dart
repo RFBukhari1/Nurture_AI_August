@@ -4,18 +4,20 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/medicine_model.dart';
+import '../repositories/medication_repository.dart';
 
-/// Centralized Firestore service for Medicine Tracking & Recurring Schedules.
+/// Centralized offline-first service for Medicine Tracking & Recurring Schedules.
 ///
-/// Follows strict per-user UID isolation:
-/// - Medicines: `users/{uid}/medicines/{medicineId}`
-/// - Intake History: `users/{uid}/medicine_history/{historyId}`
+/// Implements SRDS §3.1.4 & §5.4.6:
+/// - Offline-First SQLite persistence via [LocalMedicationRepository].
+/// - Syncs to Cloud Firestore (`users/{uid}/medicines` and `users/{uid}/medicine_history`) when authenticated.
 class MedicineService {
   MedicineService._privateConstructor();
   static final MedicineService instance = MedicineService._privateConstructor();
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final LocalMedicationRepository _localRepo = LocalMedicationRepository();
 
   String? get _currentUid => _auth.currentUser?.uid;
 
@@ -28,48 +30,59 @@ class MedicineService {
   }
 
   // ==========================================
-  // PART 1: MEDICINE DEFINITIONS CRUD
+  // PART 1: MEDICINE DEFINITIONS CRUD (OFFLINE-FIRST)
   // ==========================================
 
-  /// Stream of active medicines for the current authenticated user.
-  /// If no user is logged in, emits an empty list.
+  /// Stream of active medicines for the current user.
+  /// Falls back to local SQLite if offline or not logged in.
   Stream<List<MedicineModel>> streamMedicines() {
     final uid = _currentUid;
     if (uid == null) {
-      return Stream.value(<MedicineModel>[]);
+      return Stream.fromFuture(_localRepo.getActiveMedicines());
     }
 
     return _medicinesCollection(uid)
         .where('isActive', isEqualTo: true)
         .snapshots()
-        .map((snapshot) {
+        .asyncMap((snapshot) async {
+      if (snapshot.docs.isEmpty) {
+        return await _localRepo.getActiveMedicines(userId: uid);
+      }
       final list = snapshot.docs.map((doc) {
         return MedicineModel.fromFirestore(doc.data(), doc.id);
       }).toList();
       list.sort((a, b) => a.name.compareTo(b.name));
+      // Cache to local SQLite in background
+      for (final med in list) {
+        _localRepo.saveMedicine(med).catchError((_) {});
+      }
       return list;
-    });
+    }).handleError((_) => _localRepo.getActiveMedicines(userId: uid));
   }
 
-  /// Gets all medicines for current user.
+  /// Gets all active medicines from SQLite (or Firestore if available).
   Future<List<MedicineModel>> getMedicines() async {
     final uid = _currentUid;
-    if (uid == null) return [];
+    if (uid == null) {
+      return _localRepo.getActiveMedicines();
+    }
 
     try {
       final snapshot = await _medicinesCollection(uid).get();
-      final list = snapshot.docs.map((doc) {
-        return MedicineModel.fromFirestore(doc.data(), doc.id);
-      }).toList();
-      list.sort((a, b) => a.name.compareTo(b.name));
-      return list;
+      if (snapshot.docs.isNotEmpty) {
+        final list = snapshot.docs.map((doc) {
+          return MedicineModel.fromFirestore(doc.data(), doc.id);
+        }).toList();
+        list.sort((a, b) => a.name.compareTo(b.name));
+        return list;
+      }
     } catch (e) {
-      debugPrint('[MedicineService] getMedicines error: $e');
-      rethrow;
+      debugPrint('[MedicineService] Firestore fetch failed, using SQLite: $e');
     }
+    return _localRepo.getActiveMedicines(userId: uid);
   }
 
-  /// Creates a new medicine definition under `users/{uid}/medicines/{medicineId}`.
+  /// Creates a new medicine definition offline-first (SQLite + Firestore if logged in).
   Future<MedicineModel> addMedicine({
     required String name,
     String dosage = '1',
@@ -83,19 +96,11 @@ class MedicineService {
     String iconType = 'pillBottle',
   }) async {
     final uid = _currentUid;
-    if (uid == null) {
-      throw FirebaseAuthException(
-        code: 'unauthenticated',
-        message: 'Cannot add medicine: User is not authenticated.',
-      );
-    }
-
-    final collection = _medicinesCollection(uid);
-    final docRef = collection.doc();
     final now = DateTime.now();
+    final medId = "med_${now.millisecondsSinceEpoch}_${name.trim().hashCode.abs()}";
 
     final medicine = MedicineModel(
-      medicineId: docRef.id,
+      medicineId: medId,
       userId: uid,
       name: name.trim(),
       dosage: dosage.trim().isNotEmpty ? dosage.trim() : '1',
@@ -112,105 +117,124 @@ class MedicineService {
       updatedAt: now,
     );
 
-    try {
-      await docRef.set(medicine.toFirestore());
-      debugPrint('[MedicineService] Added medicine ${docRef.id} for user $uid');
-      return medicine;
-    } catch (e) {
-      debugPrint('[MedicineService] addMedicine error: $e');
-      rethrow;
+    // 1. Save to local SQLite immediately
+    await _localRepo.saveMedicine(medicine);
+    debugPrint('[MedicineService] Saved medicine $medId to local SQLite');
+
+    // 2. Sync to Firestore in background if authenticated
+    if (uid != null) {
+      _medicinesCollection(uid)
+          .doc(medId)
+          .set(medicine.toFirestore())
+          .catchError((e) {
+        debugPrint('[MedicineService] Firestore addMedicine background error: $e');
+      });
     }
+
+    return medicine;
   }
 
-  /// Updates an existing medicine under `users/{uid}/medicines/{medicineId}`.
+  /// Updates an existing medicine in SQLite (+ Firestore sync).
   Future<void> updateMedicine(MedicineModel medicine) async {
-    final uid = _currentUid;
-    if (uid == null) {
-      throw FirebaseAuthException(
-        code: 'unauthenticated',
-        message: 'Cannot update medicine: User is not authenticated.',
-      );
-    }
+    final updated = medicine.copyWith(updatedAt: DateTime.now());
+    await _localRepo.saveMedicine(updated);
 
-    try {
-      await _medicinesCollection(uid)
+    final uid = _currentUid;
+    if (uid != null) {
+      _medicinesCollection(uid)
           .doc(medicine.medicineId)
-          .update(medicine.toFirestore());
-    } catch (e) {
-      debugPrint('[MedicineService] updateMedicine error: $e');
-      rethrow;
+          .update(updated.toFirestore())
+          .catchError((e) {
+        debugPrint('[MedicineService] Firestore updateMedicine error: $e');
+      });
     }
   }
 
-  /// Deletes a medicine (or soft-deletes by setting isActive = false).
+  /// Deletes a medicine (or soft-deletes) in SQLite (+ Firestore sync).
   Future<void> deleteMedicine(String medicineId, {bool hardDelete = false}) async {
-    final uid = _currentUid;
-    if (uid == null) {
-      throw FirebaseAuthException(
-        code: 'unauthenticated',
-        message: 'Cannot delete medicine: User is not authenticated.',
-      );
-    }
+    await _localRepo.deleteMedicine(medicineId);
 
-    try {
+    final uid = _currentUid;
+    if (uid != null) {
       if (hardDelete) {
-        await _medicinesCollection(uid).doc(medicineId).delete();
+        _medicinesCollection(uid).doc(medicineId).delete().catchError((_) {});
       } else {
-        await _medicinesCollection(uid).doc(medicineId).update({
+        _medicinesCollection(uid).doc(medicineId).update({
           'isActive': false,
           'updatedAt': FieldValue.serverTimestamp(),
-        });
+        }).catchError((_) {});
       }
-      debugPrint('[MedicineService] Deleted medicine $medicineId');
-    } catch (e) {
-      debugPrint('[MedicineService] deleteMedicine error: $e');
-      rethrow;
     }
   }
 
   // ==========================================
-  // PART 2: RECURRING SCHEDULE & DOSE INTAKE
+  // PART 2: RECURRING SCHEDULE & DOSE INTAKE (OFFLINE-FIRST)
   // ==========================================
 
   /// Stream of intake history for a specific date (e.g. today "2026-10-12").
   Stream<List<MedicineHistoryEntry>> streamHistoryForDate(String dateStr) {
     final uid = _currentUid;
     if (uid == null) {
-      return Stream.value(<MedicineHistoryEntry>[]);
+      return Stream.fromFuture(_localRepo.getHistoryForDate(dateStr));
     }
 
     return _historyCollection(uid)
         .where('scheduledDateStr', isEqualTo: dateStr)
         .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) {
+        .asyncMap((snapshot) async {
+      if (snapshot.docs.isEmpty) {
+        return await _localRepo.getHistoryForDate(dateStr, userId: uid);
+      }
+      final list = snapshot.docs.map((doc) {
         return MedicineHistoryEntry.fromFirestore(doc.data(), doc.id);
       }).toList();
-    });
+      for (final h in list) {
+        _localRepo.recordDoseHistory(h).catchError((_) {});
+      }
+      return list;
+    }).handleError((_) => _localRepo.getHistoryForDate(dateStr, userId: uid));
   }
 
   /// Stream of all history records for adherence and analytics (newest first).
   Stream<List<MedicineHistoryEntry>> streamAllHistory() {
     final uid = _currentUid;
+    final now = DateTime.now();
+    final thirtyDaysAgo = now.subtract(const Duration(days: 30));
+
     if (uid == null) {
-      return Stream.value(<MedicineHistoryEntry>[]);
+      return Stream.fromFuture(_localRepo.getHistoryRange(
+        startDate: thirtyDaysAgo,
+        endDate: now,
+      ));
     }
 
     return _historyCollection(uid)
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) {
+        .asyncMap((snapshot) async {
+      if (snapshot.docs.isEmpty) {
+        return await _localRepo.getHistoryRange(
+          startDate: thirtyDaysAgo,
+          endDate: now,
+          userId: uid,
+        );
+      }
+      final list = snapshot.docs.map((doc) {
         return MedicineHistoryEntry.fromFirestore(doc.data(), doc.id);
       }).toList();
-    });
+      for (final h in list) {
+        _localRepo.recordDoseHistory(h).catchError((_) {});
+      }
+      return list;
+    }).handleError((_) => _localRepo.getHistoryRange(
+          startDate: thirtyDaysAgo,
+          endDate: now,
+          userId: uid,
+        ));
   }
 
   /// Records/Toggles dose intake with deterministic identity:
-  /// `users/{uid}/medicine_history/{historyId}` where historyId is
-  /// `{medicineId}_{dateStr}_{timeStr}`.
-  ///
-  /// Prevents duplicate entries on screen rebuilds or repeated taps.
+  /// Writes to local SQLite immediately, then syncs to Firestore if online.
   Future<MedicineHistoryEntry> markDoseTaken({
     required String medicineId,
     required String medicineName,
@@ -221,42 +245,12 @@ class MedicineService {
     String notes = '',
   }) async {
     final uid = _currentUid;
-    if (uid == null) {
-      throw FirebaseAuthException(
-        code: 'unauthenticated',
-        message: 'Cannot record dose: User is not authenticated.',
-      );
-    }
-
     final historyId = MedicineHistoryEntry.generateId(
       medicineId: medicineId,
       dateStr: dateStr,
       timeStr: timeStr,
     );
-
-    final docRef = _historyCollection(uid).doc(historyId);
     final now = DateTime.now();
-
-    if (!isTaken) {
-      // If unchecking today's dose, update status to pending or delete
-      try {
-        await docRef.delete();
-      } catch (e) {
-        debugPrint('[MedicineService] delete history doc error: $e');
-      }
-      return MedicineHistoryEntry(
-        historyId: historyId,
-        userId: uid,
-        medicineId: medicineId,
-        medicineName: medicineName,
-        scheduledDateStr: dateStr,
-        scheduledTime: timeStr,
-        status: DoseStatus.pending,
-        takenAt: null,
-        iconType: iconType,
-        createdAt: now,
-      );
-    }
 
     final entry = MedicineHistoryEntry(
       historyId: historyId,
@@ -265,24 +259,34 @@ class MedicineService {
       medicineName: medicineName,
       scheduledDateStr: dateStr,
       scheduledTime: timeStr,
-      status: DoseStatus.taken,
-      takenAt: now,
+      status: isTaken ? DoseStatus.taken : DoseStatus.pending,
+      takenAt: isTaken ? now : null,
       iconType: iconType,
       notes: notes,
       createdAt: now,
     );
 
-    try {
-      await docRef.set(entry.toFirestore(), SetOptions(merge: true));
-      debugPrint('[MedicineService] Recorded dose $historyId for user $uid');
-      return entry;
-    } catch (e) {
-      debugPrint('[MedicineService] markDoseTaken error: $e');
-      rethrow;
+    // 1. Record to SQLite immediately
+    await _localRepo.recordDoseHistory(entry);
+
+    // 2. Sync to Firestore if authenticated
+    if (uid != null) {
+      final docRef = _historyCollection(uid).doc(historyId);
+      if (isTaken) {
+        docRef.set(entry.toFirestore(), SetOptions(merge: true)).catchError((e) {
+          debugPrint('[MedicineService] Firestore markDoseTaken background error: $e');
+        });
+      } else {
+        docRef.delete().catchError((e) {
+          debugPrint('[MedicineService] Firestore delete history doc error: $e');
+        });
+      }
     }
+
+    return entry;
   }
 
-  /// Marks a scheduled dose as skipped
+  /// Marks a scheduled dose as skipped or snoozed
   Future<void> markDoseSkipped({
     required String medicineId,
     required String medicineName,
@@ -291,8 +295,6 @@ class MedicineService {
     String iconType = 'pillBottle',
   }) async {
     final uid = _currentUid;
-    if (uid == null) return;
-
     final historyId = MedicineHistoryEntry.generateId(
       medicineId: medicineId,
       dateStr: dateStr,
@@ -312,8 +314,19 @@ class MedicineService {
       createdAt: DateTime.now(),
     );
 
-    await _historyCollection(uid)
-        .doc(historyId)
-        .set(entry.toFirestore(), SetOptions(merge: true));
+    // Save offline first
+    await _localRepo.recordDoseHistory(entry);
+
+    if (uid != null) {
+      _historyCollection(uid)
+          .doc(historyId)
+          .set(entry.toFirestore(), SetOptions(merge: true))
+          .catchError((_) {});
+    }
+  }
+
+  /// Returns weekly adherence rate (0.0 to 1.0)
+  Future<double> getWeeklyAdherenceRate() async {
+    return _localRepo.getWeeklyAdherenceRate(userId: _currentUid);
   }
 }
