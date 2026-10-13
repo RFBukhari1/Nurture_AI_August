@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../data/activity_catalogue.dart';
+import '../models/activity.dart';
 import '../models/epds_assessment.dart';
 import '../models/initial_questionnaire_result.dart';
+import '../repositories/activity_repository.dart';
 import '../repositories/epds_repository.dart';
 import '../repositories/initial_questionnaire_repository.dart';
 import '../services/epds_service.dart';
+import '../services/progress_pdf_service.dart';
 import 'activities_screen.dart';
 import 'epds_quiz_screen.dart';
 import 'epds_result_screen.dart';
@@ -16,11 +20,14 @@ import 'initial_questionnaire_screen.dart';
 /// Features:
 /// - Exact typography, colors, scaling, and zero-overlap layout.
 /// - Segmented toggle: [ EPDS Clinical Trend | Questionnaire Result ].
+/// - Doctor-shareable PDF export report via [ProgressPdfService].
 /// - EPDS Clinical Trend:
-///   - Real-time EPDS assessment scores & history from SQLite.
+///   - Real-time EPDS assessment scores & history from SQLite / Firestore.
+///   - Date Range Filter: Last 30 Days | 3 Months | All Time.
 ///   - Animated graph line transition (smooth easeInOut line drawing).
 ///   - Score progression with clinical threshold lines (Low 0-9, Mod 10-12, High 13-30).
 ///   - Latest score summary, Item 10 alert, and history timeline.
+///   - Coping activity category engagement bar chart from SQLite completions.
 /// - Questionnaire Result:
 ///   - Personalized support domain profile (0.0–1.0 continuous signals).
 ///   - Explicit goals, coping preferences, support needs, stressors/triggers, and tone.
@@ -36,8 +43,11 @@ class ProgressDashboardScreen extends StatefulWidget {
 class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
   int _selectedView = 0; // 0: EPDS Clinical Trend, 1: Questionnaire Result
   List<EpdsAssessment> _epdsHistory = [];
+  List<ActivityCompletion> _activityCompletions = [];
   InitialQuestionnaireResult? _latestQuestionnaire;
   bool _isLoading = true;
+  bool _isExportingPdf = false;
+  int _selectedDateFilter = 2; // 0: 30 Days, 1: 3 Months, 2: All Time
 
   // Harmonious Pink & Green Palette
   static const Color forestGreen = Color(0xFF2C3E2D);
@@ -73,9 +83,19 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
       final qRepo = LocalInitialQuestionnaireRepository();
       final latestQ = await qRepo.getLatestResult();
 
+      // Load coping activity completions from SQLite
+      List<ActivityCompletion> activityCompletions = [];
+      try {
+        final actRepo = LocalActivityRepository();
+        activityCompletions = await actRepo.getCompletionHistory(limit: 100);
+      } catch (actError) {
+        debugPrint('[ProgressDashboard] Activity completion fetch: $actError');
+      }
+
       if (mounted) {
         setState(() {
           _epdsHistory = epdsHistory;
+          _activityCompletions = activityCompletions;
           _latestQuestionnaire = latestQ;
           _isLoading = false;
         });
@@ -85,6 +105,48 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         setState(() {
           _isLoading = false;
         });
+      }
+    }
+  }
+
+  /// Filters EPDS assessments based on selected date filter chip
+  List<EpdsAssessment> get _filteredEpdsHistory {
+    if (_selectedDateFilter == 2) {
+      return _epdsHistory; // All Time
+    }
+    final now = DateTime.now();
+    final cutoff = _selectedDateFilter == 0
+        ? now.subtract(const Duration(days: 30))
+        : now.subtract(const Duration(days: 90));
+
+    final filtered = _epdsHistory.where((a) => a.completedAt.isAfter(cutoff)).toList();
+    // If filter yields nothing, fallback to at least showing available history so user isn't stuck with blank graph
+    return filtered.isNotEmpty ? filtered : _epdsHistory;
+  }
+
+  Future<void> _exportDoctorReport() async {
+    if (_isExportingPdf) return;
+    setState(() => _isExportingPdf = true);
+
+    try {
+      await ProgressPdfService.instance.exportAndPrintReport(
+        context,
+        epdsHistory: _epdsHistory,
+        questionnaireResult: _latestQuestionnaire,
+        activityCompletions: _activityCompletions,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Error generating PDF: $e"),
+            backgroundColor: coralRose,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingPdf = false);
       }
     }
   }
@@ -263,54 +325,111 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                               ),
                             ),
                           ),
-                          if (_selectedView == 0)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8.0),
-                              child: GestureDetector(
-                                onTap: () async {
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute(builder: (context) => const EpdsQuizScreen()),
-                                  );
-                                  _loadDashboardData();
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                                  decoration: BoxDecoration(
-                                    color: roseMist,
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: coralRose.withValues(alpha: 0.3),
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: coralRose.withValues(alpha: 0.08),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8.0),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Export PDF button
+                                GestureDetector(
+                                  onTap: _isExportingPdf ? null : _exportDoctorReport,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: matchaGreen.withValues(alpha: 0.35),
                                       ),
-                                    ],
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.add_circle_outline_rounded,
-                                        size: 15,
-                                        color: coralRose,
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        "New Test",
-                                        style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: coralRose,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.04),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (_isExportingPdf)
+                                          const SizedBox(
+                                            width: 13,
+                                            height: 13,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: forestGreen,
+                                            ),
+                                          )
+                                        else
+                                          const Icon(
+                                            Icons.picture_as_pdf_outlined,
+                                            size: 15,
+                                            color: forestGreen,
+                                          ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          _isExportingPdf ? "Exporting..." : "Export PDF",
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: forestGreen,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
+                                if (_selectedView == 0) ...[
+                                  const SizedBox(width: 8),
+                                  GestureDetector(
+                                    onTap: () async {
+                                      await Navigator.of(context).push(
+                                        MaterialPageRoute(builder: (context) => const EpdsQuizScreen()),
+                                      );
+                                      _loadDashboardData();
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                      decoration: BoxDecoration(
+                                        color: roseMist,
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                          color: coralRose.withValues(alpha: 0.3),
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: coralRose.withValues(alpha: 0.08),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.add_circle_outline_rounded,
+                                            size: 15,
+                                            color: coralRose,
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            "New Test",
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: coralRose,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
+                          ),
                         ],
                       ),
 
@@ -792,21 +911,34 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                   color: const Color(0xFF8F9990),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+
+              // Date Range Filter Chips
+              Row(
+                children: [
+                  _buildDateFilterChip(0, "30 Days"),
+                  const SizedBox(width: 6),
+                  _buildDateFilterChip(1, "3 Months"),
+                  const SizedBox(width: 6),
+                  _buildDateFilterChip(2, "All Time"),
+                ],
+              ),
+
+              const SizedBox(height: 14),
 
               // Animated Graph Line
               SizedBox(
                 height: 160,
                 width: double.infinity,
                 child: TweenAnimationBuilder<double>(
-                  key: ValueKey('progress_trend_${_epdsHistory.length}_${_epdsHistory.first.totalScore}'),
+                  key: ValueKey('progress_trend_${_filteredEpdsHistory.length}_${_filteredEpdsHistory.first.totalScore}_$_selectedDateFilter'),
                   tween: Tween<double>(begin: 0.0, end: 1.0),
                   duration: const Duration(milliseconds: 1000),
                   curve: Curves.easeInOutCubic,
                   builder: (context, progress, child) {
                     return CustomPaint(
                       painter: _EpdsTrendChartPainter(
-                        assessments: _epdsHistory,
+                        assessments: _filteredEpdsHistory,
                         progress: progress,
                       ),
                     );
@@ -817,12 +949,12 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
               const SizedBox(height: 10),
 
               // Dates legend below graph
-              if (_epdsHistory.length > 1)
+              if (_filteredEpdsHistory.length > 1)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      _formatShortDate(_epdsHistory.last.completedAt),
+                      _formatShortDate(_filteredEpdsHistory.last.completedAt),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
@@ -830,7 +962,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                       ),
                     ),
                     Text(
-                      _formatShortDate(_epdsHistory.first.completedAt),
+                      _formatShortDate(_filteredEpdsHistory.first.completedAt),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
@@ -845,7 +977,12 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
 
         const SizedBox(height: 16),
 
-        // CARD C: Assessment History Timeline
+        // CARD C: Coping Activity Engagement Bar Chart
+        _buildCopingActivityEngagementCard(),
+
+        const SizedBox(height: 16),
+
+        // CARD D: Assessment History Timeline
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -959,6 +1096,218 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         ),
       ],
     );
+  }
+
+  Widget _buildDateFilterChip(int index, String label) {
+    final isSelected = _selectedDateFilter == index;
+    return GestureDetector(
+      onTap: () {
+        if (_selectedDateFilter != index) {
+          setState(() {
+            _selectedDateFilter = index;
+          });
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: isSelected ? forestGreen : const Color(0xFFF0EAE1),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 10.5,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+            color: isSelected ? Colors.white : const Color(0xFF6B746D),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Builds a visual breakdown bar chart of completed coping activities by category
+  Widget _buildCopingActivityEngagementCard() {
+    // Tally completions by category
+    final Map<String, int> counts = {};
+    for (final c in _activityCompletions) {
+      final act = ActivityCatalogue.getById(c.activityId);
+      final catLabel = act != null ? _humanizeCategory(act.category) : "Wellness";
+      counts[catLabel] = (counts[catLabel] ?? 0) + 1;
+    }
+
+    final totalCompleted = _activityCompletions.length;
+    final sortedEntries = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                "Coping Toolkit Engagement",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: forestGreen,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: matchaGreen.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  "$totalCompleted Completed",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: matchaGreen,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            "Evidence-informed micro-interventions completed across categories:",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 10.5,
+              color: const Color(0xFF8F9990),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          if (totalCompleted == 0)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAF7F2),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFEFE7DC)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.self_improvement_rounded, color: matchaGreen, size: 24),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      "No coping exercises logged yet. Visit Activities to explore 1-5 minute gentle practices.",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        color: const Color(0xFF6B746D),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            ...sortedEntries.take(5).map((entry) {
+              final double ratio = totalCompleted > 0 ? (entry.value / totalCompleted).clamp(0.0, 1.0) : 0.0;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 9.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          entry.key,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: forestGreen,
+                          ),
+                        ),
+                        Text(
+                          "${entry.value} (${(ratio * 100).toInt()}%)",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: matchaGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: Stack(
+                        children: [
+                          Container(
+                            height: 7,
+                            width: double.infinity,
+                            color: const Color(0xFFF0EBE1),
+                          ),
+                          FractionallySizedBox(
+                            widthFactor: ratio,
+                            child: Container(
+                              height: 7,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    matchaGreen.withValues(alpha: 0.8),
+                                    matchaGreen,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _humanizeCategory(ActivityCategory cat) {
+    switch (cat) {
+      case ActivityCategory.mood:
+        return "Mood Lift";
+      case ActivityCategory.anxiety:
+        return "Anxiety Relief";
+      case ActivityCategory.overwhelm:
+        return "Overwhelm & Calming";
+      case ActivityCategory.sleep:
+        return "Sleep & Rest";
+      case ActivityCategory.thoughts:
+        return "Cognitive Grounding";
+      case ActivityCategory.maternalConfidence:
+        return "Maternal Confidence";
+      case ActivityCategory.bonding:
+        return "Infant Bonding";
+      case ActivityCategory.socialSupport:
+        return "Social Support";
+      case ActivityCategory.relationships:
+        return "Partner Dynamics";
+      case ActivityCategory.physicalWellbeing:
+        return "Physical Recovery";
+    }
   }
 
   // ==========================================
