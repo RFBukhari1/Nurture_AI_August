@@ -10,7 +10,7 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 /// initialization so that the repository and UI remain completely platform-agnostic.
 class DatabaseHelper {
   static const String _databaseName = 'nurture_ai.db';
-  static const int _databaseVersion = 3;
+  static const int _databaseVersion = 4;
 
   // Table & Column names - EPDS
   static const String tableEpdsAssessments = 'epds_assessments';
@@ -53,6 +53,38 @@ class DatabaseHelper {
   static const String colDurationSeconds = 'duration_seconds';
   static const String colFeedback = 'feedback';
   static const String colActCompCreatedAt = 'created_at';
+
+  // Table & Column names - Offline Medication Reminders (SRDS §3.1.4 & §5.4.6)
+  static const String tableMedicationReminders = 'medication_reminders';
+  static const String colMedId = 'medicine_id';
+  static const String colMedUserId = 'user_id';
+  static const String colMedName = 'name';
+  static const String colMedDosage = 'dosage';
+  static const String colMedUnit = 'unit';
+  static const String colMedFrequency = 'frequency';
+  static const String colMedTiming = 'timing';
+  static const String colMedScheduledTimes = 'scheduled_times';
+  static const String colMedStartDate = 'start_date';
+  static const String colMedEndDate = 'end_date';
+  static const String colMedNotes = 'notes';
+  static const String colMedIconType = 'icon_type';
+  static const String colMedIsActive = 'is_active';
+  static const String colMedCreatedAt = 'created_at';
+  static const String colMedUpdatedAt = 'updated_at';
+
+  // Table & Column names - Offline Medication Intake History
+  static const String tableMedicationHistory = 'medication_history';
+  static const String colHistId = 'history_id';
+  static const String colHistUserId = 'user_id';
+  static const String colHistMedId = 'medicine_id';
+  static const String colHistMedName = 'medicine_name';
+  static const String colHistDateStr = 'scheduled_date_str';
+  static const String colHistTimeStr = 'scheduled_time';
+  static const String colHistStatus = 'status'; // taken, skipped, snoozed, pending
+  static const String colHistTakenAt = 'taken_at';
+  static const String colHistNotes = 'notes';
+  static const String colHistIconType = 'icon_type';
+  static const String colHistCreatedAt = 'created_at';
 
   // Singleton instance
   DatabaseHelper._internal();
@@ -153,6 +185,9 @@ class DatabaseHelper {
 
     // Table 3: Activity Completions
     await _createActivityCompletionsTable(db);
+
+    // Table 4 & 5: Offline Medication Reminders & History (SRDS §3.1.4 & §5.4.6)
+    await _createMedicationTables(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -162,6 +197,69 @@ class DatabaseHelper {
     if (oldVersion < 3) {
       await _createActivityCompletionsTable(db);
     }
+    if (oldVersion < 4) {
+      await _createMedicationTables(db);
+    }
+  }
+
+  Future<void> _createMedicationTables(Database db) async {
+    // 1. Medication Reminders Definition Table
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableMedicationReminders (
+        $colMedId TEXT PRIMARY KEY,
+        $colMedUserId TEXT,
+        $colMedName TEXT NOT NULL,
+        $colMedDosage TEXT NOT NULL,
+        $colMedUnit TEXT NOT NULL,
+        $colMedFrequency TEXT NOT NULL,
+        $colMedTiming TEXT NOT NULL,
+        $colMedScheduledTimes TEXT NOT NULL,
+        $colMedStartDate TEXT NOT NULL,
+        $colMedEndDate TEXT,
+        $colMedNotes TEXT,
+        $colMedIconType TEXT NOT NULL,
+        $colMedIsActive INTEGER NOT NULL,
+        $colMedCreatedAt TEXT NOT NULL,
+        $colMedUpdatedAt TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_med_user ON $tableMedicationReminders ($colMedUserId)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_med_active ON $tableMedicationReminders ($colMedIsActive)
+    ''');
+
+    // 2. Medication Intake History Table
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableMedicationHistory (
+        $colHistId TEXT PRIMARY KEY,
+        $colHistUserId TEXT,
+        $colHistMedId TEXT NOT NULL,
+        $colHistMedName TEXT NOT NULL,
+        $colHistDateStr TEXT NOT NULL,
+        $colHistTimeStr TEXT NOT NULL,
+        $colHistStatus TEXT NOT NULL,
+        $colHistTakenAt TEXT,
+        $colHistNotes TEXT,
+        $colHistIconType TEXT NOT NULL,
+        $colHistCreatedAt TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_hist_date ON $tableMedicationHistory ($colHistDateStr DESC)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_hist_med ON $tableMedicationHistory ($colHistMedId)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_hist_user ON $tableMedicationHistory ($colHistUserId)
+    ''');
   }
 
   Future<void> _createActivityCompletionsTable(Database db) async {

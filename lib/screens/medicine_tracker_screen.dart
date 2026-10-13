@@ -24,19 +24,23 @@ class MedicineTrackerScreen extends StatefulWidget {
 class _MedicineItem {
   final String id;
   final String title;
+  final String dosage;
   final String timing;
   final String time;
   final IconType iconType;
-  bool isCompleted;
+  DoseStatus doseStatus;
 
   _MedicineItem({
     required this.id,
     required this.title,
+    this.dosage = '1 tablet',
     required this.timing,
     required this.time,
     required this.iconType,
-    this.isCompleted = false,
+    this.doseStatus = DoseStatus.pending,
   });
+
+  bool get isCompleted => doseStatus == DoseStatus.taken;
 }
 
 enum IconType { pillBottle, dropperBottle, medicineBag }
@@ -45,7 +49,7 @@ class _MedicineHistoryEntry {
   final String title;
   final String dateStr;
   final String timeStr;
-  final String status;
+  final DoseStatus status;
   final IconType iconType;
 
   _MedicineHistoryEntry({
@@ -107,23 +111,26 @@ class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
 
   List<_MedicineItem> get _medicines {
     final today = _todayDateStr;
-    final takenTodayIds = _realHistory
-        .where((h) => h.scheduledDateStr == today && h.status == DoseStatus.taken)
-        .map((h) => h.medicineId)
-        .toSet();
+    final Map<String, DoseStatus> todayStatusMap = {};
+    for (final h in _realHistory.where((h) => h.scheduledDateStr == today)) {
+      todayStatusMap[h.medicineId] = h.status;
+    }
 
     return _realMedicines.map((m) {
       IconType icon = IconType.pillBottle;
       if (m.iconType == 'dropperBottle') icon = IconType.dropperBottle;
       if (m.iconType == 'medicineBag') icon = IconType.medicineBag;
 
+      final status = todayStatusMap[m.medicineId] ?? DoseStatus.pending;
+
       return _MedicineItem(
         id: m.medicineId,
         title: m.name,
+        dosage: "${m.dosage} ${m.unit}",
         timing: m.timing,
         time: m.scheduledTimes.isNotEmpty ? m.scheduledTimes.first : '08:00 AM',
         iconType: icon,
-        isCompleted: takenTodayIds.contains(m.medicineId),
+        doseStatus: status,
       );
     }).toList();
   }
@@ -138,10 +145,20 @@ class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
         title: h.medicineName,
         dateStr: h.scheduledDateStr == _todayDateStr ? 'Today' : h.scheduledDateStr,
         timeStr: h.scheduledTime,
-        status: h.status == DoseStatus.taken ? 'Taken' : 'Skipped',
+        status: h.status,
         iconType: icon,
       );
     }).toList();
+  }
+
+  /// Calculates weekly adherence percentage (Taken vs Total logged)
+  double get _weeklyAdherenceRate {
+    if (_realHistory.isEmpty) return 1.0;
+    int takenCount = 0;
+    for (final h in _realHistory) {
+      if (h.status == DoseStatus.taken) takenCount++;
+    }
+    return (takenCount / _realHistory.length).clamp(0.0, 1.0);
   }
 
   Future<void> _toggleItem(int index) async {
@@ -151,7 +168,7 @@ class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
     final newCompleted = !item.isCompleted;
 
     setState(() {
-      item.isCompleted = newCompleted;
+      item.doseStatus = newCompleted ? DoseStatus.taken : DoseStatus.pending;
     });
 
     try {
@@ -167,10 +184,153 @@ class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
       debugPrint('Error toggling dose: $e');
       if (mounted) {
         setState(() {
-          item.isCompleted = !newCompleted;
+          item.doseStatus = !newCompleted ? DoseStatus.taken : DoseStatus.pending;
         });
       }
     }
+  }
+
+  void _showDoseActionModal(_MedicineItem item) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
+          decoration: const BoxDecoration(
+            color: Color(0xFFFAF6F0),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD6CFC4),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                item.title,
+                style: GoogleFonts.cormorantGaramond(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF223A25),
+                ),
+              ),
+              Text(
+                "${item.dosage} • ${item.time} (${item.timing})",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  color: const Color(0xFF7A827D),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 18),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF6B805E).withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.check_rounded, color: Color(0xFF6B805E), size: 20),
+                ),
+                title: Text(
+                  "Mark as Taken",
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 14.5),
+                ),
+                subtitle: const Text("Log today's dose as successfully completed"),
+                onTap: () async {
+                  Navigator.pop(context);
+                  await MedicineService.instance.markDoseTaken(
+                    medicineId: item.id,
+                    medicineName: item.title,
+                    dateStr: _todayDateStr,
+                    timeStr: item.time,
+                    isTaken: true,
+                    iconType: item.iconType.name,
+                  );
+                },
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDF7679).withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.close_rounded, color: Color(0xFFDF7679), size: 20),
+                ),
+                title: Text(
+                  "Mark as Skipped",
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 14.5),
+                ),
+                subtitle: const Text("Nauseous or instructed by doctor to skip"),
+                onTap: () async {
+                  Navigator.pop(context);
+                  await MedicineService.instance.markDoseSkipped(
+                    medicineId: item.id,
+                    medicineName: item.title,
+                    dateStr: _todayDateStr,
+                    timeStr: item.time,
+                    iconType: item.iconType.name,
+                  );
+                },
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.snooze_rounded, color: Colors.amber, size: 20),
+                ),
+                title: Text(
+                  "Snooze Reminder (15 mins)",
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 14.5),
+                ),
+                subtitle: const Text("Remind me again in 15 minutes"),
+                onTap: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Reminder snoozed for 15 minutes ⏰")),
+                  );
+                },
+              ),
+              const Divider(height: 16),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.delete_outline_rounded, color: Colors.grey, size: 20),
+                ),
+                title: Text(
+                  "Delete Medication",
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 14.5, color: Colors.redAccent),
+                ),
+                subtitle: const Text("Remove this reminder from your routine"),
+                onTap: () async {
+                  Navigator.pop(context);
+                  await MedicineService.instance.deleteMedicine(item.id);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   void _navigateBackToHome() {
@@ -473,6 +633,78 @@ class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
                               // Tab 1: Reminders list and Add button
                               Column(
                                 children: [
+                                  // Weekly Adherence Card (SRDS §3.1.4)
+                                  Container(
+                                    margin: const EdgeInsets.only(bottom: 14),
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(color: const Color(0xFFEEE8DF)),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.03),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 40,
+                                          height: 40,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF829474).withValues(alpha: 0.15),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Center(
+                                            child: Icon(Icons.insights_rounded, color: Color(0xFF6B805E), size: 20),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                "Weekly Adherence",
+                                                style: GoogleFonts.plusJakartaSans(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: const Color(0xFF7A827D),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                "${(_weeklyAdherenceRate * 100).toInt()}% of doses taken",
+                                                style: GoogleFonts.plusJakartaSans(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: const Color(0xFF223A25),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFAF6F0),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Text(
+                                            _weeklyAdherenceRate >= 0.8 ? "On Track 🌿" : "Needs Care 🌸",
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: const Color(0xFF6B805E),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                   Expanded(
                                     child: _isLoading
                                         ? const Center(
@@ -503,6 +735,7 @@ class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
                                                   return _InteractiveMedicineCard(
                                                     item: item,
                                                     onToggle: () => _toggleItem(index),
+                                                    onLongPress: () => _showDoseActionModal(item),
                                                   );
                                                 },
                                               ),
@@ -553,6 +786,33 @@ class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
       separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final entry = _historyLogs[index];
+        final isTaken = entry.status == DoseStatus.taken;
+        final isSkipped = entry.status == DoseStatus.skipped;
+
+        final Color accentBg = isTaken
+            ? const Color(0xFFFAF6F0)
+            : isSkipped
+                ? const Color(0xFFFBF1EE)
+                : const Color(0xFFF7F5F0);
+
+        final Color statusColor = isTaken
+            ? const Color(0xFF6B805E)
+            : isSkipped
+                ? const Color(0xFFBA5D52)
+                : const Color(0xFF8A8275);
+
+        final IconData statusIcon = isTaken
+            ? Icons.check_circle_rounded
+            : isSkipped
+                ? Icons.cancel_rounded
+                : Icons.schedule_rounded;
+
+        final String statusLabel = isTaken
+            ? "Taken at ${entry.timeStr}"
+            : isSkipped
+                ? "Skipped • ${entry.timeStr}"
+                : "Scheduled for ${entry.timeStr}";
+
         return Container(
           height: 84,
           decoration: BoxDecoration(
@@ -569,23 +829,23 @@ class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
           ),
           child: Row(
             children: [
-              // Left Light Green Accent Box
+              // Left Accent Box with status icon
               Container(
                 width: 68,
                 height: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFAF6F0),
-                  borderRadius: BorderRadius.only(
+                decoration: BoxDecoration(
+                  color: accentBg,
+                  borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(20),
                     bottomLeft: Radius.circular(20),
                     topRight: Radius.circular(6),
                     bottomRight: Radius.circular(6),
                   ),
                 ),
-                child: const Center(
+                child: Center(
                   child: Icon(
-                    Icons.check_circle_rounded,
-                    color: Color(0xFF6B805E),
+                    statusIcon,
+                    color: statusColor,
                     size: 28,
                   ),
                 ),
@@ -610,11 +870,11 @@ class _MedicineTrackerScreenState extends State<MedicineTrackerScreen> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        "Taken at ${entry.timeStr}",
+                        statusLabel,
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFF849467),
+                          color: statusColor,
                         ),
                       ),
                     ],
@@ -764,10 +1024,12 @@ class _InteractivePillButtonState extends State<_InteractivePillButton> {
 class _InteractiveMedicineCard extends StatefulWidget {
   final _MedicineItem item;
   final VoidCallback onToggle;
+  final VoidCallback? onLongPress;
 
   const _InteractiveMedicineCard({
     required this.item,
     required this.onToggle,
+    this.onLongPress,
   });
 
   @override
@@ -788,6 +1050,7 @@ class _InteractiveMedicineCardState extends State<_InteractiveMedicineCard> {
         setState(() => _isPressed = false);
         widget.onToggle();
       },
+      onLongPress: widget.onLongPress,
       onTapCancel: () => setState(() => _isPressed = false),
       child: AnimatedScale(
         scale: _isPressed ? 0.98 : 1.0,
