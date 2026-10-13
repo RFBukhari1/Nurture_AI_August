@@ -1,15 +1,25 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
+import 'epds_result_screen.dart';
+import '../services/epds_scoring_service.dart';
+import '../services/epds_service.dart';
+import '../repositories/epds_repository.dart';
+import '../services/tts_service.dart';
 
 /// Single EPDS Option model
 class EpdsOption {
   final String text;
+  final String urduText;
+  final String emoji;
   final int points;
 
   const EpdsOption({
     required this.text,
+    required this.urduText,
+    required this.emoji,
     required this.points,
   });
 }
@@ -18,115 +28,356 @@ class EpdsOption {
 class EpdsQuestion {
   final int id;
   final String question;
+  final String urduQuestion;
+  final IconData icon;
   final List<EpdsOption> options;
 
   const EpdsQuestion({
     required this.id,
     required this.question,
+    required this.urduQuestion,
+    required this.icon,
     required this.options,
   });
+
+  /// Scene background illustration for this question (Q1..Q10)
+  String get backgroundAsset => 'assets/images/epds_wide_q$id.png';
+
+  /// Custom illustrated mood emoji asset for an option based on question group & points (0..3)
+  String optionEmojiAsset(int points) {
+    final clampedPts = points.clamp(0, 3);
+    if (id <= 2) {
+      return 'assets/images/epds_icon_q1_2_pts$clampedPts.png';
+    } else if (id <= 5) {
+      return 'assets/images/epds_icon_q3_5_pts$clampedPts.png';
+    } else if (id <= 9) {
+      return 'assets/images/epds_icon_q6_9_pts$clampedPts.png';
+    } else {
+      return 'assets/images/epds_icon_q10_pts$clampedPts.png';
+    }
+  }
 }
 
-/// The 10 standard EPDS questions with exact wording & scoring
+/// The 10 standard EPDS questions with exact wording & scoring (Bilingual English & Urdu)
 const List<EpdsQuestion> kEpdsQuestions = [
   EpdsQuestion(
     id: 1,
     question: "I have been able to laugh and see the funny side of things",
+    urduQuestion: "میں کھل کر ہنس پائی ہوں اور باتوں میں خوشی محسوس کر سکی ہوں",
+    icon: Icons.emoji_emotions_rounded,
     options: [
-      EpdsOption(text: "As much as I always could", points: 0),
-      EpdsOption(text: "Not quite so much now", points: 1),
-      EpdsOption(text: "Definitely not so much now", points: 2),
-      EpdsOption(text: "Not at all", points: 3),
+      EpdsOption(
+        text: "As much as I always could",
+        urduText: "جتنا پہلے ہنستی تھی",
+        emoji: "😄",
+        points: 0,
+      ),
+      EpdsOption(
+        text: "Not quite so much now",
+        urduText: "اب اتنا نہیں",
+        emoji: "🙂",
+        points: 1,
+      ),
+      EpdsOption(
+        text: "Definitely not so much now",
+        urduText: "اب پہلے سے کافی کم",
+        emoji: "😐",
+        points: 2,
+      ),
+      EpdsOption(
+        text: "Not at all",
+        urduText: "بالکل بھی نہیں",
+        emoji: "😔",
+        points: 3,
+      ),
     ],
   ),
   EpdsQuestion(
     id: 2,
     question: "I have looked forward with enjoyment to things",
+    urduQuestion: "مجھے اچھی باتوں اور کاموں کا شوق اور خوشی رہی ہے",
+    icon: Icons.auto_awesome_rounded,
     options: [
-      EpdsOption(text: "As much as I ever did", points: 0),
-      EpdsOption(text: "Rather less than I used to", points: 1),
-      EpdsOption(text: "Definitely less than I used to", points: 2),
-      EpdsOption(text: "Hardly at all", points: 3),
+      EpdsOption(
+        text: "As much as I ever did",
+        urduText: "جتنی پہلے ہوتی تھی",
+        emoji: "😊",
+        points: 0,
+      ),
+      EpdsOption(
+        text: "Rather less than I used to",
+        urduText: "پہلے سے تھوڑا کم",
+        emoji: "🙂",
+        points: 1,
+      ),
+      EpdsOption(
+        text: "Definitely less than I used to",
+        urduText: "پہلے سے کافی کم",
+        emoji: "😕",
+        points: 2,
+      ),
+      EpdsOption(
+        text: "Hardly at all",
+        urduText: "بالکل نہ ہونے کے برابر",
+        emoji: "😞",
+        points: 3,
+      ),
     ],
   ),
   EpdsQuestion(
     id: 3,
     question: "I have felt scared or panicky for no very good reason",
+    urduQuestion: "مجھے بلاوجہ ڈر یا گھبراہٹ محسوس ہوئی ہے",
+    icon: Icons.notifications_active_rounded,
     options: [
-      EpdsOption(text: "Yes, quite a lot", points: 3),
-      EpdsOption(text: "Yes, sometimes", points: 2),
-      EpdsOption(text: "No, not much", points: 1),
-      EpdsOption(text: "No, not at all", points: 0),
+      EpdsOption(
+        text: "Yes, quite a lot",
+        urduText: "ہاں، بہت زیادہ",
+        emoji: "😰",
+        points: 3,
+      ),
+      EpdsOption(
+        text: "Yes, sometimes",
+        urduText: "ہاں، کبھی کبھی",
+        emoji: "😟",
+        points: 2,
+      ),
+      EpdsOption(
+        text: "No, not much",
+        urduText: "نہیں، کچھ خاص نہیں",
+        emoji: "🙂",
+        points: 1,
+      ),
+      EpdsOption(
+        text: "No, not at all",
+        urduText: "نہیں، بالکل بھی نہیں",
+        emoji: "😌",
+        points: 0,
+      ),
     ],
   ),
   EpdsQuestion(
     id: 4,
     question: "I have blamed myself unnecessarily when things went wrong",
+    urduQuestion: "کچھ بھی غلط ہونے پر میں نے بلاوجہ خود کو ہی قصوروار سمجھا ہے",
+    icon: Icons.psychology_alt_rounded,
     options: [
-      EpdsOption(text: "Yes, most of the time", points: 3),
-      EpdsOption(text: "Yes, some of the time", points: 2),
-      EpdsOption(text: "Not very often", points: 1),
-      EpdsOption(text: "No, never", points: 0),
+      EpdsOption(
+        text: "Yes, most of the time",
+        urduText: "ہاں، زیادہ تر وقت",
+        emoji: "😣",
+        points: 3,
+      ),
+      EpdsOption(
+        text: "Yes, some of the time",
+        urduText: "ہاں، کبھی کبھی",
+        emoji: "🙁",
+        points: 2,
+      ),
+      EpdsOption(
+        text: "Not very often",
+        urduText: "بہت کم",
+        emoji: "🙂",
+        points: 1,
+      ),
+      EpdsOption(
+        text: "No, never",
+        urduText: "نہیں، کبھی بھی نہیں",
+        emoji: "😌",
+        points: 0,
+      ),
     ],
   ),
   EpdsQuestion(
     id: 5,
     question: "I have been anxious or worried for no good reason",
+    urduQuestion: "میں کسی وجہ کے بغیر ہی پریشان یا بے چین رہی ہوں",
+    icon: Icons.psychology_rounded,
     options: [
-      EpdsOption(text: "No, not at all", points: 0),
-      EpdsOption(text: "Hardly ever", points: 1),
-      EpdsOption(text: "Yes, sometimes", points: 2),
-      EpdsOption(text: "Yes, very often", points: 3),
+      EpdsOption(
+        text: "No, not at all",
+        urduText: "نہیں، بالکل بھی نہیں",
+        emoji: "😌",
+        points: 0,
+      ),
+      EpdsOption(
+        text: "Hardly ever",
+        urduText: "بہت ہی کم",
+        emoji: "🙂",
+        points: 1,
+      ),
+      EpdsOption(
+        text: "Yes, sometimes",
+        urduText: "ہاں، کبھی کبھی",
+        emoji: "😟",
+        points: 2,
+      ),
+      EpdsOption(
+        text: "Yes, very often",
+        urduText: "ہاں، اکثر",
+        emoji: "😰",
+        points: 3,
+      ),
     ],
   ),
   EpdsQuestion(
     id: 6,
     question: "Things have been getting on top of me",
+    urduQuestion: "مجھے لگا ہے کہ کام اور ذمہ داریاں مجھ سے سنبھالی نہیں جا رہیں",
+    icon: Icons.waves_rounded,
     options: [
-      EpdsOption(text: "Yes, most of the time I haven't coped at all", points: 3),
-      EpdsOption(text: "Yes, sometimes I haven't coped as well", points: 2),
-      EpdsOption(text: "No, most of the time I have coped well", points: 1),
-      EpdsOption(text: "No, I have been coping as well as ever", points: 0),
+      EpdsOption(
+        text: "Yes, most of the time I haven't coped at all",
+        urduText: "ہاں، زیادہ تر وقت مجھ سے کچھ بھی نہیں سنبھالا گیا",
+        emoji: "😫",
+        points: 3,
+      ),
+      EpdsOption(
+        text: "Yes, sometimes I haven't coped as well",
+        urduText: "ہاں، کبھی کبھی میں ٹھیک سے نہیں سنبھال پائی",
+        emoji: "😣",
+        points: 2,
+      ),
+      EpdsOption(
+        text: "No, most of the time I have coped well",
+        urduText: "نہیں، زیادہ تر میں نے سب ٹھیک سے سنبھال لیا",
+        emoji: "🙂",
+        points: 1,
+      ),
+      EpdsOption(
+        text: "No, I have been coping as well as ever",
+        urduText: "نہیں، میں پہلے کی طرح سب کچھ آرام سے سنبھال رہی ہوں",
+        emoji: "😊",
+        points: 0,
+      ),
     ],
   ),
   EpdsQuestion(
     id: 7,
     question: "I have been so unhappy that I have had difficulty sleeping",
+    urduQuestion: "میں اتنی اداس یا پریشان رہی ہوں کہ مجھے ٹھیک سے نیند نہیں آئی",
+    icon: Icons.bedtime_rounded,
     options: [
-      EpdsOption(text: "Yes, most of the time", points: 3),
-      EpdsOption(text: "Yes, sometimes", points: 2),
-      EpdsOption(text: "Not very often", points: 1),
-      EpdsOption(text: "No, not at all", points: 0),
+      EpdsOption(
+        text: "Yes, most of the time",
+        urduText: "ہاں، زیادہ تر وقت",
+        emoji: "😫",
+        points: 3,
+      ),
+      EpdsOption(
+        text: "Yes, sometimes",
+        urduText: "ہاں، کبھی کبھی",
+        emoji: "😕",
+        points: 2,
+      ),
+      EpdsOption(
+        text: "Not very often",
+        urduText: "بہت کم",
+        emoji: "🙂",
+        points: 1,
+      ),
+      EpdsOption(
+        text: "No, not at all",
+        urduText: "نہیں، بالکل بھی نہیں",
+        emoji: "😴",
+        points: 0,
+      ),
     ],
   ),
   EpdsQuestion(
     id: 8,
     question: "I have felt sad or miserable",
+    urduQuestion: "میرا دل اداس اور بوجھل رہا ہے",
+    icon: Icons.cloud_rounded,
     options: [
-      EpdsOption(text: "Yes, most of the time", points: 3),
-      EpdsOption(text: "Yes, quite often", points: 2),
-      EpdsOption(text: "Not very often", points: 1),
-      EpdsOption(text: "No, not at all", points: 0),
+      EpdsOption(
+        text: "Yes, most of the time",
+        urduText: "ہاں، زیادہ تر وقت",
+        emoji: "😢",
+        points: 3,
+      ),
+      EpdsOption(
+        text: "Yes, quite often",
+        urduText: "ہاں، اکثر",
+        emoji: "😔",
+        points: 2,
+      ),
+      EpdsOption(
+        text: "Not very often",
+        urduText: "بہت کم",
+        emoji: "😐",
+        points: 1,
+      ),
+      EpdsOption(
+        text: "No, not at all",
+        urduText: "نہیں، بالکل بھی نہیں",
+        emoji: "😊",
+        points: 0,
+      ),
     ],
   ),
   EpdsQuestion(
     id: 9,
     question: "I have been so unhappy that I have been crying",
+    urduQuestion: "میں اتنی اداس رہی ہوں کہ مجھے رونا آتا رہا ہے",
+    icon: Icons.water_drop_rounded,
     options: [
-      EpdsOption(text: "Yes, most of the time", points: 3),
-      EpdsOption(text: "Yes, quite often", points: 2),
-      EpdsOption(text: "Only occasionally", points: 1),
-      EpdsOption(text: "No, never", points: 0),
+      EpdsOption(
+        text: "Yes, most of the time",
+        urduText: "ہاں، زیادہ تر وقت",
+        emoji: "😭",
+        points: 3,
+      ),
+      EpdsOption(
+        text: "Yes, quite often",
+        urduText: "ہاں، اکثر",
+        emoji: "😢",
+        points: 2,
+      ),
+      EpdsOption(
+        text: "Only occasionally",
+        urduText: "صرف کبھی کبھی",
+        emoji: "🥺",
+        points: 1,
+      ),
+      EpdsOption(
+        text: "No, never",
+        urduText: "نہیں، کبھی بھی نہیں",
+        emoji: "😊",
+        points: 0,
+      ),
     ],
   ),
   EpdsQuestion(
     id: 10,
     question: "The thought of harming myself has occurred to me",
+    urduQuestion: "میرے دل میں خود کو نقصان پہنچانے کا خیال آیا ہے",
+    icon: Icons.health_and_safety_rounded,
     options: [
-      EpdsOption(text: "Yes, quite often", points: 3),
-      EpdsOption(text: "Sometimes", points: 2),
-      EpdsOption(text: "Hardly ever", points: 1),
-      EpdsOption(text: "Never", points: 0),
+      EpdsOption(
+        text: "Yes, quite often",
+        urduText: "ہاں، اکثر",
+        emoji: "💔",
+        points: 3,
+      ),
+      EpdsOption(
+        text: "Sometimes",
+        urduText: "کبھی کبھی",
+        emoji: "😟",
+        points: 2,
+      ),
+      EpdsOption(
+        text: "Hardly ever",
+        urduText: "بہت ہی کم",
+        emoji: "🙂",
+        points: 1,
+      ),
+      EpdsOption(
+        text: "Never",
+        urduText: "کبھی بھی نہیں",
+        emoji: "😊",
+        points: 0,
+      ),
     ],
   ),
 ];
@@ -146,12 +397,33 @@ class EpdsQuizScreen extends StatefulWidget {
 class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
   late int _currentIndex;
   final Map<int, int> _selectedOptionIndices = {};
-  bool _isSubmitted = false;
+  bool _isSubmitting = false;
+  bool _isUrdu = false;
+  final TtsService _ttsService = TtsService();
+  String? _playingText;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialQuestionIndex;
+  }
+
+  @override
+  void dispose() {
+    _ttsService.stop();
+    super.dispose();
+  }
+
+  void _playSpeech(String text) {
+    setState(() {
+      if (_playingText == text) {
+        _playingText = null;
+        _ttsService.stop();
+      } else {
+        _playingText = text;
+        _ttsService.speak(text, isUrdu: _isUrdu);
+      }
+    });
   }
 
   void _onSelectOption(int questionIndex, int optionIndex) {
@@ -160,20 +432,116 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
     });
   }
 
-  void _nextQuestion() {
+  Future<void> _nextQuestion() async {
+    _ttsService.stop();
+    _playingText = null;
     if (_currentIndex < kEpdsQuestions.length - 1) {
       setState(() {
         _currentIndex++;
       });
-    } else {
-      // Completed all 10 questions -> show result
-      setState(() {
-        _isSubmitted = true;
-      });
+      return;
+    }
+
+    // On final question: ensure all 10 questions are answered
+    for (int i = 0; i < kEpdsQuestions.length; i++) {
+      if (!_selectedOptionIndices.containsKey(i)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _isUrdu
+                  ? "جمع کرنے سے پہلے سوال ${i + 1} کا جواب دے دیں۔"
+                  : "Please answer Question ${i + 1} before submitting.",
+              style: _isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 13, height: 1.8) : null,
+            ),
+            backgroundColor: const Color(0xFFB32631),
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        setState(() {
+          _currentIndex = i;
+        });
+        return;
+      }
+    }
+
+    if (_isSubmitting) return;
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      final responses = List.generate(10, (i) => _selectedOptionIndices[i]!);
+      final localEvaluation = EpdsScoringService.evaluateAssessment(responses: responses);
+
+      // Save to Firebase backend (Firestore: users/{uid}/epds_assessments/{assessmentId})
+      final savedAssessment = await EpdsService.instance.saveAssessment(
+        responses: responses,
+        totalScore: localEvaluation.totalScore,
+        item10Score: localEvaluation.item10Score,
+        riskLevel: localEvaluation.riskLevel,
+        completedAt: localEvaluation.completedAt,
+      );
+
+      // Also persist to local SQLite for offline access
+      try {
+        await LocalEpdsRepository().saveAssessment(savedAssessment);
+      } catch (e) {
+        debugPrint('Local SQLite caching error: $e');
+      }
+
+      if (!mounted) return;
+
+      // Navigate to EPDS Result Screen with the exact matching assessment data
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => EpdsResultScreen(
+            assessment: savedAssessment,
+            totalScore: savedAssessment.totalScore,
+            anxietyScore: _anxietyScore,
+            q10Score: savedAssessment.item10Score,
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('[EpdsQuizScreen] Assessment save error: $e');
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+
+        String userMessage;
+        if (e is FirebaseAuthException && e.code == 'unauthenticated') {
+          userMessage = _isUrdu
+              ? "نتیجہ محفوظ کرنے کے لیے براہ کرم پہلے لاگ ان کریں۔"
+              : "Please log in to save your EPDS assessment.";
+        } else if (e is FirebaseException && e.code == 'permission-denied') {
+          userMessage = _isUrdu
+              ? "نتیجہ محفوظ کرنے کی اجازت نہیں ہے۔"
+              : "Permission denied while saving assessment.";
+        } else {
+          userMessage = _isUrdu
+              ? "نتیجہ محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
+              : "Failed to save assessment. Please check your connection and try again.";
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage,
+              style: _isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 13, height: 1.8) : null,
+            ),
+            backgroundColor: const Color(0xFFB32631),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
   void _previousQuestion() {
+    _ttsService.stop();
+    _playingText = null;
     if (_currentIndex > 0) {
       setState(() {
         _currentIndex--;
@@ -191,27 +559,21 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
     }
   }
 
-  int get _totalScore {
+  int get _anxietyScore {
     int score = 0;
-    _selectedOptionIndices.forEach((questionIdx, optionIdx) {
-      if (questionIdx < kEpdsQuestions.length) {
-        score += kEpdsQuestions[questionIdx].options[optionIdx].points;
+    // Questions 3, 4, 5 correspond to indices 2, 3, 4
+    for (int i = 2; i <= 4; i++) {
+      final selectedOpt = _selectedOptionIndices[i];
+      if (selectedOpt != null) {
+        score += EpdsScoringService.scoreItem(i, selectedOpt);
       }
-    });
+    }
     return score;
-  }
-
-  void _restartQuiz() {
-    setState(() {
-      _currentIndex = 0;
-      _selectedOptionIndices.clear();
-      _isSubmitted = false;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    const sageBackgroundColor = Color(0xFF859567);
+    const backgroundColor = Color(0xFF859567);
 
     return Scaffold(
       backgroundColor: const Color(0xFFECE7DF),
@@ -225,181 +587,620 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
           height: double.infinity,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: sageBackgroundColor,
+            color: backgroundColor,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
+                color: Colors.black.withValues(alpha: 0.15),
                 blurRadius: 25,
                 offset: const Offset(0, 8),
               ),
             ],
           ),
           child: SafeArea(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: _isSubmitted ? _buildResultView() : _buildQuizView(),
-            ),
+            child: _buildQuestionView(),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildQuizView() {
+  /// Single Screen Question View (Fits 100% without scrolling)
+  Widget _buildQuestionView() {
     final question = kEpdsQuestions[_currentIndex];
     final selectedOptionIndex = _selectedOptionIndices[_currentIndex];
+    final questionsLeft = kEpdsQuestions.length - (_currentIndex + 1);
+    final progressPercent =
+        ((_currentIndex + 1) / kEpdsQuestions.length * 100).round();
 
     return Padding(
       key: ValueKey<int>(_currentIndex),
-      padding: const EdgeInsets.symmetric(horizontal: 26.0, vertical: 20.0),
+      padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 14.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.max,
         children: [
-          // Header Row with "epds assessment" title and top right lotus icon button
+          // Header Row with "epds assessment" title, Read Question Audio button, Language Toggle, and Close/Lotus button
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "epds",
-                    style: GoogleFonts.cormorantGaramond(
-                      fontSize: 38,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      height: 1.05,
-                      letterSpacing: -0.2,
-                    ),
+                    _isUrdu ? "ایڈنبرگ" : "epds",
+                    style: _isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            height: 1.55,
+                          )
+                        : GoogleFonts.cormorantGaramond(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            height: 1.05,
+                            letterSpacing: -0.2,
+                          ),
                   ),
                   Text(
-                    "assessment",
-                    style: GoogleFonts.cormorantGaramond(
-                      fontSize: 38,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      height: 1.05,
-                      letterSpacing: -0.2,
+                    _isUrdu ? "جائزہ" : "assessment",
+                    style: _isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            height: 1.55,
+                          )
+                        : GoogleFonts.cormorantGaramond(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            height: 1.05,
+                            letterSpacing: -0.2,
+                          ),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Speaker Audio Button to read question prompt
+                  Builder(
+                    builder: (context) {
+                      final qText = _isUrdu ? question.urduQuestion : question.question;
+                      final isQPlaying = _playingText == qText;
+
+                      return Semantics(
+                        button: true,
+                        label: _isUrdu ? "سوال سنیں" : "Read question",
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _playSpeech(qText),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: isQPlaying
+                                    ? Colors.white
+                                    : Colors.black.withValues(alpha: 0.18),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.30),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Center(
+                                child: Icon(
+                                  Icons.volume_up_rounded,
+                                  color: isQPlaying
+                                      ? const Color(0xFF243015)
+                                      : Colors.white,
+                                  size: 17,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
+
+                  // Language Toggle Switch (EN | اردو)
+                  Container(
+                    height: 34,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.30),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              if (_isUrdu) {
+                                _ttsService.stop();
+                                setState(() {
+                                  _playingText = null;
+                                  _isUrdu = false;
+                                });
+                              }
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color:
+                                    !_isUrdu ? Colors.white : Colors.transparent,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Text(
+                                "EN",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: !_isUrdu
+                                      ? const Color(0xFF243015)
+                                      : Colors.white.withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              if (!_isUrdu) {
+                                _ttsService.stop();
+                                setState(() {
+                                  _playingText = null;
+                                  _isUrdu = true;
+                                });
+                              }
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color:
+                                    _isUrdu ? Colors.white : Colors.transparent,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Text(
+                                "اردو",
+                                style: GoogleFonts.notoNastaliqUrdu(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  height: 1.4,
+                                  color: _isUrdu
+                                      ? const Color(0xFF243015)
+                                      : Colors.white.withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // Top Right Circle Outline Icon
+                  GestureDetector(
+                    onTap: () {
+                      _ttsService.stop();
+                      Navigator.of(context).pop();
+                    },
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.35),
+                          width: 1.2,
+                        ),
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.spa_outlined,
+                          color: Colors.white,
+                          size: 17,
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
-              // Top Right Circle Outline Icon
-              GestureDetector(
-                onTap: () {
-                  // Quick exit or info
-                  Navigator.of(context).pop();
-                },
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.35),
-                      width: 1.2,
-                    ),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.spa_outlined,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
 
-          const SizedBox(height: 32),
+          const SizedBox(height: 6),
 
-          // Question progress ("Question X of 10")
-          Text(
-            "Question ${_currentIndex + 1} of ${kEpdsQuestions.length}",
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withValues(alpha: 0.90),
+          // Progress Section: "Question X of 10" + "% (Y questions left)"
+          Directionality(
+            textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _isUrdu
+                      ? "${kEpdsQuestions.length} میں سے سوال ${_currentIndex + 1}"
+                      : "Question ${_currentIndex + 1} of ${kEpdsQuestions.length}",
+                  style: _isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          height: 1.6,
+                          color: Colors.white.withValues(alpha: 0.90),
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white.withValues(alpha: 0.90),
+                        ),
+                ),
+                Text(
+                  _isUrdu
+                      ? "$progressPercent% (${questionsLeft == 0 ? 'آخری سوال' : '$questionsLeft سوال باقی'})"
+                      : "$progressPercent% (${questionsLeft == 0 ? 'Final question' : '$questionsLeft left'})",
+                  style: _isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          height: 1.6,
+                          color: Colors.white.withValues(alpha: 0.95),
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white.withValues(alpha: 0.95),
+                        ),
+                ),
+              ],
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 5),
 
-          // Main Question Prompt Text
-          Text(
-            question.question,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-              height: 1.35,
-              letterSpacing: -0.1,
-            ),
-          ),
-
-          const SizedBox(height: 32),
-
-          // 4 Options List
-          Expanded(
-            child: ListView.separated(
-              physics: const BouncingScrollPhysics(),
-              itemCount: question.options.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 14),
-              itemBuilder: (context, index) {
-                final option = question.options[index];
-                final isSelected = selectedOptionIndex == index;
-
-                return GestureDetector(
-                  onTap: () => _onSelectOption(_currentIndex, index),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 22,
-                      vertical: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Colors.white
-                          : Colors.white.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(30),
-                      border: isSelected
-                          ? null
-                          : Border.all(
-                              color: Colors.white.withValues(alpha: 0.40),
-                              width: 1.2,
-                            ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.08),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ]
-                          : [],
-                    ),
-                    child: Text(
-                      option.text,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 15.5,
-                        fontWeight:
-                            isSelected ? FontWeight.bold : FontWeight.w600,
-                        color: isSelected
-                            ? const Color(0xFF243015)
-                            : Colors.white,
-                      ),
-                    ),
-                  ),
+          // Horizontal Animated Linear Progress Bar
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: TweenAnimationBuilder<double>(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeInOut,
+              tween: Tween<double>(
+                begin: 0,
+                end: (_currentIndex + 1) / kEpdsQuestions.length,
+              ),
+              builder: (context, progressVal, _) {
+                return LinearProgressIndicator(
+                  value: progressVal,
+                  minHeight: 5,
+                  backgroundColor: Colors.white.withValues(alpha: 0.22),
+                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                 );
               },
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 2),
 
-          // Bottom Action Row (Back outline pill & White solid Circle Arrow button)
+          // Scene Background Illustration (full horizontal width between progress bar and question text, unobstructed)
+          Expanded(
+            flex: 42,
+            child: SizedBox(
+              width: double.infinity,
+              child: Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  // Full-width horizontal illustration blended at top and bottom into sage green
+                  Positioned(
+                    top: -4,
+                    bottom: -2,
+                    left: -22,
+                    right: -22,
+                    child: Image.asset(
+                      question.backgroundAsset,
+                      fit: BoxFit.fill,
+                      alignment: Alignment.center,
+                      errorBuilder: (context, error, stackTrace) => Center(
+                        child: Icon(
+                          question.icon,
+                          color: Colors.white,
+                          size: 36,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 5),
+
+          // Main Question Prompt Text + Inline Audio Button (below the picture, never overlapping it)
+          Directionality(
+            textDirection: _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    _isUrdu ? question.urduQuestion : question.question,
+                    textAlign: TextAlign.center,
+                    style: _isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 14.0,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            height: 1.6,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 15.0,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            height: 1.18,
+                            letterSpacing: -0.1,
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Builder(
+                  builder: (context) {
+                    final qText = _isUrdu ? question.urduQuestion : question.question;
+                    final isQPlaying = _playingText == qText;
+
+                    return Semantics(
+                      button: true,
+                      label: _isUrdu ? "سوال سنیں" : "Listen to question",
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _playSpeech(qText),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: isQPlaying
+                                  ? const Color(0xFF243015)
+                                  : Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.12),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Center(
+                              child: Icon(
+                                Icons.volume_up_rounded,
+                                color: isQPlaying
+                                    ? Colors.white
+                                    : const Color(0xFF4A5634),
+                                size: 16,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 5),
+
+          // 4 Options List with Large Custom Illustrated Mood Portraits & Audio Read Button
+          Expanded(
+            flex: 58,
+            child: Column(
+              children: List.generate(question.options.length, (index) {
+                final option = question.options[index];
+                final isSelected = selectedOptionIndex == index;
+                final emojiAsset = question.optionEmojiAsset(option.points);
+
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2.5),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: double.infinity,
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 3,
+                        end: 8,
+                        top: 2,
+                        bottom: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(18),
+                        border: isSelected
+                            ? null
+                            : Border.all(
+                                color: Colors.white.withValues(alpha: 0.45),
+                                width: 1.2,
+                              ),
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.10),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ]
+                            : [],
+                      ),
+                      child: Directionality(
+                        textDirection:
+                            _isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                        child: Row(
+                          children: [
+                            // Clickable option custom emoji portrait and text area
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _onSelectOption(_currentIndex, index),
+                                child: Row(
+                                  children: [
+                                    // Large custom illustrated mood portrait badge filling card height
+                                    AspectRatio(
+                                      aspectRatio: 1.22,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFDFBF7),
+                                          borderRadius: BorderRadius.circular(15),
+                                          border: Border.all(
+                                            color: isSelected
+                                                ? const Color(0xFFE6DEC8)
+                                                : Colors.white.withValues(alpha: 0.6),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(14),
+                                          child: Image.asset(
+                                            emojiAsset,
+                                            fit: BoxFit.cover,
+                                            alignment: Alignment.topCenter,
+                                            errorBuilder: (context, error, stackTrace) => Center(
+                                              child: Text(
+                                                option.emoji,
+                                                style: const TextStyle(fontSize: 22),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        _isUrdu ? option.urduText : option.text,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: _isUrdu
+                                            ? GoogleFonts.notoNastaliqUrdu(
+                                                fontSize: 12.5,
+                                                fontWeight: isSelected
+                                                    ? FontWeight.bold
+                                                    : FontWeight.w600,
+                                                color: isSelected
+                                                    ? const Color(0xFF243015)
+                                                    : Colors.white,
+                                                height: 1.6,
+                                              )
+                                            : GoogleFonts.plusJakartaSans(
+                                                fontSize: 13.0,
+                                                fontWeight: isSelected
+                                                    ? FontWeight.bold
+                                                    : FontWeight.w600,
+                                                color: isSelected
+                                                    ? const Color(0xFF243015)
+                                                    : Colors.white,
+                                                height: 1.18,
+                                              ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            // Dedicated Audio Speaker Button (independent tap target)
+                            Builder(
+                              builder: (context) {
+                                final optionText = _isUrdu ? option.urduText : option.text;
+                                final isOptPlaying = _playingText == optionText;
+
+                                return Semantics(
+                                  button: true,
+                                  label: _isUrdu ? "آپشن سنیں" : "Read option",
+                                  child: MouseRegion(
+                                    cursor: SystemMouseCursors.click,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => _playSpeech(optionText),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 200),
+                                        width: 30,
+                                        height: 30,
+                                        margin: const EdgeInsets.only(right: 4, left: 4),
+                                        decoration: BoxDecoration(
+                                          color: isOptPlaying
+                                              ? (isSelected
+                                                  ? const Color(0xFF243015)
+                                                  : Colors.white)
+                                              : (isSelected
+                                                  ? const Color(0xFF243015)
+                                                      .withValues(alpha: 0.10)
+                                                  : Colors.white.withValues(alpha: 0.18)),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Center(
+                                          child: Icon(
+                                            Icons.volume_up_rounded,
+                                            size: 15,
+                                            color: isOptPlaying
+                                                ? (isSelected
+                                                    ? Colors.white
+                                                    : const Color(0xFF243015))
+                                                : (isSelected
+                                                    ? const Color(0xFF243015)
+                                                    : Colors.white),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+
+          const SizedBox(height: 6),
+
+          // Bottom Action Row (Back outline pill & Next + White solid Circle Arrow button)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -407,11 +1208,11 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
               GestureDetector(
                 onTap: _previousQuestion,
                 child: Container(
-                  height: 52,
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: BorderRadius.circular(24),
                     border: Border.all(
                       color: Colors.white.withValues(alpha: 0.40),
                       width: 1.2,
@@ -419,233 +1220,108 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                   ),
                   child: Center(
                     child: Text(
-                      "Back",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
+                      _isUrdu ? "واپس" : "Back",
+                      style: _isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 13.0,
+                              fontWeight: FontWeight.w600,
+                              height: 1.6,
+                              color: Colors.white,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
                     ),
                   ),
                 ),
               ),
 
-              // Next / Proceed Button (White Circle with Arrow)
+              // Next / Proceed Button ("Next" label + White Circle with Arrow)
               GestureDetector(
-                onTap: selectedOptionIndex != null
-                    ? _nextQuestion
-                    : () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text("Please select an option to proceed"),
-                            duration: Duration(seconds: 1),
-                            backgroundColor: Color(0xFF4A5634),
-                          ),
-                        );
-                      },
+                onTap: _isSubmitting
+                    ? null
+                    : (selectedOptionIndex != null
+                        ? _nextQuestion
+                        : () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  _isUrdu
+                                      ? "آگے جانے کے لیے کوئی ایک جواب چنیں۔"
+                                      : "Please select an option to proceed",
+                                  style: _isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 13, height: 1.8) : null,
+                                ),
+                                duration: const Duration(seconds: 1),
+                                backgroundColor: const Color(0xFF4A5634),
+                              ),
+                            );
+                          }),
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 200),
-                  opacity: selectedOptionIndex != null ? 1.0 : 0.6,
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                  opacity: _isSubmitting
+                      ? 0.7
+                      : (selectedOptionIndex != null ? 1.0 : 0.6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _isSubmitting
+                            ? (_isUrdu ? "محفوظ ہو رہا ہے..." : "Saving...")
+                            : (_isUrdu ? "آگے" : "Next"),
+                        style: _isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                height: 1.6,
+                                color: Colors.white,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.12),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.arrow_forward_rounded,
-                        color: Color(0xFF243015),
-                        size: 24,
+                        child: Center(
+                          child: _isSubmitting
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Color(0xFF243015),
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: Color(0xFF243015),
+                                  size: 22,
+                                ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-        ],
-      ),
-    );
-  }
-
-  /// Results Screen shown upon completing all 10 EPDS questions
-  Widget _buildResultView() {
-    final score = _totalScore;
-
-    String categoryTitle;
-    String description;
-    Color alertColor;
-
-    if (score <= 9) {
-      categoryTitle = "Minimal Symptoms";
-      description =
-          "Your responses suggest low symptoms of distress or depression. Continue taking care of yourself and reaching out for support when needed.";
-      alertColor = const Color(0xFFDFF0D8);
-    } else if (score <= 12) {
-      categoryTitle = "Mild to Moderate Symptoms";
-      description =
-          "Your score indicates mild to moderate symptoms. It is very common post-birth. Sharing your feelings with a partner, friend, or doctor can be very helpful.";
-      alertColor = const Color(0xFFFCF8E3);
-    } else {
-      categoryTitle = "High Symptom Level";
-      description =
-          "Your responses indicate significant feelings of stress or sadness. You are not alone, mama. We strongly encourage talking with a healthcare professional.";
-      alertColor = const Color(0xFFF2DEDE);
-    }
-
-    return Padding(
-      padding: const EdgeInsets.all(28.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Spacer(),
-          Text(
-            "assessment",
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: 36,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          Text(
-            "complete",
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: 36,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.10),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Text(
-                  "YOUR EPDS SCORE",
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
-                    color: const Color(0xFF6B726E),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  "$score / 30",
-                  style: GoogleFonts.cormorantGaramond(
-                    fontSize: 48,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF243015),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: alertColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    categoryTitle,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF243015),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  description,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
-                    height: 1.4,
-                    color: const Color(0xFF555555),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          // Action Buttons
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _restartQuiz,
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Colors.white, width: 1.5),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                  ),
-                  child: Text(
-                    "Retake",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (context) => const HomeDashboardScreen(),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF243015),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                  ),
-                  child: Text(
-                    "Done",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
         ],
       ),
     );

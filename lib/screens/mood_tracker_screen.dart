@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../services/mood_service.dart';
 import 'home_dashboard_screen.dart';
 
 /// Screen: Mood Tracker ("what does today feel like?")
@@ -246,13 +247,25 @@ class _MoodTrackerScreenState extends State<MoodTrackerScreen> {
                                 ),
                               ),
                               ElevatedButton(
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          const HomeDashboardScreen(),
-                                    ),
-                                  );
+                                onPressed: () async {
+                                  final nav = Navigator.of(context);
+                                  if (_selectedMood != null) {
+                                    try {
+                                      await MoodService.instance.logMood(
+                                        mood: _selectedMood!,
+                                      );
+                                    } catch (e) {
+                                      debugPrint('[MoodTracker] Failed to log mood to Firestore: $e');
+                                    }
+                                  }
+                                  if (mounted) {
+                                    nav.pushReplacement(
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const HomeDashboardScreen(),
+                                      ),
+                                    );
+                                  }
                                 },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFF233219),

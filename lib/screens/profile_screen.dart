@@ -1,10 +1,10 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'badges_screen.dart';
 import 'home_dashboard_screen.dart';
 import 'splash_screen.dart';
+import '../services/auth_service.dart';
 
 /// Screen 20: Profile & Settings ("my profile")
 /// Recreates Reference Image 20 UI with 100% precision:
@@ -31,13 +31,11 @@ class _ProfileOptionItem {
   final String id;
   final String title;
   final IconData icon;
-  final VoidCallback? onTapAction;
 
   const _ProfileOptionItem({
     required this.id,
     required this.title,
     required this.icon,
-    this.onTapAction,
   });
 }
 
@@ -95,14 +93,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(
-                  builder: (context) => const SplashScreen(),
-                ),
-                (route) => false,
-              );
+            onPressed: () async {
+              await AuthService.instance.signOut();
+              if (context.mounted) {
+                Navigator.pop(context);
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(
+                    builder: (context) => const SplashScreen(),
+                  ),
+                  (route) => false,
+                );
+              }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFE07A7F),
@@ -138,6 +139,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) => _ProfileOptionDetailSheet(item: item),
     );
   }
@@ -529,99 +531,6 @@ class _LandscapeAvatarPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Pink Floral Stem & Soft Sage Green Layered Hills Vector Artwork (Right side)
-class _PinkFloralHillsVectorWidget extends StatelessWidget {
-  const _PinkFloralHillsVectorWidget();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _FloralHillsPainter(),
-    );
-  }
-}
-
-class _FloralHillsPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // LAYER 1: Sage Green Layered Hills (Bottom Right)
-    final hill1 = Paint()..color = const Color(0xFFBACAA9).withValues(alpha: 0.85);
-    final hill2 = Paint()..color = const Color(0xFFA4B494).withValues(alpha: 0.90);
-    final hill3 = Paint()..color = const Color(0xFF8C9C7B).withValues(alpha: 0.95);
-
-    // Back Hill 1
-    final path1 = Path();
-    path1.moveTo(w, h * 0.45);
-    path1.cubicTo(w * 0.4, h * 0.45, w * 0.2, h * 0.65, w * 0.3, h);
-    path1.lineTo(w, h);
-    path1.close();
-    canvas.drawPath(path1, hill1);
-
-    // Middle Hill 2
-    final path2 = Path();
-    path2.moveTo(w, h * 0.60);
-    path2.cubicTo(w * 0.3, h * 0.60, w * 0.1, h * 0.78, w * 0.15, h);
-    path2.lineTo(w, h);
-    path2.close();
-    canvas.drawPath(path2, hill2);
-
-    // Foreground Hill 3
-    final path3 = Path();
-    path3.moveTo(w, h * 0.75);
-    path3.cubicTo(w * 0.2, h * 0.75, 0, h * 0.88, 0, h);
-    path3.lineTo(w, h);
-    path3.close();
-    canvas.drawPath(path3, hill3);
-
-    // LAYER 2: Vertical Floral Stem & Translucent Pink Leaves
-    final stemPaint = Paint()
-      ..color = const Color(0xFF5A6D47)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..strokeCap = StrokeCap.round;
-
-    final leafPaint = Paint()
-      ..color = const Color(0xFFF8B3AF).withValues(alpha: 0.85)
-      ..style = PaintingStyle.fill;
-
-    // Main Stem
-    final stemPath = Path();
-    stemPath.moveTo(w * 0.55, h * 0.62);
-    stemPath.quadraticBezierTo(w * 0.55, h * 0.30, w * 0.55, h * 0.05);
-    canvas.drawPath(stemPath, stemPaint);
-
-    // Pair of translucent pink leaves along stem
-    final leafNodes = [
-      Offset(w * 0.55, h * 0.08),
-      Offset(w * 0.40, h * 0.15),
-      Offset(w * 0.70, h * 0.17),
-      Offset(w * 0.35, h * 0.26),
-      Offset(w * 0.75, h * 0.28),
-      Offset(w * 0.30, h * 0.37),
-      Offset(w * 0.78, h * 0.39),
-      Offset(w * 0.42, h * 0.48),
-    ];
-
-    for (final node in leafNodes) {
-      canvas.drawOval(
-        Rect.fromCenter(center: node, width: 22, height: 34),
-        leafPaint,
-      );
-      // Small stem line for leaf
-      canvas.drawLine(
-        Offset(w * 0.55, node.dy + 8),
-        node,
-        stemPaint..strokeWidth = 1.2,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
 
 /// Bottom Sheet for Profile Option Details
 class _ProfileOptionDetailSheet extends StatelessWidget {

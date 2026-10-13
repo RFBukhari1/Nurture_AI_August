@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
-import 'talk_sessions_screen.dart';
 
 /// Screen 17: Conversational Assessment ("let's talk")
 /// Recreates Reference Image 17 UI with 100% precision:
@@ -37,15 +36,6 @@ class _LetsTalkScreenState extends State<LetsTalkScreen> {
         ),
       );
     }
-  }
-
-  void _startAssessment() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => const _ConversationalAssessmentModal(),
-    );
   }
 
   @override
@@ -85,7 +75,6 @@ class _LetsTalkScreenState extends State<LetsTalkScreen> {
                     'assets/images/organic_blobs.png',
                     fit: BoxFit.contain,
                     alignment: Alignment.topLeft,
-                    filterQuality: FilterQuality.high,
                   ),
                 ),
               ),
@@ -100,7 +89,6 @@ class _LetsTalkScreenState extends State<LetsTalkScreen> {
                     'assets/images/lets_talk_top_vector.png',
                     fit: BoxFit.contain,
                     alignment: Alignment.bottomRight,
-                    filterQuality: FilterQuality.high,
                   ),
                 ),
               ),
@@ -116,7 +104,6 @@ class _LetsTalkScreenState extends State<LetsTalkScreen> {
                     'assets/images/lets_talk_bottom_vector.png',
                     fit: BoxFit.fill,
                     alignment: Alignment.bottomCenter,
-                    filterQuality: FilterQuality.high,
                   ),
                 ),
               ),
@@ -185,6 +172,17 @@ class _LetsTalkScreenState extends State<LetsTalkScreen> {
                         ),
                       ),
 
+                      const SizedBox(height: 16),
+
+                      Text(
+                        "This warm, conversational baseline check helps tailor NurtureAI support to your unique needs, completely dynamically.",
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          color: const Color(0xFF5A665E),
+                          height: 1.45,
+                        ),
+                      ),
+
                       const SizedBox(height: 28),
 
                       // Compact Left-Aligned "start conversation →" Button (Sits entirely in open left space without touching any vector)
@@ -202,7 +200,7 @@ class _LetsTalkScreenState extends State<LetsTalkScreen> {
                             ],
                           ),
                           child: ElevatedButton(
-                            onPressed: _startAssessment,
+                            onPressed: () {},
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFE07A7F),
                               foregroundColor: Colors.white,
@@ -246,258 +244,6 @@ class _LetsTalkScreenState extends State<LetsTalkScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Interactive Step-by-Step Conversational Wellness Assessment Flow Modal
-class _ConversationalAssessmentModal extends StatefulWidget {
-  const _ConversationalAssessmentModal();
-
-  @override
-  State<_ConversationalAssessmentModal> createState() =>
-      __ConversationalAssessmentModalState();
-}
-
-class __ConversationalAssessmentModalState
-    extends State<_ConversationalAssessmentModal> {
-  int _currentStep = 0;
-  String? _selectedMood;
-  String? _selectedSleep;
-
-  final List<Map<String, dynamic>> _questions = [
-    {
-      'question': 'How are you feeling overall today?',
-      'options': [
-        '🌸 Calm & Rested',
-        '🌿 Slightly Anxious',
-        '🌧️ Overwhelmed',
-        '🌙 Tired & Exhausted'
-      ],
-    },
-    {
-      'question': 'How has your sleep quality been lately?',
-      'options': [
-        '✨ Restful (7+ hours)',
-        '😴 Interrupted sleep',
-        '⚡ Hard to fall asleep',
-        '🛌 Frequent night wakes'
-      ],
-    },
-    {
-      'question': 'What would bring you the most comfort right now?',
-      'options': [
-        '🧘 Guided Relaxation',
-        '💬 Speak with an Expert',
-        '📓 Reflective Journaling',
-        '💊 Medication Reminder'
-      ],
-    },
-  ];
-
-  void _onOptionSelected(String option) {
-    if (_currentStep == 0) {
-      _selectedMood = option;
-    } else if (_currentStep == 1) {
-      _selectedSleep = option;
-    }
-
-    if (_currentStep < _questions.length - 1) {
-      setState(() {
-        _currentStep++;
-      });
-    } else {
-      // Completed assessment
-      setState(() {
-        _currentStep = 3; // Completion state
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 430),
-      decoration: const BoxDecoration(
-        color: Color(0xFFFAF6EE),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black26,
-            blurRadius: 20,
-            offset: Offset(0, -4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Handle Bar
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF233B27).withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            if (_currentStep < 3) ...[
-              // Step Progress Bar
-              Row(
-                children: List.generate(
-                  _questions.length,
-                  (index) => Expanded(
-                    child: Container(
-                      height: 4,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      decoration: BoxDecoration(
-                        color: index <= _currentStep
-                            ? const Color(0xFF233B27)
-                            : const Color(0xFF233B27).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Question Title
-              Text(
-                _questions[_currentStep]['question'] as String,
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF233B27),
-                  height: 1.15,
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Selectable Options
-              ...(_questions[_currentStep]['options'] as List<String>).map(
-                (option) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12.0),
-                  child: InkWell(
-                    onTap: () => _onOptionSelected(option),
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: const Color(0xFF233B27).withValues(alpha: 0.15),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              option,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF2C302E),
-                              ),
-                            ),
-                          ),
-                          const Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            color: Color(0xFF233B27),
-                            size: 16,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ] else ...[
-              // Completion & Recommendation View
-              Center(
-                child: Column(
-                  children: [
-                    Container(
-                      width: 68,
-                      height: 68,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF849467).withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.favorite_rounded,
-                        color: Color(0xFF233B27),
-                        size: 36,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Thank you for sharing 🌸',
-                      style: GoogleFonts.cormorantGaramond(
-                        fontSize: 30,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF233B27),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'We hear you. Based on your check-in, we recommend connecting with one of our compassionate maternal care experts.',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14.5,
-                        color: const Color(0xFF4A554D),
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(context); // Close sheet
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => const TalkSessionsScreen(),
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF233B27),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(26),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: Text(
-                          'Connect with an Expert',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-          ],
         ),
       ),
     );

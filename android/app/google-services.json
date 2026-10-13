@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1028141313704",
+    "project_id": "nurtureai-f44fa",
+    "storage_bucket": "nurtureai-f44fa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1028141313704:android:673c4fb88f9a8094a39c9d",
+        "android_client_info": {
+          "package_name": "com.example.splash_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDtXu8e0hvhYxeRJQHz2O77AgwKX07r2M0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

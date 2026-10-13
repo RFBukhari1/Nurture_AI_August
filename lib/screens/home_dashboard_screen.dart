@@ -4,28 +4,975 @@ import 'package:google_fonts/google_fonts.dart';
 import 'activities_screen.dart';
 import 'companion_screen.dart';
 import 'epds_quiz_screen.dart';
+import 'epds_result_screen.dart';
 import 'medicine_tracker_screen.dart';
 import 'mood_tracker_screen.dart';
 import 'progress_dashboard_screen.dart';
-import 'resources_screen.dart';
 import 'talk_sessions_screen.dart';
 import 'theme_store_screen.dart';
 import 'badges_screen.dart';
 import 'profile_screen.dart';
 import 'lets_talk_screen.dart';
+import 'initial_questionnaire_screen.dart';
 import 'voice_emotion_screen.dart';
 import 'baby_growth_screen.dart';
 import 'weekly_report_screen.dart';
 import 'community_screen.dart';
+import 'login_screen.dart';
+import 'signup_screen.dart';
+import 'crisis_contacts_screen.dart';
+import 'journal_screen.dart';
+import '../models/epds_assessment.dart';
+import '../repositories/epds_repository.dart';
 
-/// Screen 2 (Home Dashboard) destination screen full screen.
-class HomeDashboardScreen extends StatelessWidget {
+/// Screen: Home Dashboard
+/// Cohesive Nurture AI Pink & Green Theme:
+/// - Header: Softer, lush botanical matcha green (#4A7250)
+/// - Toolkit: Rich, warm, vibrant rose-pink (#EE8E98)
+/// - Next Medication: Deep Forest Pine (#2C3E2D)
+/// - My Progress: Matcha Sage Green (#638466)
+/// - Baby's Vitals: Warm Petal Linen (#F7EFE8)
+/// - Export Data: Dusty Rose Bloom (#CE757C)
+/// - Status Card: Soft Rose Mist (#FDF1F2) with Coral Rose badge (#DC6A73)
+/// - Mood Analysis: Pure white card with Coral Rose curve & soft gradient
+/// - Bottom Nav: Lush botanical green (#4A7250) with Coral Rose active capsule
+class HomeDashboardScreen extends StatefulWidget {
   const HomeDashboardScreen({super.key});
+
+  @override
+  State<HomeDashboardScreen> createState() => _HomeDashboardScreenState();
+}
+
+class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
+  int _activeNavIndex = 0;
+  bool _isMedicationTaken = false;
+  bool _isToolkitDone = false;
+  EpdsAssessment? _latestEpdsAssessment;
+  List<EpdsAssessment> _epdsHistory = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLatestEpds();
+  }
+
+  Future<void> _loadLatestEpds() async {
+    try {
+      final repo = LocalEpdsRepository();
+      final latest = await repo.getLatestAssessment();
+      final history = await repo.getAssessmentHistory();
+      if (mounted) {
+        setState(() {
+          _latestEpdsAssessment = latest;
+          _epdsHistory = history;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading latest EPDS assessment: $e');
+    }
+  }
+
+  // Harmonious Pink & Green Palette
+  static const Color headerGreen = Color(0xFF4A7250); // Softer, lush botanical green
+  static const Color forestGreen = Color(0xFF2C3E2D); // Deep forest green
+  static const Color matchaGreen = Color(0xFF638466); // Mid sage / matcha
+  static const Color toolkitPink = Color(0xFFEE8E98); // Richer, warm rose pink
+  static const Color dustyRose = Color(0xFFCE757C);   // Elegant dusty rose
+  static const Color coralRose = Color(0xFFDC6A73);   // Brand coral rose
+  static const Color roseMist = Color(0xFFFDF1F2);    // Delicate status card mist
+  static const Color petalLinen = Color(0xFFF7EFE8);  // Warm nature neutral
+  static const Color navBeige = Color(0xFFF7EEDB);    // Soft luminous botanical beige highlight
+  static const Color pageCanvas = Color(0xFFFAF6EE);  // Warm ivory canvas
+  static const Color outerCanvas = Color(0xFFECE7DF); // Soft outer canvas
+
+  String _formatRisk(EpdsRiskLevel level) {
+    switch (level) {
+      case EpdsRiskLevel.low:
+        return "Low";
+      case EpdsRiskLevel.moderate:
+        return "Moderate";
+      case EpdsRiskLevel.high:
+        return "High";
+      case EpdsRiskLevel.critical:
+        return "Critical";
+    }
+  }
+
+  int? _selectedMoodAssessmentIndex;
+
+  String _getSmileyEmoji(EpdsRiskLevel level) {
+    switch (level) {
+      case EpdsRiskLevel.low:
+        return "😊";
+      case EpdsRiskLevel.moderate:
+        return "🙂";
+      case EpdsRiskLevel.high:
+        return "😟";
+      case EpdsRiskLevel.critical:
+        return "😢";
+    }
+  }
+
+  String _getMoodLabel(EpdsRiskLevel level) {
+    switch (level) {
+      case EpdsRiskLevel.low:
+        return "Calm 😊";
+      case EpdsRiskLevel.moderate:
+        return "Balanced 🙂";
+      case EpdsRiskLevel.high:
+        return "Stressed 😟";
+      case EpdsRiskLevel.critical:
+        return "Overwhelmed 😢";
+    }
+  }
+
+  String _getRecommendationForRisk(EpdsRiskLevel level) {
+    switch (level) {
+      case EpdsRiskLevel.low:
+        return "Your score indicates low emotional distress. Keep up with your gentle daily self-care habits.";
+      case EpdsRiskLevel.moderate:
+        return "Based on your score, we recommend a calming activity from your toolkit.";
+      case EpdsRiskLevel.high:
+        return "Your score indicates elevated emotional strain. Consider taking time for guided rest and sharing how you feel.";
+      case EpdsRiskLevel.critical:
+        return "Based on your score, we recommend speaking with your healthcare provider or reaching out to a support contact.";
+    }
+  }
+
+  String _formatWeekday(DateTime dt) {
+    const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+    return days[dt.weekday - 1];
+  }
+
+  String _formatShortDate(DateTime dt) {
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return "${months[dt.month - 1]} ${dt.day}";
+  }
+
+  void _showMoodAssessmentStatsModal(EpdsAssessment assessment) {
+    final emoji = _getSmileyEmoji(assessment.riskLevel);
+    final status = _formatRisk(assessment.riskLevel);
+    final recommendation = _getRecommendationForRisk(assessment.riskLevel);
+    final dayName = _formatWeekday(assessment.completedAt);
+    final formattedDate = _formatShortDate(assessment.completedAt);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 430),
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          decoration: const BoxDecoration(
+            color: pageCanvas,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Drag handle in soft nature beige
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD6CFC4),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Header: Icon + Day Title + Subtitle
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: coralRose.withValues(alpha: 0.14),
+                      border: Border.all(
+                        color: coralRose.withValues(alpha: 0.3),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        emoji,
+                        style: const TextStyle(fontSize: 22),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            dayName,
+                            style: GoogleFonts.cormorantGaramond(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              color: forestGreen,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            "• $formattedDate",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF7A827B),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        "Mood Analysis Result",
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF7A827B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // Elevated Card in App Colors: Forest Green
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+                decoration: BoxDecoration(
+                  color: forestGreen,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: forestGreen.withValues(alpha: 0.25),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    // Column 1: EPDS Score
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "EPDS Score",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFFD6E6D8),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            "${assessment.totalScore}",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              height: 1.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      width: 1,
+                      height: 44,
+                      color: Colors.white.withValues(alpha: 0.2),
+                    ),
+                    // Column 2: Status
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Status",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFFD6E6D8),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              "$status $emoji",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFFFDECEE),
+                                height: 1.0,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Recommendation text
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  recommendation,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    color: forestGreen,
+                    height: 1.45,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showNotAssessedModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.all(28),
+          decoration: const BoxDecoration(
+            color: pageCanvas,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD6CFC4),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                "No EPDS Assessment Yet",
+                style: GoogleFonts.cormorantGaramond(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: forestGreen,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                "Complete your EPDS screening to track your mood and emotional wellbeing trends.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  color: const Color(0xFF6B726E),
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _navigateTo(const EpdsQuizScreen());
+                },
+                icon: const Icon(Icons.psychology_alt_rounded, size: 18),
+                label: const Text("Take EPDS Screening"),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: forestGreen,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showAssessmentOptionsModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 30),
+          decoration: const BoxDecoration(
+            color: pageCanvas,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD6CFC4),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                "EPDS Assessment",
+                style: GoogleFonts.cormorantGaramond(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: forestGreen,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                "Take a new 10-question check-in or view your latest clinical results.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12.5,
+                  color: const Color(0xFF6B726E),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _navigateTo(const EpdsQuizScreen());
+                  },
+                  icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                  label: const Text("Take New Assessment"),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: forestGreen,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    if (_latestEpdsAssessment != null) {
+                      _navigateTo(EpdsResultScreen(
+                        assessment: _latestEpdsAssessment,
+                        totalScore: _latestEpdsAssessment!.totalScore,
+                        anxietyScore: 0,
+                        q10Score: _latestEpdsAssessment!.item10Score,
+                      ));
+                    }
+                  },
+                  icon: const Icon(Icons.insights_rounded, size: 18, color: forestGreen),
+                  label: Text(
+                    "View Latest Result (${_latestEpdsAssessment?.totalScore ?? 0}/30)",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w700,
+                      color: forestGreen,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: forestGreen, width: 1.2),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _navigateTo(Widget screen, {int? highlightIndex}) async {
+    if (highlightIndex != null) {
+      setState(() {
+        _activeNavIndex = highlightIndex;
+      });
+      await Future.delayed(const Duration(milliseconds: 180));
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => screen),
+    );
+    // When returning back to Home Dashboard, refresh EPDS status and highlight Home tab
+    if (mounted) {
+      _loadLatestEpds();
+      setState(() {
+        _activeNavIndex = 0;
+      });
+    }
+  }
+
+  Future<void> _onBottomNavTap(int index) async {
+    if (index == 0) {
+      setState(() {
+        _activeNavIndex = 0;
+      });
+      return;
+    }
+
+    // 1. First highlight the icon in beige
+    setState(() {
+      _activeNavIndex = index;
+    });
+
+    // 2. Brief pause so the user perceives the beige highlight before transition
+    await Future.delayed(const Duration(milliseconds: 180));
+    if (!mounted) return;
+
+    // 3. Navigate to the related screen
+    Widget? targetScreen;
+    switch (index) {
+      case 1:
+        targetScreen = const JournalScreen();
+        break;
+      case 2:
+        targetScreen = const CommunityScreen();
+        break;
+      case 3:
+        targetScreen = const CompanionScreen();
+        break;
+      case 4:
+        targetScreen = const ProgressDashboardScreen();
+        break;
+      case 5:
+        targetScreen = const ActivitiesScreen();
+        break;
+    }
+
+    if (targetScreen != null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (context) => targetScreen!),
+      );
+      // 4. Whenever the user clicks back, highlight the Home tab in the menu
+      if (mounted) {
+        setState(() {
+          _activeNavIndex = 0;
+        });
+      }
+    }
+  }
+
+  void _openScreensMenu() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
+      builder: (context) {
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.88,
+          ),
+          decoration: const BoxDecoration(
+            color: pageCanvas,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                const SizedBox(height: 14),
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4.5,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE2D6C6),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 18, 24, 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: coralRose.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.grid_view_rounded,
+                          color: coralRose,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                "All Screens",
+                                style: GoogleFonts.cormorantGaramond(
+                                  fontSize: 25,
+                                  fontWeight: FontWeight.bold,
+                                  color: forestGreen,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              const Text("🌸", style: TextStyle(fontSize: 18)),
+                            ],
+                          ),
+                          Text(
+                            "Quickly jump to any section of Nurture",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              color: const Color(0xFF7A827B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: Color(0xFFEEE8DF)),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    physics: const BouncingScrollPhysics(),
+                    children: [
+                      _buildDrawerSectionHeader("DAILY WELLNESS & CARE"),
+                      _buildDrawerTile(
+                        icon: Icons.park_outlined,
+                        color: matchaGreen,
+                        title: "Journal (Memory Tree)",
+                        subtitle: "Add memory leaves & reflection notes",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const JournalScreen(), highlightIndex: 1);
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.psychology_outlined,
+                        color: forestGreen,
+                        title: "AI Support Companion",
+                        subtitle: "Empathetic chat with your buddy",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const CompanionScreen(), highlightIndex: 3);
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        color: coralRose,
+                        title: "Let's Talk",
+                        subtitle: "Quick support prompts & emotional check-in",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const LetsTalkScreen());
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.mic_none_rounded,
+                        color: coralRose,
+                        title: "Voice Emotion Analysis",
+                        subtitle: "Speak your feelings and analyze emotion",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const VoiceEmotionScreen());
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.mood_outlined,
+                        color: matchaGreen,
+                        title: "Daily Mood Tracker",
+                        subtitle: "Log your emotional states and patterns",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const MoodTrackerScreen());
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.spa_outlined,
+                        color: coralRose,
+                        title: "Activities & Toolkit",
+                        subtitle: "Breathing, stretches & mindful moments",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const ActivitiesScreen(), highlightIndex: 5);
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.medication_outlined,
+                        color: forestGreen,
+                        title: "Medicine Tracker",
+                        subtitle: "Track daily prescriptions & vitamins",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const MedicineTrackerScreen());
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.headset_mic_outlined,
+                        color: coralRose,
+                        title: "Talk Sessions",
+                        subtitle: "Guided audio & therapy sessions",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const TalkSessionsScreen());
+                        },
+                      ),
+
+                      const SizedBox(height: 16),
+                      _buildDrawerSectionHeader("HEALTH & ASSESSMENTS"),
+                      _buildDrawerTile(
+                        icon: Icons.assignment_outlined,
+                        color: matchaGreen,
+                        title: "EPDS Assessment Quiz",
+                        subtitle: "10-question postnatal wellbeing check",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const EpdsQuizScreen());
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.pie_chart_outline_rounded,
+                        color: coralRose,
+                        title: "EPDS Results & Guidance",
+                        subtitle: "Detailed clinical score overview & plan",
+                        onTap: () {
+                          Navigator.pop(context);
+                          if (_latestEpdsAssessment != null) {
+                            _navigateTo(EpdsResultScreen(
+                              assessment: _latestEpdsAssessment,
+                              totalScore: _latestEpdsAssessment!.totalScore,
+                              anxietyScore: 0,
+                              q10Score: _latestEpdsAssessment!.item10Score,
+                            ));
+                          } else {
+                            _navigateTo(const EpdsQuizScreen());
+                          }
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.insights_rounded,
+                        color: matchaGreen,
+                        title: "Progress Dashboard",
+                        subtitle: "Mood, journal & activity trend charts",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const ProgressDashboardScreen(), highlightIndex: 4);
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.child_care_rounded,
+                        color: coralRose,
+                        title: "Baby Growth Tracker",
+                        subtitle: "Height ruler, weight & developmental milestones",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const BabyGrowthScreen());
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.calendar_month_outlined,
+                        color: dustyRose,
+                        title: "Weekly Wellness Report",
+                        subtitle: "Summarized clinical progress for your doctor",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const WeeklyReportScreen());
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.emergency_outlined,
+                        color: coralRose,
+                        title: "Crisis & Emergency Contacts",
+                        subtitle: "24/7 maternal hotlines & immediate care",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const CrisisContactsScreen());
+                        },
+                      ),
+
+                      const SizedBox(height: 16),
+                      _buildDrawerSectionHeader("COMMUNITY & REWARDS"),
+                      _buildDrawerTile(
+                        icon: Icons.groups_outlined,
+                        color: matchaGreen,
+                        title: "Village Community",
+                        subtitle: "Safe peer circles & mama discussions",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const CommunityScreen(), highlightIndex: 2);
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.military_tech_outlined,
+                        color: coralRose,
+                        title: "Badges & Milestones",
+                        subtitle: "Achievements & consistency badges",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const BadgesScreen());
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.palette_outlined,
+                        color: coralRose,
+                        title: "Theme Store",
+                        subtitle: "Customize app colors & botanic themes",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const ThemeStoreScreen());
+                        },
+                      ),
+
+                      const SizedBox(height: 16),
+                      _buildDrawerSectionHeader("ACCOUNT & ONBOARDING"),
+                      _buildDrawerTile(
+                        icon: Icons.person_outline_rounded,
+                        color: forestGreen,
+                        title: "Profile & Account Settings",
+                        subtitle: "Personal information & preferences",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const ProfileScreen());
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.quiz_outlined,
+                        color: matchaGreen,
+                        title: "Initial Questionnaire",
+                        subtitle: "Comprehensive maternal intake assessment",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const InitialQuestionnaireScreen());
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.person_add_alt_1_outlined,
+                        color: forestGreen,
+                        title: "Create Account (Sign Up)",
+                        subtitle: "New maternal profile registration",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const SignUpScreen());
+                        },
+                      ),
+                      _buildDrawerTile(
+                        icon: Icons.lock_outline_rounded,
+                        color: coralRose,
+                        title: "Welcome Back (Log In)",
+                        subtitle: "Phone & OTP authentication",
+                        onTap: () {
+                          Navigator.pop(context);
+                          _navigateTo(const LoginScreen());
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildDrawerSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8, top: 4),
+      child: Text(
+        title,
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 1.1,
+          color: coralRose,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDrawerTile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF0E5E7), width: 1),
+      ),
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: color, size: 20),
+        ),
+        title: Text(
+          title,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: forestGreen,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11.5,
+            color: const Color(0xFF707A72),
+          ),
+        ),
+        trailing: const Icon(
+          Icons.arrow_forward_ios_rounded,
+          size: 14,
+          color: Color(0xFFC7B5B8),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFECE7DF),
+      backgroundColor: outerCanvas,
       body: Center(
         child: Container(
           constraints: const BoxConstraints(
@@ -36,447 +983,746 @@ class HomeDashboardScreen extends StatelessWidget {
           height: double.infinity,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: const Color(0xFFF8F6F0),
+            color: pageCanvas,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.10),
-                blurRadius: 25,
-                offset: const Offset(0, 8),
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 30,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Stack(
             children: [
-              // Top Header Bar
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "good morning,",
-                        style: GoogleFonts.cormorantGaramond(
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF2C302E),
+              // --- SCROLLABLE MAIN CONTENT ---
+              SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // --- TOP LUSH BOTANICAL MATCHA GREEN HEADER ---
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                      decoration: const BoxDecoration(
+                        color: headerGreen,
+                        borderRadius: BorderRadius.vertical(
+                          bottom: Radius.circular(32),
                         ),
                       ),
-                      Text(
-                        "aisha 🌸",
-                        style: GoogleFonts.cormorantGaramond(
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFFD87D82),
+                      child: SafeArea(
+                        bottom: false,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Top Bar: Hamburger menu (left), Profile (right)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                // Hamburger Menu Button
+                                GestureDetector(
+                                  onTap: _openScreensMenu,
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF3B6040),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: const Color(0xFF5E8B65),
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.menu_rounded,
+                                      color: Colors.white,
+                                      size: 22,
+                                    ),
+                                  ),
+                                ),
+
+                                // Profile Icon Button with Coral Rose Highlight
+                                GestureDetector(
+                                  onTap: () => _navigateTo(const ProfileScreen()),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: coralRose,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: coralRose.withValues(alpha: 0.4),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.person_rounded,
+                                      color: Colors.white,
+                                      size: 22,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 22),
+
+                            // Greeting with Soft Petal Pink Highlight
+                            Row(
+                              children: [
+                                Text(
+                                  "you're doing great, mama.",
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 13.5,
+                                    fontStyle: FontStyle.italic,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xFFFDECEE),
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                const Text("🌸", style: TextStyle(fontSize: 14)),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              "How are you today?",
+                              style: GoogleFonts.cormorantGaramond(
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold,
+                                height: 1.15,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                    ),
+
+                    // --- BODY CONTENT ON WARM CANVAS ---
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // --- HERO STATUS CARD (Soft Rose Mist with Coral Rose Badge) ---
+                          GestureDetector(
+                            onTap: () {
+                              if (_latestEpdsAssessment != null) {
+                                _showAssessmentOptionsModal();
+                              } else {
+                                _navigateTo(const EpdsQuizScreen());
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                              decoration: BoxDecoration(
+                                color: roseMist,
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                  color: const Color(0xFFF5D6D9),
+                                  width: 1.2,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: coralRose.withValues(alpha: 0.06),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          "Current EPDS Status",
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF8A6E72),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          _latestEpdsAssessment == null
+                                              ? "Not Assessed"
+                                              : _latestEpdsAssessment!.riskLevel.displayName,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 21,
+                                            fontWeight: FontWeight.w800,
+                                            color: forestGreen,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          _latestEpdsAssessment == null
+                                              ? "Tap to take your 10-question check"
+                                              : "Score: ${_latestEpdsAssessment!.totalScore} / 30",
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF5D665E),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: coralRose.withValues(alpha: 0.35),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.notifications_active_rounded,
+                                                color: coralRose,
+                                                size: 13,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                _latestEpdsAssessment == null
+                                                    ? "Initial Check Available"
+                                                    : "Assessment Available",
+                                                style: GoogleFonts.plusJakartaSans(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: coralRose,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 50,
+                                    height: 50,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: coralRose.withValues(alpha: 0.3),
+                                        width: 1.5,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: coralRose.withValues(alpha: 0.12),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Icon(
+                                      _latestEpdsAssessment == null ? Icons.arrow_forward_rounded : Icons.check_rounded,
+                                      color: coralRose,
+                                      size: 26,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // --- 2-COLUMN MASONRY / GRID LAYOUT ---
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // === LEFT COLUMN ===
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    // 1. Next Medication Card (Deep Forest Pine)
+                                    _buildNextMedicationCard(),
+                                    const SizedBox(height: 14),
+
+                                    // 2. Today's Toolkit Card (Rich Rose Pink)
+                                    _buildTodaysToolkitCard(),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+
+                              // === RIGHT COLUMN ===
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    // 1. My Progress Card (Matcha Sage Green)
+                                    _buildMyProgressCard(),
+                                    const SizedBox(height: 14),
+
+                                    // 2. Baby's Vitals Card (Warm Petal Linen)
+                                    _buildBabysVitalsCard(),
+                                    const SizedBox(height: 14),
+
+                                    // 3. Export Data Card (Dusty Rose Bloom)
+                                    _buildExportDataCard(),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+
+                          // --- MOOD ANALYSIS CARD ---
+                          _buildMoodAnalysisCard(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // --- 6-TAB FLOATING BOTTOM NAVIGATION BAR ---
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: headerGreen,
+                    borderRadius: BorderRadius.circular(30),
+                    boxShadow: [
+                      BoxShadow(
+                        color: headerGreen.withValues(alpha: 0.38),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
                       ),
                     ],
                   ),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.06),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF2C302E), size: 20),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildNavTab(
+                        index: 0,
+                        icon: Icons.home_rounded,
+                        label: "Home",
+                      ),
+                      _buildNavTab(
+                        index: 1,
+                        icon: Icons.spa_rounded,
+                        label: "Wellness",
+                      ),
+                      _buildNavTab(
+                        index: 2,
+                        icon: Icons.groups_rounded,
+                        label: "Village",
+                      ),
+                      _buildNavTab(
+                        index: 3,
+                        icon: Icons.smart_toy_rounded,
+                        label: "Chat",
+                      ),
+                      _buildNavTab(
+                        index: 4,
+                        icon: Icons.show_chart_rounded,
+                        label: "Tracking",
+                      ),
+                      _buildNavTab(
+                        index: 5,
+                        icon: Icons.calendar_today_rounded,
+                        label: "Toolkit",
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                "you're doing great, mama.",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  color: const Color(0xFF6B726E),
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Dashboard Feature Cards
-              Expanded(
-                child: ListView(
-                  physics: const BouncingScrollPhysics(),
-                  children: [
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.quiz_outlined,
-                      title: "EPDS Assessment",
-                      subtitle: "10-question wellbeing quiz",
-                      color: const Color(0xFF859567),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const EpdsQuizScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.psychology_outlined,
-                      title: "AI Companion",
-                      subtitle: "Chat with your support buddy",
-                      color: const Color(0xFF90A892),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const CompanionScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.mood_outlined,
-                      title: "Mood Tracker",
-                      subtitle: "What does today feel like?",
-                      color: const Color(0xFF7A937D),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const MoodTrackerScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.medication_outlined,
-                      title: "Medicine Tracker",
-                      subtitle: "Daily medication & reminders",
-                      color: const Color(0xFF7E9070),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const MedicineTrackerScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.spa_outlined,
-                      title: "Activities",
-                      subtitle: "Take a moment for you",
-                      color: const Color(0xFF839274),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const ActivitiesScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.show_chart_rounded,
-                      title: "Progress Dashboard",
-                      subtitle: "You are showing up. That matters.",
-                      color: const Color(0xFFDC6A73),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const ProgressDashboardScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.auto_stories_outlined,
-                      title: "Helpful Resources",
-                      subtitle: "Curated articles, audios, & support",
-                      color: const Color(0xFF233B27),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const ResourcesScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.forum_outlined,
-                      title: "Talk Sessions",
-                      subtitle: "Connect with our experts",
-                      color: const Color(0xFF233B27),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const TalkSessionsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.palette_outlined,
-                      title: "Theme Store",
-                      subtitle: "Choose your space, your energy",
-                      color: const Color(0xFFF9C9C5),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const ThemeStoreScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.military_tech_outlined,
-                      title: "Your Badges",
-                      subtitle: "Little milestones, big progress",
-                      color: const Color(0xFF849467),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const BadgesScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.person_outline_rounded,
-                      title: "My Profile",
-                      subtitle: "Personal info, badges & settings",
-                      color: const Color(0xFFE07A7F),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const ProfileScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.chat_bubble_outline_rounded,
-                      title: "Let's Talk",
-                      subtitle: "Conversational assessment & check-in",
-                      color: const Color(0xFF849467),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const LetsTalkScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.graphic_eq_rounded,
-                      title: "Voice Emotion",
-                      subtitle: "Voice recognition & mood check-in",
-                      color: const Color(0xFFE07A7F),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const VoiceEmotionScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.child_care_rounded,
-                      title: "Baby's Growth",
-                      subtitle: "Track every beautiful step",
-                      color: const Color(0xFF2C3E2D),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const BabyGrowthScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.insert_chart_outlined_rounded,
-                      title: "Weekly Report",
-                      subtitle: "May 14 – May 20 summary",
-                      color: const Color(0xFFDC6A73),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const WeeklyReportScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeatureCard(
-                      context: context,
-                      icon: Icons.people_outline_rounded,
-                      title: "Community",
-                      subtitle: "You're not alone here",
-                      color: const Color(0xFF859567),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const CommunityScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              // Bottom Navigation Bar
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 15,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildNavItem(context, Icons.home_filled, "home", true, null),
-                    _buildNavItem(
-                      context,
-                      Icons.show_chart_rounded,
-                      "progress",
-                      false,
-                      () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const ProgressDashboardScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildNavItem(
-                      context,
-                      Icons.auto_stories_outlined,
-                      "resources",
-                      false,
-                      () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const ResourcesScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildNavItem(
-                      context,
-                      Icons.person_outline_rounded,
-                      "you",
-                      false,
-                      () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const ProfileScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
                 ),
               ),
             ],
           ),
-        ),
-      ),
         ),
       ),
     );
   }
 
-  Widget _buildFeatureCard({
-    required BuildContext context,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    VoidCallback? onTap,
-  }) {
+  // --- CARD 1: NEXT MEDICATION (Deep Forest Pine Green) ---
+  Widget _buildNextMedicationCard() {
     return GestureDetector(
-      onTap: onTap,
+      onTap: () => _navigateTo(const MedicineTrackerScreen()),
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: forestGreen,
           borderRadius: BorderRadius.circular(22),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 12,
+              color: forestGreen.withValues(alpha: 0.22),
+              blurRadius: 10,
               offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: color, size: 26),
-            ),
-            const SizedBox(width: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Row(
               children: [
                 Text(
-                  title,
+                  "Next Medication",
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF2C302E),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFFBAC8BC),
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(width: 4),
+                const Text("💊", style: TextStyle(fontSize: 11)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(
+                  Icons.access_time_rounded,
+                  color: Colors.white,
+                  size: 16,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    "2:00 AM",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              "Ibuprofen",
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12.5,
+                color: const Color(0xFFD3E0D5),
+              ),
+            ),
+            const SizedBox(height: 14),
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  _isMedicationTaken = !_isMedicationTaken;
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: coralRose,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    content: Text(
+                      _isMedicationTaken
+                          ? "Ibuprofen marked as taken! 🌸"
+                          : "Medication marked as pending.",
+                      style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                    ),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                decoration: BoxDecoration(
+                  color: _isMedicationTaken
+                      ? coralRose
+                      : Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _isMedicationTaken
+                        ? coralRose
+                        : Colors.white.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      _isMedicationTaken ? Icons.check_circle_rounded : Icons.check_rounded,
+                      color: Colors.white,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      _isMedicationTaken ? "Taken" : "Mark as Taken",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // --- CARD 2: TODAY'S TOOLKIT (Richer, Vibrant Warm Rose Pink) ---
+  Widget _buildTodaysToolkitCard() {
+    return GestureDetector(
+      onTap: () => _navigateTo(const ActivitiesScreen(), highlightIndex: 5),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: toolkitPink,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFE57E88), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: toolkitPink.withValues(alpha: 0.35),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
                 Text(
-                  subtitle,
+                  "Today's\nToolkit",
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
-                    color: const Color(0xFF6B726E),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                    color: forestGreen,
+                  ),
+                ),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.self_improvement_rounded,
+                    color: forestGreen,
+                    size: 18,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Based on your recent check-in:",
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF5E393E),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              "Try a 5-minute breathing exercise.",
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: forestGreen,
+              ),
+            ),
+            const SizedBox(height: 14),
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  _isToolkitDone = !_isToolkitDone;
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: forestGreen,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    content: Text(
+                      _isToolkitDone
+                          ? "Mindful breathing completed! 🌸"
+                          : "Activity marked as uncompleted.",
+                      style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                    ),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                decoration: BoxDecoration(
+                  color: _isToolkitDone ? forestGreen : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _isToolkitDone ? forestGreen : const Color(0xFFE27B86),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      _isToolkitDone ? Icons.check_circle_rounded : Icons.check_rounded,
+                      color: _isToolkitDone ? Colors.white : forestGreen,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      _isToolkitDone ? "Done" : "Mark as Done",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: _isToolkitDone ? Colors.white : forestGreen,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // --- CARD 3: MY PROGRESS (Matcha Sage Green) ---
+  Widget _buildMyProgressCard() {
+    final String trendText;
+    final IconData trendIcon;
+    final List<int> scores = _epdsHistory.map((a) => a.totalScore).toList();
+
+    if (_epdsHistory.isEmpty) {
+      trendText = "Not Assessed";
+      trendIcon = Icons.schedule_rounded;
+    } else if (_epdsHistory.length == 1) {
+      final a = _epdsHistory.first;
+      trendText = "Initial: ${a.totalScore}/30 • ${_formatRisk(a.riskLevel)}";
+      trendIcon = Icons.insights_rounded;
+    } else {
+      final latest = _epdsHistory[0].totalScore;
+      final prev = _epdsHistory[1].totalScore;
+      if (latest < prev) {
+        trendText = "Improving (-${prev - latest})";
+        trendIcon = Icons.trending_down_rounded;
+      } else if (latest == prev) {
+        trendText = "Steady ($latest/30)";
+        trendIcon = Icons.trending_flat_rounded;
+      } else {
+        trendText = "Elevated (+${latest - prev})";
+        trendIcon = Icons.trending_up_rounded;
+      }
+    }
+
+    return GestureDetector(
+      onTap: () => _navigateTo(const ProgressDashboardScreen(), highlightIndex: 4),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: matchaGreen,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(
+              color: matchaGreen.withValues(alpha: 0.25),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "My Progress",
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              _epdsHistory.isNotEmpty
+                  ? "EPDS: ${_epdsHistory.first.totalScore}/30 • ${_formatRisk(_epdsHistory.first.riskLevel)}"
+                  : "EPDS Score Trend",
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 10.5,
+                color: const Color(0xFFD6E6D8),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Mini line chart with animated transition
+            SizedBox(
+              height: 48,
+              width: double.infinity,
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey('mini_chart_${scores.length}_${scores.isNotEmpty ? scores.first : 0}'),
+                tween: Tween<double>(begin: 0.0, end: 1.0),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeInOutCubic,
+                builder: (context, progress, child) {
+                  return CustomPaint(
+                    painter: _ProgressMiniChartPainter(
+                      scores: scores,
+                      progress: progress,
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            Row(
+              children: [
+                Icon(
+                  trendIcon,
+                  color: const Color(0xFFFDECEE),
+                  size: 15,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    trendText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFFFDECEE),
+                    ),
                   ),
                 ),
               ],
@@ -487,26 +1733,1103 @@ class HomeDashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildNavItem(BuildContext context, IconData icon, String label, bool isActive, VoidCallback? onTap) {
-    final color = isActive ? const Color(0xFFD87D82) : const Color(0xFF9E9E9E);
+  // --- CARD 4: BABY'S VITALS (Warm Petal Linen) ---
+  Widget _buildBabysVitalsCard() {
     return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 11,
-              fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-              color: color,
+      onTap: () => _navigateTo(const BabyGrowthScreen()),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: petalLinen,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFEADFD4), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: forestGreen.withValues(alpha: 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
             ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  "Baby's Vitals",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: forestGreen,
+                  ),
+                ),
+                const Icon(
+                  Icons.child_care_rounded,
+                  color: coralRose,
+                  size: 18,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(
+                  Icons.schedule_rounded,
+                  color: coralRose,
+                  size: 13,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    "Feeding: 2 hrs ago",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: forestGreen,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(
+                  Icons.flag_outlined,
+                  color: matchaGreen,
+                  size: 13,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    "Milestone: 2 months",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: forestGreen,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showExportDataModal() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 30),
+          decoration: const BoxDecoration(
+            color: pageCanvas,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
           ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2D6C6),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: coralRose.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.ios_share_rounded,
+                      color: coralRose,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Export Clinical Data",
+                          style: GoogleFonts.cormorantGaramond(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: forestGreen,
+                          ),
+                        ),
+                        Text(
+                          "Share your progress with your doctor or OB/GYN",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            color: const Color(0xFF7A827B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              _buildExportOptionTile(
+                icon: Icons.picture_as_pdf_rounded,
+                color: coralRose,
+                title: "Download PDF Health Summary",
+                subtitle: "Includes EPDS score trends & medication log",
+                onTap: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: forestGreen,
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      content: Text(
+                        "Clinical PDF report generated and downloaded! 📄",
+                        style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              _buildExportOptionTile(
+                icon: Icons.email_outlined,
+                color: matchaGreen,
+                title: "Send to Provider Email",
+                subtitle: "Encrypted direct dispatch to your clinic",
+                onTap: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: forestGreen,
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      content: Text(
+                        "Health report dispatched to your provider! 🩺",
+                        style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              _buildExportOptionTile(
+                icon: Icons.link_rounded,
+                color: dustyRose,
+                title: "Copy Secure Clinical Link",
+                subtitle: "Time-limited 48-hour access token for doctor",
+                onTap: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: forestGreen,
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      content: Text(
+                        "Secure link copied to clipboard! 🔗",
+                        style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildExportOptionTile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEEE8DF), width: 1),
+      ),
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: color, size: 20),
+        ),
+        title: Text(
+          title,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13.5,
+            fontWeight: FontWeight.bold,
+            color: forestGreen,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11,
+            color: const Color(0xFF707A72),
+          ),
+        ),
+        trailing: const Icon(
+          Icons.arrow_forward_ios_rounded,
+          size: 13,
+          color: Color(0xFFC0C7C1),
+        ),
+      ),
+    );
+  }
+
+  // --- CARD 5: EXPORT DATA (Dusty Rose Bloom) ---
+  Widget _buildExportDataCard() {
+    return GestureDetector(
+      onTap: _showExportDataModal,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: dustyRose,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(
+              color: dustyRose.withValues(alpha: 0.28),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "Export Data",
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              "Share your progress with your doctor",
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 10.5,
+                color: const Color(0xFFFDECEE),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.bottomRight,
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.ios_share_rounded,
+                  color: Colors.white,
+                  size: 18,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // --- MOOD ANALYSIS CARD ---
+  Widget _buildMoodAnalysisCard() {
+    // Chronological order: oldest to newest for graphing left to right
+    final chartAssessments = _epdsHistory.length > 7
+        ? _epdsHistory.sublist(0, 7).reversed.toList()
+        : _epdsHistory.reversed.toList();
+
+    final EpdsAssessment? latestAssessment =
+        _epdsHistory.isNotEmpty ? _epdsHistory.first : null;
+
+    final String moodBadgeText = latestAssessment != null
+        ? _getMoodLabel(latestAssessment.riskLevel)
+        : "Not Assessed";
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFF2E6E8), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: coralRose.withValues(alpha: 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                "Mood Analysis",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: forestGreen,
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  if (latestAssessment != null) {
+                    _showMoodAssessmentStatsModal(latestAssessment);
+                  } else {
+                    _showNotAssessedModal();
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: roseMist,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: coralRose.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.spa_rounded, color: coralRose, size: 12),
+                      const SizedBox(width: 4),
+                      Text(
+                        moodBadgeText,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: coralRose,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                latestAssessment != null
+                    ? "EPDS: ${latestAssessment.totalScore}/30 • ${_formatRisk(latestAssessment.riskLevel)}"
+                    : "EPDS Screening Trend",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF6B726E),
+                ),
+              ),
+              Text(
+                "Range: 0–30",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF8F9990),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Interactive & Animated Coral Rose Curve Graph
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final chartWidth = constraints.maxWidth;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) {
+                  if (chartAssessments.isEmpty) {
+                    _showNotAssessedModal();
+                    return;
+                  }
+                  if (chartAssessments.length == 1) {
+                    setState(() {
+                      _selectedMoodAssessmentIndex = 0;
+                    });
+                    _showMoodAssessmentStatsModal(chartAssessments.first);
+                    return;
+                  }
+                  // Map X to nearest assessment
+                  const double leftMargin = 32.0;
+                  final double rightMargin = chartWidth - 12.0;
+                  final double step = (rightMargin - leftMargin) / (chartAssessments.length - 1);
+                  final double x = details.localPosition.dx.clamp(leftMargin, rightMargin);
+                  final int idx = ((x - leftMargin) / step).round().clamp(0, chartAssessments.length - 1);
+                  setState(() {
+                    _selectedMoodAssessmentIndex = idx;
+                  });
+                  _showMoodAssessmentStatsModal(chartAssessments[idx]);
+                },
+                child: SizedBox(
+                  height: 125,
+                  width: double.infinity,
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey('mood_spline_${chartAssessments.length}_${latestAssessment?.totalScore ?? 0}_${latestAssessment?.assessmentId ?? ""}'),
+                    tween: Tween<double>(begin: 0.0, end: 1.0),
+                    duration: const Duration(milliseconds: 1000),
+                    curve: Curves.easeInOutCubic,
+                    builder: (context, progress, child) {
+                      return CustomPaint(
+                        painter: _MoodAnalysisSplinePainter(
+                          assessments: chartAssessments,
+                          progress: progress,
+                          selectedIndex: _selectedMoodAssessmentIndex,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+
+          // Date / Weekday labels below graph (tapping selects & opens modal)
+          if (chartAssessments.isEmpty)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: const ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((d) {
+                return Text(
+                  d,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                    color: const Color(0xFFB5BFB6),
+                  ),
+                );
+              }).toList(),
+            )
+          else if (chartAssessments.length == 1)
+            Center(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _selectedMoodAssessmentIndex = 0;
+                  });
+                  _showMoodAssessmentStatsModal(chartAssessments.first);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFAF6EE),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFEADFD4)),
+                  ),
+                  child: Text(
+                    "${_formatWeekday(chartAssessments.first.completedAt)} • ${_formatShortDate(chartAssessments.first.completedAt)}",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                      color: forestGreen,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(chartAssessments.length, (i) {
+                final isSel = _selectedMoodAssessmentIndex == i;
+                final a = chartAssessments[i];
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedMoodAssessmentIndex = i;
+                    });
+                    _showMoodAssessmentStatsModal(a);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                    child: Text(
+                      _formatWeekday(a.completedAt),
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 10,
+                        fontWeight: isSel ? FontWeight.w900 : FontWeight.w700,
+                        letterSpacing: 0.5,
+                        color: isSel ? forestGreen : const Color(0xFF8F9990),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
         ],
       ),
     );
   }
+
+  // --- BOTTOM NAVIGATION TAB HELPER ---
+  Widget _buildNavTab({
+    required int index,
+    required IconData icon,
+    required String label,
+  }) {
+    final isSelected = _activeNavIndex == index;
+    final unselectedColor = Colors.white.withValues(alpha: 0.52);
+
+    return GestureDetector(
+      onTap: () => _onBottomNavTap(index),
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              color: isSelected ? navBeige : unselectedColor,
+              size: 22,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 10.5,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                color: isSelected ? navBeige : unselectedColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
+
+/// Custom painter for the mini progress line chart in the matcha green card
+class _ProgressMiniChartPainter extends CustomPainter {
+  final List<int> scores;
+  final double progress;
+
+  _ProgressMiniChartPainter({
+    this.scores = const [],
+    this.progress = 1.0,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paintLine = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 2.2
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final dotPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+
+    final dotGlowPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.35)
+      ..style = PaintingStyle.fill;
+
+    // If no scores exist, draw a soft dashed neutral guideline
+    if (scores.isEmpty) {
+      final dashPaint = Paint()
+        ..color = Colors.white.withValues(alpha: 0.4)
+        ..strokeWidth = 1.5
+        ..style = PaintingStyle.stroke;
+      const dashWidth = 5.0;
+      const dashSpace = 4.0;
+      double startX = 4.0;
+      final y = size.height * 0.5;
+      final maxDrawX = (size.width - 4) * progress;
+      while (startX < maxDrawX) {
+        canvas.drawLine(
+          Offset(startX, y),
+          Offset((startX + dashWidth).clamp(0.0, maxDrawX), y),
+          dashPaint,
+        );
+        startX += dashWidth + dashSpace;
+      }
+      return;
+    }
+
+    // Chronological order: oldest to newest
+    final chronological = scores.reversed.toList();
+    final points = <Offset>[];
+
+    // Map scores to chart points
+    // Score range: 0 (bottom, 0.85 * h) to 30 (top, 0.15 * h)
+    double scoreToY(int s) {
+      final clamped = s.clamp(0, 30);
+      final ratio = clamped / 30.0;
+      return size.height * (0.85 - ratio * 0.70);
+    }
+
+    if (chronological.length == 1) {
+      final y = scoreToY(chronological.first);
+      // Single assessment: draw a soft animated line across to the current score
+      points.add(Offset(4, y));
+      points.add(Offset(size.width * 0.5, y));
+      points.add(Offset(size.width - 4, y));
+    } else {
+      final dxStep = (size.width - 8) / (chronological.length - 1);
+      for (int i = 0; i < chronological.length; i++) {
+        points.add(Offset(4 + i * dxStep, scoreToY(chronological[i])));
+      }
+    }
+
+    if (points.isEmpty) return;
+
+    // Build the polyline path
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (int i = 1; i < points.length; i++) {
+      path.lineTo(points[i].dx, points[i].dy);
+    }
+
+    // Measure and extract path according to progress
+    final pathMetrics = path.computeMetrics().toList();
+    if (pathMetrics.isEmpty) return;
+
+    final fullMetric = pathMetrics.first;
+    final currentLength = fullMetric.length * progress.clamp(0.0, 1.0);
+    final extractedPath = fullMetric.extractPath(0.0, currentLength);
+
+    // Fill under extracted line
+    if (currentLength > 0) {
+      final tangent = fullMetric.getTangentForOffset(currentLength);
+      final currentEnd = tangent?.position ?? points.last;
+
+      final fillPath = Path.from(extractedPath)
+        ..lineTo(currentEnd.dx, size.height)
+        ..lineTo(points.first.dx, size.height)
+        ..close();
+
+      final paintFill = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.30),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+        ..style = PaintingStyle.fill;
+
+      canvas.drawPath(fillPath, paintFill);
+    }
+
+    // Draw the animated stroke
+    canvas.drawPath(extractedPath, paintLine);
+
+    // Draw dots for points that have been revealed by progress
+    final totalWidth = points.last.dx - points.first.dx;
+    for (int i = 0; i < points.length; i++) {
+      final p = points[i];
+      final pointProgress = totalWidth == 0 ? 0.0 : (p.dx - points.first.dx) / totalWidth;
+      if (progress >= pointProgress && progress > 0.05) {
+        canvas.drawCircle(p, 5.0, dotGlowPaint);
+        canvas.drawCircle(p, 2.8, dotPaint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ProgressMiniChartPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.scores != scores;
+  }
+}
+
+/// Custom painter for the smooth Mood Analysis weekly spline graph in Coral Rose matching the Progress Tab transition
+class _MoodAnalysisSplinePainter extends CustomPainter {
+  final List<EpdsAssessment> assessments;
+  final double progress;
+  final int? selectedIndex;
+
+  _MoodAnalysisSplinePainter({
+    required this.assessments,
+    this.progress = 1.0,
+    this.selectedIndex,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double topY = 14.0;
+    final double bottomY = size.height - 18.0;
+    final double chartHeight = bottomY - topY;
+
+    // Score range: 0 (bottom) to 30 (top)
+    double scoreToY(int s) {
+      final clamped = s.clamp(0, 30);
+      final ratio = clamped / 30.0;
+      return bottomY - (ratio * chartHeight);
+    }
+
+    // Grid reference lines & labels
+    final gridLinePaint = Paint()
+      ..color = const Color(0xFFF0E8EA)
+      ..strokeWidth = 1.0;
+
+    final highThresholdPaint = Paint()
+      ..color = const Color(0xFFDC6A73).withValues(alpha: 0.35)
+      ..strokeWidth = 1.2;
+
+    final modThresholdPaint = Paint()
+      ..color = const Color(0xFF638466).withValues(alpha: 0.35)
+      ..strokeWidth = 1.2;
+
+    final textPainter = TextPainter(
+      textDirection: TextDirection.ltr,
+    );
+
+    void drawYLabel(String text, double y, Color color) {
+      textPainter.text = TextSpan(
+        text: text,
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: 9.0,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(2, y - textPainter.height / 2));
+    }
+
+    // Reference lines
+    // 30 (Top)
+    canvas.drawLine(Offset(24, topY), Offset(size.width, topY), gridLinePaint);
+    drawYLabel("30", topY, const Color(0xFF9EABA1));
+
+    // 13 (High threshold)
+    final y13 = scoreToY(13);
+    canvas.drawLine(Offset(24, y13), Offset(size.width, y13), highThresholdPaint);
+    drawYLabel("13", y13, const Color(0xFFDC6A73));
+
+    // 10 (Moderate threshold)
+    final y10 = scoreToY(10);
+    canvas.drawLine(Offset(24, y10), Offset(size.width, y10), modThresholdPaint);
+    drawYLabel("10", y10, const Color(0xFF638466));
+
+    // 0 (Bottom)
+    canvas.drawLine(Offset(24, bottomY), Offset(size.width, bottomY), gridLinePaint);
+    drawYLabel("0", bottomY, const Color(0xFF9EABA1));
+
+    if (assessments.isEmpty) {
+      // Soft dashed guideline when no assessments exist
+      final dashPaint = Paint()
+        ..color = const Color(0xFFDC6A73).withValues(alpha: 0.3)
+        ..strokeWidth = 1.5
+        ..style = PaintingStyle.stroke;
+      const dashWidth = 5.0;
+      const dashSpace = 4.0;
+      double startX = 26.0;
+      final y = size.height * 0.5;
+      final maxDrawX = (size.width - 4) * progress;
+      while (startX < maxDrawX) {
+        canvas.drawLine(
+          Offset(startX, y),
+          Offset((startX + dashWidth).clamp(0.0, maxDrawX), y),
+          dashPaint,
+        );
+        startX += dashWidth + dashSpace;
+      }
+      return;
+    }
+
+    const double leftMargin = 32.0;
+    final double rightMargin = size.width - 12.0;
+    final points = <Offset>[];
+
+    if (assessments.length == 1) {
+      final y = scoreToY(assessments.first.totalScore);
+      // Single point: animated line spanning across like Progress tab
+      points.add(Offset(leftMargin, y));
+      points.add(Offset((leftMargin + rightMargin) / 2, y));
+      points.add(Offset(rightMargin, y));
+    } else {
+      final double dxStep = (rightMargin - leftMargin) / (assessments.length - 1);
+      for (int i = 0; i < assessments.length; i++) {
+        points.add(Offset(leftMargin + i * dxStep, scoreToY(assessments[i].totalScore)));
+      }
+    }
+
+    // Build the curve / polyline path
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    if (points.length == 2) {
+      path.lineTo(points[1].dx, points[1].dy);
+    } else if (points.length > 2 && assessments.length > 2) {
+      // Smooth Catmull-Rom spline
+      for (int i = 0; i < points.length - 1; i++) {
+        final p0 = i > 0 ? points[i - 1] : points[i];
+        final p1 = points[i];
+        final p2 = points[i + 1];
+        final p3 = i < points.length - 2 ? points[i + 2] : p2;
+
+        final cp1 = Offset(
+          p1.dx + (p2.dx - p0.dx) / 6.0,
+          p1.dy + (p2.dy - p0.dy) / 6.0,
+        );
+        final cp2 = Offset(
+          p2.dx - (p3.dx - p1.dx) / 6.0,
+          p2.dy - (p3.dy - p1.dy) / 6.0,
+        );
+        path.cubicTo(cp1.dx, cp1.dy, cp2.dx, cp2.dy, p2.dx, p2.dy);
+      }
+    } else {
+      for (int i = 1; i < points.length; i++) {
+        path.lineTo(points[i].dx, points[i].dy);
+      }
+    }
+
+    // Measure and extract path according to progress
+    final pathMetrics = path.computeMetrics().toList();
+    if (pathMetrics.isEmpty) return;
+
+    final fullMetric = pathMetrics.first;
+    final currentLength = fullMetric.length * progress.clamp(0.0, 1.0);
+    final extractedPath = fullMetric.extractPath(0.0, currentLength);
+
+    // Subtle rose gradient fill below the extracted curve
+    if (currentLength > 0) {
+      final tangent = fullMetric.getTangentForOffset(currentLength);
+      final currentEnd = tangent?.position ?? points.last;
+
+      final fillPath = Path.from(extractedPath)
+        ..lineTo(currentEnd.dx, bottomY)
+        ..lineTo(points.first.dx, bottomY)
+        ..close();
+
+      final fillPaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFFDC6A73).withValues(alpha: 0.20),
+            const Color(0xFFDC6A73).withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+        ..style = PaintingStyle.fill;
+
+      canvas.drawPath(fillPath, fillPaint);
+    }
+
+    // Main curve stroke in Coral Rose
+    final curvePaint = Paint()
+      ..color = const Color(0xFFDC6A73)
+      ..strokeWidth = 2.8
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    canvas.drawPath(extractedPath, curvePaint);
+
+    // Draw dots and score pills for revealed points
+    final dotPaint = Paint()
+      ..color = const Color(0xFFDC6A73)
+      ..style = PaintingStyle.fill;
+
+    final dotBorderPaint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 2.5
+      ..style = PaintingStyle.stroke;
+
+    final dotGlowPaint = Paint()
+      ..color = const Color(0xFFDC6A73).withValues(alpha: 0.25)
+      ..style = PaintingStyle.fill;
+
+    final totalWidth = points.last.dx - points.first.dx;
+
+    for (int i = 0; i < points.length; i++) {
+      if (assessments.length == 1 && i != 1) continue;
+
+      final p = points[i];
+      final pointProgress = totalWidth == 0 ? 0.0 : (p.dx - points.first.dx) / totalWidth;
+
+      if (progress >= pointProgress && progress > 0.05) {
+        canvas.drawCircle(p, 8.0, dotGlowPaint);
+        canvas.drawCircle(p, 4.5, dotPaint);
+        canvas.drawCircle(p, 4.5, dotBorderPaint);
+
+        final assessment = assessments.length == 1 ? assessments.first : assessments[i];
+        final score = assessment.totalScore;
+
+        textPainter.text = TextSpan(
+          text: "$score",
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 10.0,
+            fontWeight: FontWeight.w800,
+            color: const Color(0xFF2C3E2D),
+          ),
+        );
+        textPainter.layout();
+
+        final pillRect = RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(p.dx, p.dy - 16),
+            width: textPainter.width + 12,
+            height: textPainter.height + 6,
+          ),
+          const Radius.circular(8),
+        );
+
+        final pillPaint = Paint()
+          ..color = const Color(0xFFFAF6EE)
+          ..style = PaintingStyle.fill;
+
+        final pillBorder = Paint()
+          ..color = const Color(0xFFEADFD4)
+          ..strokeWidth = 1.0
+          ..style = PaintingStyle.stroke;
+
+        canvas.drawRRect(pillRect, pillPaint);
+        canvas.drawRRect(pillRect, pillBorder);
+
+        textPainter.paint(
+          canvas,
+          Offset(p.dx - textPainter.width / 2, p.dy - 16 - textPainter.height / 2),
+        );
+      }
+    }
+
+    // If an assessment is selected, draw target halo indicator and tooltip bubble in app colors (NO GREY!)
+    if (selectedIndex != null &&
+        selectedIndex! >= 0 &&
+        selectedIndex! < assessments.length &&
+        progress > 0.15) {
+      final pointIdx = assessments.length == 1 ? 1 : selectedIndex!;
+      final pt = points[pointIdx];
+      final assessment = assessments[selectedIndex!];
+
+      // Target halo in Forest Green & Coral Rose
+      canvas.drawCircle(
+        pt,
+        16.0,
+        Paint()..color = const Color(0xFF2C3E2D).withValues(alpha: 0.18),
+      );
+      canvas.drawCircle(
+        pt,
+        10.0,
+        Paint()
+          ..color = const Color(0xFF2C3E2D)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.0,
+      );
+      canvas.drawCircle(
+        pt,
+        6.5,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0,
+      );
+      canvas.drawCircle(
+        pt,
+        3.5,
+        Paint()..color = const Color(0xFFDC6A73),
+      );
+
+      // Tooltip bubble in Forest Green with white and matcha-green text
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+      final dayName = days[assessment.completedAt.weekday - 1];
+      final dateStr = "${months[assessment.completedAt.month - 1]} ${assessment.completedAt.day}";
+
+      final textSpan = TextSpan(
+        children: [
+          TextSpan(
+            text: "Score: ${assessment.totalScore}\n",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 11.0,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              height: 1.25,
+            ),
+          ),
+          TextSpan(
+            text: "$dayName • $dateStr",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFFD6E6D8),
+              height: 1.25,
+            ),
+          ),
+        ],
+      );
+
+      textPainter.text = textSpan;
+      textPainter.textAlign = TextAlign.center;
+      textPainter.layout();
+
+      final bubbleWidth = textPainter.width + 18;
+      final bubbleHeight = textPainter.height + 10;
+      final bubbleX = pt.dx.clamp(bubbleWidth / 2 + 4, size.width - bubbleWidth / 2 - 4);
+      final bubbleY = (pt.dy - bubbleHeight / 2 - 20).clamp(bubbleHeight / 2 + 2, size.height - bubbleHeight / 2);
+
+      final bubbleRect = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(bubbleX, bubbleY),
+          width: bubbleWidth,
+          height: bubbleHeight,
+        ),
+        const Radius.circular(10),
+      );
+
+      // Bubble drop shadow
+      canvas.drawRRect(
+        bubbleRect.shift(const Offset(0, 2)),
+        Paint()..color = const Color(0xFF2C3E2D).withValues(alpha: 0.25),
+      );
+      // Bubble background in Forest Green (app color!)
+      canvas.drawRRect(
+        bubbleRect,
+        Paint()..color = const Color(0xFF2C3E2D),
+      );
+
+      textPainter.paint(
+        canvas,
+        Offset(bubbleX - textPainter.width / 2, bubbleY - textPainter.height / 2),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MoodAnalysisSplinePainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.selectedIndex != selectedIndex ||
+        oldDelegate.assessments != assessments;
+  }
+}
+

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -79,6 +78,7 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
@@ -183,6 +183,7 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) {
         return Container(
           padding: EdgeInsets.only(
@@ -430,58 +431,33 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
           ),
           child: Stack(
             children: [
-              // LAYER 0: Top-Left Green & Pink Organic Watercolor Blob (Behind Top Text)
-              Positioned(
-                top: -45,
-                left: -35,
-                width: 420,
-                height: 420,
-                child: Opacity(
-                  opacity: 0.35,
-                  child: IgnorePointer(
-                    child: Image.asset(
-                      'assets/images/organic_blobs.png',
-                      fit: BoxFit.contain,
-                      alignment: Alignment.topLeft,
-                      filterQuality: FilterQuality.high,
-                    ),
-                  ),
-                ),
-              ),
-
-              // LAYER 1: Clean Sage Green Moon Cloud Artwork (Top-Right, Matching Image 2)
+              // LAYER 0: Combined High-Res Background Vector (watercolor blobs, moon cloud, and leaf branch)
               Positioned(
                 top: 0,
+                left: 0,
                 right: 0,
-                width: 220,
-                height: 260,
+                height: 340,
                 child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/clean_moon_cloud.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.topRight,
-                    filterQuality: FilterQuality.high,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Image.asset(
+                          'assets/images/weekly_report_vector.png',
+                          fit: BoxFit.fill,
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: Image.asset(
+                          'assets/images/weekly_report_vector.png',
+                          fit: BoxFit.fill,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
 
-              // LAYER 1.5: Clean Isolated Botanical Leaf Branch (Left, Below Date Subtitle)
-              Positioned(
-                top: 195,
-                left: 24,
-                width: 85,
-                height: 55,
-                child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/clean_leaf_branch.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.centerLeft,
-                    filterQuality: FilterQuality.high,
-                  ),
-                ),
-              ),
-
-              // LAYER 2: Top Navigation Bar with Back Button
+              // LAYER 1: Top Navigation Bar with Back Button
               Positioned(
                 top: 45,
                 left: 24,
@@ -542,9 +518,9 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
                 ),
               ),
 
-              // LAYER 3: Title & Date Subtitle (Shifted slightly up)
+              // LAYER 2: Title & Date Subtitle
               Positioned(
-                top: 92,
+                top: 100,
                 left: 28,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -570,7 +546,7 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
                         letterSpacing: -0.5,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 14),
 
                     // Subtitle: "May 14 – May 20"
                     Text(
@@ -777,129 +753,4 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
       ),
     );
   }
-}
-
-/// CustomPainter: 100% Crisp Top-Right Sage Green Watercolor Moon & Stars Cloud
-class MoonCloudPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // Organic wavy background shadow cloud
-    final pathBack = Path();
-    pathBack.moveTo(w * 0.15, 0);
-    pathBack.cubicTo(w * 0.05, h * 0.25, w * 0.02, h * 0.55, w * 0.35, h * 0.75);
-    pathBack.cubicTo(w * 0.55, h * 0.88, w * 0.75, h * 0.98, w, h * 0.88);
-    pathBack.lineTo(w, 0);
-    pathBack.close();
-
-    final paintBack = Paint()
-      ..color = const Color(0xFF7A9777).withValues(alpha: 0.35)
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(pathBack, paintBack);
-
-    // Main solid deep sage green organic cloud shape
-    final path = Path();
-    path.moveTo(w * 0.22, 0);
-    path.cubicTo(w * 0.12, h * 0.3, w * 0.08, h * 0.58, w * 0.38, h * 0.78);
-    path.cubicTo(w * 0.55, h * 0.88, w * 0.72, h * 0.92, w * 0.88, h * 0.78);
-    path.cubicTo(w * 0.96, h * 0.7, w, h * 0.75, w, h * 0.75);
-    path.lineTo(w, 0);
-    path.close();
-
-    final paintMain = Paint()
-      ..color = const Color(0xFF5E7D5C)
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(path, paintMain);
-
-    // Draw Crisp White Crescent Moon
-    final moonCenter = Offset(w * 0.72, h * 0.28);
-    final moonRadius = w * 0.15;
-    final moonPath = Path()
-      ..addOval(Rect.fromCircle(center: moonCenter, radius: moonRadius));
-    final moonCutout = Path()
-      ..addOval(Rect.fromCircle(
-        center: Offset(moonCenter.dx - moonRadius * 0.45, moonCenter.dy - moonRadius * 0.25),
-        radius: moonRadius * 0.9,
-      ));
-    final finalMoon = Path.combine(PathOperation.difference, moonPath, moonCutout);
-
-    final whitePaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(finalMoon, whitePaint);
-
-    // Draw 4-point sparkling white stars matching Image 2
-    void drawStar(Offset center, double outerRadius) {
-      final innerRadius = outerRadius * 0.3;
-      final starPath = Path();
-      for (int i = 0; i < 8; i++) {
-        final r = i.isEven ? outerRadius : innerRadius;
-        final angle = (i * 45) * 3.14159 / 180;
-        final x = center.dx + r * math.cos(angle);
-        final y = center.dy + r * math.sin(angle);
-        if (i == 0) starPath.moveTo(x, y); else starPath.lineTo(x, y);
-      }
-      starPath.close();
-      canvas.drawPath(starPath, whitePaint);
-    }
-
-    drawStar(Offset(w * 0.38, h * 0.22), 9);
-    drawStar(Offset(w * 0.52, h * 0.38), 11);
-    drawStar(Offset(w * 0.35, h * 0.48), 8);
-    drawStar(Offset(w * 0.88, h * 0.35), 8);
-    drawStar(Offset(w * 0.82, h * 0.58), 7);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// CustomPainter: 100% Crisp Botanical Leaf Branch (Matching Image 2 Reference)
-class BotanicalLeafPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final stemPaint = Paint()
-      ..color = const Color(0xFF6B8769)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-
-    final leafPaint = Paint()
-      ..color = const Color(0xFF8B9F80)
-      ..style = PaintingStyle.fill;
-
-    // Curved stem path
-    final stem = Path();
-    stem.moveTo(0, h * 0.85);
-    stem.cubicTo(w * 0.35, h * 0.7, w * 0.65, h * 0.4, w * 0.95, h * 0.12);
-    canvas.drawPath(stem, stemPaint);
-
-    // Draw individual anti-aliased leaves
-    void drawLeaf(Offset base, double angle, double length, double width) {
-      canvas.save();
-      canvas.translate(base.dx, base.dy);
-      canvas.rotate(angle);
-
-      final leafPath = Path();
-      leafPath.moveTo(0, 0);
-      leafPath.quadraticBezierTo(length * 0.5, -width, length, 0);
-      leafPath.quadraticBezierTo(length * 0.5, width, 0, 0);
-
-      canvas.drawPath(leafPath, leafPaint);
-      canvas.restore();
-    }
-
-    drawLeaf(Offset(w * 0.3, h * 0.72), -0.6, 34, 15);
-    drawLeaf(Offset(w * 0.55, h * 0.52), 0.4, 32, 14);
-    drawLeaf(Offset(w * 0.75, h * 0.32), -0.5, 28, 12);
-    drawLeaf(Offset(w * 0.95, h * 0.12), 0.2, 24, 10);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
