@@ -129,11 +129,40 @@ class BabyGrowthRecord {
       notes: data['notes'] as String? ?? '',
     );
   }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'record_id': id,
+      'user_id': userId,
+      'month': month,
+      'date': date.toIso8601String(),
+      'weight_kg': weightKg,
+      'length_cm': lengthCm,
+      'head_circumference_cm': headCircumferenceCm,
+      'notes': notes,
+      'created_at': date.toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+    };
+  }
+
+  factory BabyGrowthRecord.fromMap(Map<String, dynamic> map) {
+    return BabyGrowthRecord(
+      id: map['record_id'] as String? ?? '',
+      userId: map['user_id'] as String?,
+      month: (map['month'] as num?)?.toInt() ?? 0,
+      date: DateTime.tryParse(map['date'] as String? ?? '') ?? DateTime.now(),
+      weightKg: (map['weight_kg'] as num?)?.toDouble() ?? 0.0,
+      lengthCm: (map['length_cm'] as num?)?.toDouble() ?? 0.0,
+      headCircumferenceCm: (map['head_circumference_cm'] as num?)?.toDouble() ?? 0.0,
+      notes: map['notes'] as String? ?? '',
+    );
+  }
 }
 
 /// Individual feeding session record
 class FeedingSession {
   final String id;
+  final String? userId;
   final FeedingType type;
   final DateTime startTime;
   final int durationMinutes;
@@ -146,6 +175,7 @@ class FeedingSession {
 
   const FeedingSession({
     required this.id,
+    this.userId,
     required this.type,
     required this.startTime,
     required this.durationMinutes,
@@ -156,6 +186,57 @@ class FeedingSession {
     this.bottleContent,
     this.notes = '',
   });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'session_id': id,
+      'user_id': userId,
+      'type': type.name,
+      'start_time': startTime.toIso8601String(),
+      'duration_minutes': durationMinutes,
+      'breastfeeding_side': breastfeedingSide?.name,
+      'left_duration_minutes': leftDurationMinutes,
+      'right_duration_minutes': rightDurationMinutes,
+      'bottle_amount_ml': bottleAmountMl,
+      'bottle_content': bottleContent?.name,
+      'notes': notes,
+      'created_at': DateTime.now().toIso8601String(),
+    };
+  }
+
+  factory FeedingSession.fromMap(Map<String, dynamic> map) {
+    FeedingType parseType(String? val) {
+      if (val == 'bottle') return FeedingType.bottle;
+      return FeedingType.breastfeeding;
+    }
+
+    BreastfeedingSide? parseSide(String? val) {
+      if (val == 'left') return BreastfeedingSide.left;
+      if (val == 'right') return BreastfeedingSide.right;
+      if (val == 'both') return BreastfeedingSide.both;
+      return null;
+    }
+
+    BottleContent? parseContent(String? val) {
+      if (val == 'formula') return BottleContent.formula;
+      if (val == 'breastMilk') return BottleContent.breastMilk;
+      return null;
+    }
+
+    return FeedingSession(
+      id: map['session_id'] as String? ?? '',
+      userId: map['user_id'] as String?,
+      type: parseType(map['type'] as String?),
+      startTime: DateTime.tryParse(map['start_time'] as String? ?? '') ?? DateTime.now(),
+      durationMinutes: (map['duration_minutes'] as num?)?.toInt() ?? 0,
+      breastfeedingSide: parseSide(map['breastfeeding_side'] as String?),
+      leftDurationMinutes: (map['left_duration_minutes'] as num?)?.toInt(),
+      rightDurationMinutes: (map['right_duration_minutes'] as num?)?.toInt(),
+      bottleAmountMl: (map['bottle_amount_ml'] as num?)?.toDouble(),
+      bottleContent: parseContent(map['bottle_content'] as String?),
+      notes: map['notes'] as String? ?? '',
+    );
+  }
 
   String get sideDisplay {
     if (type == FeedingType.bottle) {

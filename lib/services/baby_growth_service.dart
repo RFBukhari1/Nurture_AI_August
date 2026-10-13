@@ -1,70 +1,137 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/baby_tracking_models.dart';
 import '../models/growth_calculation_result.dart';
+import '../repositories/baby_repository.dart';
 
-/// Centralized Firestore service for Infant Growth tracking and WHO growth calculations.
-///
-/// Follows strict per-user UID isolation:
-/// - Growth Records: `users/{uid}/growth_records/{recordId}`
+/// Centralized offline-first service for Infant Growth tracking, WHO calculations,
+/// and Feeding Session logs per SRDS §3.1.8 & §5.6.2.
 class BabyGrowthService {
-  BabyGrowthService._privateConstructor();
+  BabyGrowthService._privateConstructor() {
+    _initAndSeed();
+  }
   static final BabyGrowthService instance = BabyGrowthService._privateConstructor();
 
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final BabyRepository _repository = LocalBabyRepository();
 
-  String? get _currentUid => _auth.currentUser?.uid;
+  final StreamController<List<BabyGrowthRecord>> _growthController =
+      StreamController<List<BabyGrowthRecord>>.broadcast();
 
-  CollectionReference<Map<String, dynamic>> _growthCollection(String uid) {
-    return _firestore.collection('users').doc(uid).collection('growth_records');
-  }
+  final StreamController<List<FeedingSession>> _feedingController =
+      StreamController<List<FeedingSession>>.broadcast();
 
-  // ==========================================
-  // PART 1: FIRESTORE GROWTH RECORDS CRUD
-  // ==========================================
-
-  /// Real-time stream of infant growth records for the authenticated user.
-  /// Ordered chronologically (newest first).
-  Stream<List<BabyGrowthRecord>> streamGrowthRecords() {
-    final uid = _currentUid;
-    if (uid == null) {
-      return Stream.value(<BabyGrowthRecord>[]);
-    }
-
-    return _growthCollection(uid)
-        .orderBy('date', descending: true)
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) {
-        return BabyGrowthRecord.fromFirestore(doc.data(), doc.id);
-      }).toList();
-    });
-  }
-
-  /// Retrieves list of all growth records for current user.
-  Future<List<BabyGrowthRecord>> getGrowthRecords() async {
-    final uid = _currentUid;
-    if (uid == null) return [];
-
+  FirebaseAuth? get _auth {
     try {
-      final snapshot = await _growthCollection(uid)
-          .orderBy('date', descending: true)
-          .get();
+      if (Firebase.apps.isNotEmpty) return FirebaseAuth.instance;
+    } catch (_) {}
+    return null;
+  }
 
-      return snapshot.docs.map((doc) {
-        return BabyGrowthRecord.fromFirestore(doc.data(), doc.id);
-      }).toList();
-    } catch (e) {
-      debugPrint('[BabyGrowthService] getGrowthRecords error: $e');
-      rethrow;
+  FirebaseFirestore? get _firestore {
+    try {
+      if (Firebase.apps.isNotEmpty) return FirebaseFirestore.instance;
+    } catch (_) {}
+    return null;
+  }
+
+  String? get _currentUid {
+    try {
+      return _auth?.currentUser?.uid;
+    } catch (_) {
+      return null;
     }
   }
 
-  /// Adds a new infant growth record under `users/{uid}/growth_records/{recordId}`.
+  CollectionReference<Map<String, dynamic>>? _growthCollection(String uid) {
+    return _firestore?.collection('users').doc(uid).collection('growth_records');
+  }
+
+  CollectionReference<Map<String, dynamic>>? _feedingCollection(String uid) {
+    return _firestore?.collection('users').doc(uid).collection('feeding_sessions');
+  }
+
+  bool _isSeeded = false;
+
+  Future<void> _initAndSeed() async {
+    try {
+      final records = await _repository.getGrowthRecords(userId: _currentUid);
+      if (records.isEmpty) {
+        // Seed initial reference growth history (Month 0 to Month 7)
+        final initialHistory = WhoGrowthStandards.getInitialGrowthHistory();
+        for (final rec in initialHistory) {
+          await _repository.saveGrowthRecord(rec);
+        }
+        final seededRecords = await _repository.getGrowthRecords(userId: _currentUid);
+        _growthController.add(seededRecords);
+      } else {
+        _growthController.add(records);
+      }
+
+      final feeds = await _repository.getFeedingSessions(userId: _currentUid);
+      _feedingController.add(feeds);
+      _isSeeded = true;
+    } catch (e) {
+      debugPrint('[BabyGrowthService] _initAndSeed error: $e');
+    }
+  }
+
+  // ===========================================================================
+  // PART 1: GROWTH RECORDS (OFFLINE-FIRST)
+  // ===========================================================================
+
+  /// Real-time stream of infant growth records.
+  /// Emits offline SQLite records immediately and updates when cloud sync occurs.
+  Stream<List<BabyGrowthRecord>> streamGrowthRecords() {
+    _refreshGrowthStream();
+
+    // If authenticated, also listen to Firestore in the background
+    final uid = _currentUid;
+    if (uid != null) {
+      _growthCollection(uid)
+          ?.orderBy('date', descending: true)
+          .snapshots()
+          .listen((snapshot) async {
+        for (final doc in snapshot.docs) {
+          final cloudRec = BabyGrowthRecord.fromFirestore(doc.data(), doc.id);
+          await _repository.saveGrowthRecord(cloudRec);
+        }
+        await _refreshGrowthStream();
+      }, onError: (e) {
+        debugPrint('[BabyGrowthService] Cloud growth stream error: $e');
+      });
+    }
+
+    return _growthController.stream;
+  }
+
+  Future<void> _refreshGrowthStream() async {
+    try {
+      final records = await _repository.getGrowthRecords(userId: _currentUid);
+      if (records.isEmpty && !_isSeeded) {
+        await _initAndSeed();
+      } else {
+        _growthController.add(records);
+      }
+    } catch (e) {
+      debugPrint('[BabyGrowthService] _refreshGrowthStream error: $e');
+    }
+  }
+
+  /// Retrieves list of all growth records for current user from local SQLite.
+  Future<List<BabyGrowthRecord>> getGrowthRecords() async {
+    final records = await _repository.getGrowthRecords(userId: _currentUid);
+    if (records.isEmpty) {
+      await _initAndSeed();
+      return _repository.getGrowthRecords(userId: _currentUid);
+    }
+    return records;
+  }
+
+  /// Adds a new infant growth record with full offline persistence.
   Future<BabyGrowthRecord> addGrowthRecord({
     required int month,
     required double weightKg,
@@ -74,19 +141,14 @@ class BabyGrowthService {
     String notes = '',
   }) async {
     final uid = _currentUid;
-    if (uid == null) {
-      throw FirebaseAuthException(
-        code: 'unauthenticated',
-        message: 'Cannot save growth record: User is not authenticated.',
-      );
-    }
-
-    final collection = _growthCollection(uid);
-    final docRef = collection.doc();
-    final recordDate = date ?? DateTime.now();
+    final now = DateTime.now();
+    final recordDate = date ?? now;
+    final recordId = uid != null
+        ? 'growth_${now.millisecondsSinceEpoch}_m$month'
+        : 'growth_${now.millisecondsSinceEpoch}_m$month';
 
     final record = BabyGrowthRecord(
-      id: docRef.id,
+      id: recordId,
       userId: uid,
       month: month,
       date: recordDate,
@@ -96,40 +158,109 @@ class BabyGrowthService {
       notes: notes,
     );
 
-    try {
-      await docRef.set(record.toFirestore());
-      debugPrint('[BabyGrowthService] Saved growth record ${docRef.id} for user $uid');
-      return record;
-    } catch (e) {
-      debugPrint('[BabyGrowthService] addGrowthRecord error: $e');
-      rethrow;
+    // 1. Persist to local SQLite immediately
+    await _repository.saveGrowthRecord(record);
+    await _refreshGrowthStream();
+
+    // 2. Background Firestore Sync if authenticated
+    if (uid != null) {
+      final col = _growthCollection(uid);
+      if (col != null) {
+        unawaited(col
+            .doc(recordId)
+            .set(record.toFirestore())
+            .catchError((e) {
+          debugPrint('[BabyGrowthService] Background sync failed for $recordId: $e');
+        }));
+      }
     }
+
+    return record;
   }
 
-  /// Deletes a growth record under `users/{uid}/growth_records/{recordId}`.
+  /// Deletes a growth record locally and syncs to cloud if connected.
   Future<void> deleteGrowthRecord(String recordId) async {
-    final uid = _currentUid;
-    if (uid == null) return;
+    await _repository.deleteGrowthRecord(recordId);
+    await _refreshGrowthStream();
 
-    try {
-      await _growthCollection(uid).doc(recordId).delete();
-      debugPrint('[BabyGrowthService] Deleted growth record $recordId');
-    } catch (e) {
-      debugPrint('[BabyGrowthService] deleteGrowthRecord error: $e');
-      rethrow;
+    final uid = _currentUid;
+    if (uid != null) {
+      final col = _growthCollection(uid);
+      if (col != null) {
+        unawaited(col
+            .doc(recordId)
+            .delete()
+            .catchError((e) {
+          debugPrint('[BabyGrowthService] Background delete error: $e');
+        }));
+      }
     }
   }
 
-  // ==========================================
-  // PART 2: GROWTH CALCULATIONS & TRENDS
-  // ==========================================
+  // ===========================================================================
+  // PART 2: FEEDING SESSIONS (OFFLINE-FIRST)
+  // ===========================================================================
 
-  /// Calculates weight change, height change, head circumference change,
-  /// and WHO percentiles from a list of records.
-  ///
-  /// - Sorts records chronologically
-  /// - Handles empty records gracefully
-  /// - Handles single record correctly without crashes
+  /// Real-time stream of feeding sessions from offline SQLite storage.
+  Stream<List<FeedingSession>> streamFeedingSessions() {
+    _refreshFeedingStream();
+    return _feedingController.stream;
+  }
+
+  Future<void> _refreshFeedingStream() async {
+    try {
+      final sessions = await _repository.getFeedingSessions(userId: _currentUid);
+      _feedingController.add(sessions);
+    } catch (e) {
+      debugPrint('[BabyGrowthService] _refreshFeedingStream error: $e');
+    }
+  }
+
+  Future<List<FeedingSession>> getFeedingSessions() async {
+    return _repository.getFeedingSessions(userId: _currentUid);
+  }
+
+  /// Saves a feeding session offline in SQLite.
+  Future<void> addFeedingSession(FeedingSession session) async {
+    await _repository.saveFeedingSession(session);
+    await _refreshFeedingStream();
+
+    final uid = _currentUid;
+    if (uid != null) {
+      final col = _feedingCollection(uid);
+      if (col != null) {
+        unawaited(col
+            .doc(session.id)
+            .set(session.toMap())
+            .catchError((e) {
+          debugPrint('[BabyGrowthService] Cloud feeding sync error: $e');
+        }));
+      }
+    }
+  }
+
+  Future<void> deleteFeedingSession(String sessionId) async {
+    await _repository.deleteFeedingSession(sessionId);
+    await _refreshFeedingStream();
+
+    final uid = _currentUid;
+    if (uid != null) {
+      final col = _feedingCollection(uid);
+      if (col != null) {
+        unawaited(col
+            .doc(sessionId)
+            .delete()
+            .catchError((e) {
+          debugPrint('[BabyGrowthService] Cloud feeding delete error: $e');
+        }));
+      }
+    }
+  }
+
+  // ===========================================================================
+  // PART 3: GROWTH CALCULATIONS & TRENDS
+  // ===========================================================================
+
   GrowthCalculationResult calculateGrowthMetrics(List<BabyGrowthRecord> records) {
     if (records.isEmpty) {
       return GrowthCalculationResult.empty();

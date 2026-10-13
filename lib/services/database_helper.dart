@@ -10,7 +10,7 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 /// initialization so that the repository and UI remain completely platform-agnostic.
 class DatabaseHelper {
   static const String _databaseName = 'nurture_ai.db';
-  static const int _databaseVersion = 4;
+  static const int _databaseVersion = 5;
 
   // Table & Column names - EPDS
   static const String tableEpdsAssessments = 'epds_assessments';
@@ -85,6 +85,34 @@ class DatabaseHelper {
   static const String colHistNotes = 'notes';
   static const String colHistIconType = 'icon_type';
   static const String colHistCreatedAt = 'created_at';
+
+  // Table & Column names - Infant Growth Records (SRDS §3.1.8 & §5.6.2)
+  static const String tableBabyGrowthRecords = 'baby_growth_records';
+  static const String colGrowthId = 'record_id';
+  static const String colGrowthUserId = 'user_id';
+  static const String colGrowthMonth = 'month';
+  static const String colGrowthDate = 'date';
+  static const String colGrowthWeightKg = 'weight_kg';
+  static const String colGrowthLengthCm = 'length_cm';
+  static const String colGrowthHeadCircCm = 'head_circumference_cm';
+  static const String colGrowthNotes = 'notes';
+  static const String colGrowthCreatedAt = 'created_at';
+  static const String colGrowthUpdatedAt = 'updated_at';
+
+  // Table & Column names - Infant Feeding Sessions (SRDS §3.1.8)
+  static const String tableBabyFeedingSessions = 'baby_feeding_sessions';
+  static const String colFeedId = 'session_id';
+  static const String colFeedUserId = 'user_id';
+  static const String colFeedType = 'type';
+  static const String colFeedStartTime = 'start_time';
+  static const String colFeedDurationMinutes = 'duration_minutes';
+  static const String colFeedBreastSide = 'breastfeeding_side';
+  static const String colFeedLeftDuration = 'left_duration_minutes';
+  static const String colFeedRightDuration = 'right_duration_minutes';
+  static const String colFeedBottleAmount = 'bottle_amount_ml';
+  static const String colFeedBottleContent = 'bottle_content';
+  static const String colFeedNotes = 'notes';
+  static const String colFeedCreatedAt = 'created_at';
 
   // Singleton instance
   DatabaseHelper._internal();
@@ -188,6 +216,9 @@ class DatabaseHelper {
 
     // Table 4 & 5: Offline Medication Reminders & History (SRDS §3.1.4 & §5.4.6)
     await _createMedicationTables(db);
+
+    // Table 6 & 7: Infant Growth Records & Feeding Sessions (SRDS §3.1.8 & §5.6.2)
+    await _createBabyTrackingTables(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -199,6 +230,9 @@ class DatabaseHelper {
     }
     if (oldVersion < 4) {
       await _createMedicationTables(db);
+    }
+    if (oldVersion < 5) {
+      await _createBabyTrackingTables(db);
     }
   }
 
@@ -259,6 +293,58 @@ class DatabaseHelper {
 
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_hist_user ON $tableMedicationHistory ($colHistUserId)
+    ''');
+  }
+
+  Future<void> _createBabyTrackingTables(Database db) async {
+    // 1. Infant Growth Records Table (SRDS §3.1.8 & §5.6.2)
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableBabyGrowthRecords (
+        $colGrowthId TEXT PRIMARY KEY,
+        $colGrowthUserId TEXT,
+        $colGrowthMonth INTEGER NOT NULL,
+        $colGrowthDate TEXT NOT NULL,
+        $colGrowthWeightKg REAL NOT NULL,
+        $colGrowthLengthCm REAL NOT NULL,
+        $colGrowthHeadCircCm REAL NOT NULL,
+        $colGrowthNotes TEXT,
+        $colGrowthCreatedAt TEXT NOT NULL,
+        $colGrowthUpdatedAt TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_growth_date ON $tableBabyGrowthRecords ($colGrowthDate DESC)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_growth_user ON $tableBabyGrowthRecords ($colGrowthUserId)
+    ''');
+
+    // 2. Infant Feeding Sessions Table (SRDS §3.1.8)
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableBabyFeedingSessions (
+        $colFeedId TEXT PRIMARY KEY,
+        $colFeedUserId TEXT,
+        $colFeedType TEXT NOT NULL,
+        $colFeedStartTime TEXT NOT NULL,
+        $colFeedDurationMinutes INTEGER NOT NULL,
+        $colFeedBreastSide TEXT,
+        $colFeedLeftDuration INTEGER,
+        $colFeedRightDuration INTEGER,
+        $colFeedBottleAmount REAL,
+        $colFeedBottleContent TEXT,
+        $colFeedNotes TEXT,
+        $colFeedCreatedAt TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_feed_start_time ON $tableBabyFeedingSessions ($colFeedStartTime DESC)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_feed_user ON $tableBabyFeedingSessions ($colFeedUserId)
     ''');
   }
 

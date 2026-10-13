@@ -5,7 +5,9 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
 import '../models/baby_tracking_models.dart';
+import '../models/growth_clinical_alert.dart';
 import '../services/baby_growth_service.dart';
+import '../services/emergency_sos_service.dart';
 
 /// Segment enum for unified Tracking screen: Routine (Medicine/Wellness) vs Infant (Baby Growth)
 enum TrackingSegment { routine, infant }
@@ -140,7 +142,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   GrowthMetric _selectedMetric = GrowthMetric.weight;
   int? _selectedChartPointIndex;
 
-  final List<FeedingSession> _feedingSessions = [];
+  List<FeedingSession> _feedingSessions = [];
   late List<DevelopmentalMilestone> _milestones;
 
   // Quick Feed Form State
@@ -151,6 +153,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   final BottleContent _newFeedBottleContent = BottleContent.breastMilk;
 
   StreamSubscription? _growthSub;
+  StreamSubscription? _feedSub;
   List<BabyGrowthRecord> _realGrowthHistory = [];
 
   @override
@@ -159,7 +162,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     _selectedSegment = widget.initialSegment;
 
     // Default fallback initial record for display when collection is empty
-    _realGrowthHistory = [];
+    _realGrowthHistory = WhoGrowthStandards.getInitialGrowthHistory();
 
     _subscribeToGrowthBackend();
 
@@ -211,6 +214,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   @override
   void dispose() {
     _growthSub?.cancel();
+    _feedSub?.cancel();
     super.dispose();
   }
 
@@ -223,6 +227,16 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
       }
     }, onError: (e) {
       debugPrint('[BabyGrowthScreen] Stream error: $e');
+    });
+
+    _feedSub = BabyGrowthService.instance.streamFeedingSessions().listen((sessions) {
+      if (mounted) {
+        setState(() {
+          _feedingSessions = sessions;
+        });
+      }
+    }, onError: (e) {
+      debugPrint('[BabyGrowthScreen] Feeding stream error: $e');
     });
   }
 
@@ -596,6 +610,14 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                               ? _currentRecord.month + 1
                               : 1;
 
+                          // Evaluate clinical alert status per SRDS §5.6.2
+                          final alerts = GrowthAlertEvaluator.evaluateMeasurements(
+                            month: nextMonth,
+                            weightKg: tempWeight,
+                            lengthCm: tempLength,
+                            headCircumferenceCm: tempHeadCirc,
+                          );
+
                           try {
                             await BabyGrowthService.instance.addGrowthRecord(
                               month: nextMonth,
@@ -613,6 +635,10 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                               _selectedChartPointIndex = null;
                             });
                             Navigator.pop(context);
+
+                            if (alerts.isNotEmpty) {
+                              _showGrowthClinicalAlertDialog(alerts);
+                            }
                           }
                         },
                         style: ElevatedButton.styleFrom(
@@ -637,6 +663,191 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               ),
             );
           },
+        );
+      },
+    );
+  }
+
+  /// Clinical Decision Alert Dialog per SRDS §3.1.8 & §5.6.2.
+  /// Triggered whenever infant weight, length, or head circumference falls
+  /// below the 3rd percentile (< P3) or above the 97th percentile (> P97).
+  void _showGrowthClinicalAlertDialog(List<GrowthClinicalAlert> alerts) {
+    if (!mounted || alerts.isEmpty) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFFFAF6EE),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: const BorderSide(color: Color(0xFFE89BA1), width: 1.5),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+          title: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDE8E9),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFFDC6A73), width: 1.2),
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.warning_amber_rounded,
+                    color: Color(0xFFDC6A73),
+                    size: 26,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Clinical Decision Alert",
+                      style: GoogleFonts.cormorantGaramond(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: forestGreen,
+                      ),
+                    ),
+                    Text(
+                      "SRDS §5.6.2 Pediatric Advisory",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: coralRose,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7F7),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFF3C7CB)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: alerts.map((alert) {
+                      final isLow = alert.isUndergrowth;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4.0),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              isLow ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+                              color: coralRose,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                "${alert.metricName}: ${alert.value.toStringAsFixed(1)} ${alert.unit} "
+                                "(${isLow ? '< 3rd' : '> 97th'} percentile threshold)",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF882B33),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  "According to WHO clinical growth standards, infant measurements falling outside standard thresholds (< P3 or > P97) warrant clinical review by a pediatrician or healthcare worker.",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    color: textDark,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  "• Discuss nutrition, latch, or formula intake.\n• Evaluate linear skeletal development.\n• Monitor weight velocity with your local clinic.",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    color: textMuted,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: const BorderSide(color: Color(0xFFD6CFC4)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: Text(
+                      "Acknowledge",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: textDark,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      EmergencySosService.instance.openEmergencySosSheet(context);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: coralRose,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: Text(
+                      "Helpline (1166)",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         );
       },
     );
@@ -892,7 +1103,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
                           final now = DateTime.now();
                           final newSession = FeedingSession(
                             id: "feed-${DateTime.now().millisecondsSinceEpoch}",
@@ -913,10 +1124,11 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                                 : "${_newFeedBottleMl.toInt()} ml bottle",
                           );
 
-                          setState(() {
-                            _feedingSessions.insert(0, newSession);
-                          });
-                          Navigator.pop(context);
+                          await BabyGrowthService.instance.addFeedingSession(newSession);
+
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryPink,
@@ -2134,6 +2346,54 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               ),
             ],
           ),
+
+          // Clinical Alert Banner (SRDS §5.6.2)
+          if (percentile < 3 || percentile > 97) ...[
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: () {
+                final alerts = GrowthAlertEvaluator.evaluateRecord(activeRecord);
+                if (alerts.isNotEmpty) {
+                  _showGrowthClinicalAlertDialog(alerts);
+                }
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDE8E9),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFDC6A73), width: 1.2),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      color: Color(0xFFDC6A73),
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        "Clinical Advisory: Pediatric assessment advised (< P3 / > P97)",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF882B33),
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Color(0xFFDC6A73),
+                      size: 16,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
 
           const SizedBox(height: 10),
 

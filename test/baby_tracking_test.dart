@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:splash_app/models/baby_tracking_models.dart';
 import 'package:splash_app/screens/baby_growth_screen.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
   group('WHO Growth Standards & Models', () {
     test('calculatePercentile returns appropriate WHO percentiles', () {
       // Month 0 (Birth): P50 weight is 3.3 kg
@@ -313,7 +317,7 @@ void main() {
       await tester.pump();
 
       // Drag list up to make milestone visible
-      await tester.drag(find.byType(ListView).first, const Offset(0, -350));
+      await tester.drag(find.byType(ListView).first, const Offset(0, -500));
       await tester.pumpAndSettle();
 
       expect(find.text("Social Smile"), findsOneWidget);
