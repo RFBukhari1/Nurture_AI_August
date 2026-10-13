@@ -1,58 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../models/community_post.dart';
+import '../services/community_moderation_service.dart';
+import '../services/community_service.dart';
 import 'home_dashboard_screen.dart';
-
-// --- Models ---
-class CommunityComment {
-  final String id;
-  final String userName;
-  final String avatarEmoji;
-  final String text;
-  final String timeAgo;
-
-  CommunityComment({
-    required this.id,
-    required this.userName,
-    required this.avatarEmoji,
-    required this.text,
-    required this.timeAgo,
-  });
-}
-
-class CommunityPost {
-  final String id;
-  final String userName;
-  final String avatarEmoji;
-  final String categoryTag;
-  final String timeAgo;
-  final String text;
-  int supportCount;
-  int congratsCount;
-  int sameCount;
-  bool isSupported;
-  bool isCongratulated;
-  bool isSame;
-  final List<CommunityComment> comments;
-  bool isCommentsExpanded;
-
-  CommunityPost({
-    required this.id,
-    required this.userName,
-    required this.avatarEmoji,
-    required this.categoryTag,
-    required this.timeAgo,
-    required this.text,
-    this.supportCount = 0,
-    this.congratsCount = 0,
-    this.sameCount = 0,
-    this.isSupported = false,
-    this.isCongratulated = false,
-    this.isSame = false,
-    List<CommunityComment>? comments,
-    this.isCommentsExpanded = false,
-  }) : comments = comments != null ? List<CommunityComment>.from(comments) : <CommunityComment>[];
-}
 
 class ExploreCategory {
   final String title;
@@ -94,68 +46,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
     super.dispose();
   }
 
-  // Custom Posts Data State
-  final List<CommunityPost> _feedPosts = [
-    CommunityPost(
-      id: "1",
-      userName: "DailyQuestion",
-      avatarEmoji: "🌈",
-      categoryTag: "In General",
-      timeAgo: "23h",
-      text: "How have your priorities changed in the last few years?",
-      supportCount: 3,
-      congratsCount: 1,
-      sameCount: 5,
-      comments: [
-        CommunityComment(
-          id: "c1",
-          userName: "blooming_mama",
-          avatarEmoji: "🌸",
-          text: "I've started focusing more on my mental health since having a baby. Self-care is so important! ❤️",
-          timeAgo: "10h ago",
-        ),
-        CommunityComment(
-          id: "c2",
-          userName: "jess_parenting",
-          avatarEmoji: "🌻",
-          text: "Career was #1 before, but now my little one is my absolute priority. Time flies so fast!",
-          timeAgo: "6h ago",
-        ),
-      ],
-    ),
-    CommunityPost(
-      id: "2",
-      userName: "grumpyhoney",
-      avatarEmoji: "🎭",
-      categoryTag: "In Ask a Question",
-      timeAgo: "3d",
-      text: "do yall have any tips to quit vaping???",
-      supportCount: 12,
-      congratsCount: 0,
-      sameCount: 8,
-      comments: [
-        CommunityComment(
-          id: "c3",
-          userName: "supportive_sis",
-          avatarEmoji: "💪",
-          text: "Try chewing sugar-free gum or using a stress ball when you get cravings. You've got this! 🙌",
-          timeAgo: "2d ago",
-        ),
-      ],
-    ),
-    CommunityPost(
-      id: "3",
-      userName: "Cleo Clawscratch",
-      avatarEmoji: "🐈‍⬛",
-      categoryTag: "In General",
-      timeAgo: "4d",
-      text: "For people with ADHD and autism: Okay, so do you have problems understanding yourself? Do you ever wonder why you're different? Well, guess what, you're not alone! Let's build a safe space to share.",
-      supportCount: 7,
-      congratsCount: 4,
-      sameCount: 2,
-      comments: [],
-    ),
-  ];
+  String _selectedCategory = 'All';
+
+  @override
+  void initState() {
+    super.initState();
+    CommunityService.instance.init();
+  }
 
   // Explore Categories list
   final List<ExploreCategory> _exploreCategories = const [
@@ -228,6 +125,236 @@ class _CommunityScreenState extends State<CommunityScreen> {
     }
   }
 
+  void _showModerationWarningDialog(ModerationResult result) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFFFAF6EE),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Row(
+            children: [
+              const Text("🛡️ ", style: TextStyle(fontSize: 22)),
+              Expanded(
+                child: Text(
+                  "Community Guidelines",
+                  style: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: const Color(0xFF2C3E2D),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                result.reason ?? "Your post could not be published.",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13.5,
+                  color: const Color(0xFF2C3E2D),
+                  height: 1.4,
+                ),
+              ),
+              if (result.flaggedWords.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDC6A73).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFDC6A73).withValues(alpha: 0.35)),
+                  ),
+                  child: Text(
+                    "Flagged words: ${result.flaggedWords.join(', ')}",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF9E264E),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              Text(
+                "The Village is an emotionally safe space for all mothers. Please rephrase your thoughts to adhere to our supportive community guidelines.",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  fontStyle: FontStyle.italic,
+                  color: const Color(0xFF5A665E),
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFDC6A73),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              ),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(
+                "Edit Post",
+                style: GoogleFonts.plusJakartaSans(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showReportDialog(CommunityPost post) {
+    final messenger = ScaffoldMessenger.of(context);
+    String selectedReason = "Harassment or disrespect";
+    final reasons = [
+      "Harassment or disrespect",
+      "Harmful or unsafe medical advice",
+      "Inappropriate or abusive language",
+      "Self-harm or crisis concern",
+      "Spam or unwanted advertising",
+    ];
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: const Color(0xFFFAF6EE),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              title: Row(
+                children: [
+                  const Text("🚩 ", style: TextStyle(fontSize: 20)),
+                  Expanded(
+                    child: Text(
+                      "Report Post",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                        color: const Color(0xFF2C3E2D),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Help us protect The Village. Why are you reporting this post?",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      color: const Color(0xFF5A665E),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ...reasons.map((reason) {
+                    final isSelected = selectedReason == reason;
+                    return InkWell(
+                      onTap: () {
+                        setDialogState(() => selectedReason = reason);
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6.0),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isSelected
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              color: isSelected
+                                  ? const Color(0xFFDC6A73)
+                                  : const Color(0xFF9EACA1),
+                              size: 19,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                reason,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight:
+                                      isSelected ? FontWeight.bold : FontWeight.w500,
+                                  color: const Color(0xFF2C3E2D),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(
+                    "Cancel",
+                    style: GoogleFonts.plusJakartaSans(
+                      color: const Color(0xFF5A665E),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFDC6A73),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await CommunityService.instance.reportPost(
+                      postId: post.id,
+                      reason: selectedReason,
+                    );
+                    if (mounted) {
+                      setState(() {});
+                    }
+                    messenger.showSnackBar(
+                      SnackBar(
+                        backgroundColor: const Color(0xFF2C3E2D),
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        content: Text(
+                          "Post reported and hidden from your feed. Thank you for protecting our village 🌸",
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    "Submit Report",
+                    style: GoogleFonts.plusJakartaSans(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _openCreatePostModal() {
     final textController = TextEditingController();
     String selectedTag = "General";
@@ -240,6 +367,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
+            final currentLength = textController.text.length;
+            final isOverLimit = currentLength > 500;
+
             return Container(
               padding: EdgeInsets.only(
                 left: 24,
@@ -266,13 +396,33 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Text(
-                    "create a post 🌸",
-                    style: GoogleFonts.cormorantGaramond(
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2C3E2D),
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "create a post 🌸",
+                        style: GoogleFonts.cormorantGaramond(
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF2C3E2D),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF849467).withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          "Anonymous 🔒",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2C3E2D),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 14),
 
@@ -323,6 +473,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   TextField(
                     controller: textController,
                     maxLines: 4,
+                    maxLength: 500,
+                    onChanged: (val) {
+                      setModalState(() {});
+                    },
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 14.5,
                       color: const Color(0xFF2C3E2D),
@@ -335,6 +489,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       ),
                       filled: true,
                       fillColor: Colors.white,
+                      counterText: "",
                       contentPadding: const EdgeInsets.all(16),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(18),
@@ -346,48 +501,73 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 6),
+
+                  // Character counter indicator (SRDS 3.1.5 max 500 chars)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "🛡️ Moderated for safety",
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11.5,
+                          color: const Color(0xFF6B726E),
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                      Text(
+                        "$currentLength / 500",
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: isOverLimit ? const Color(0xFFDC6A73) : const Color(0xFF6B726E),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
 
                   // Post Action Button
                   SizedBox(
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: () {
-                        if (textController.text.trim().isEmpty) return;
-                        Navigator.pop(context);
+                      onPressed: () async {
+                        final content = textController.text.trim();
+                        if (content.isEmpty) return;
 
-                        // Dynamically insert post in local feed state
-                        setState(() {
-                          _feedPosts.insert(
-                            0,
-                            CommunityPost(
-                              id: DateTime.now().millisecondsSinceEpoch.toString(),
-                              userName: "you",
-                              avatarEmoji: "✨",
-                              categoryTag: "In $selectedTag",
-                              timeAgo: "just now",
-                              text: textController.text.trim(),
-                            ),
-                          );
-                        });
+                        final result = await CommunityService.instance.createPost(
+                          text: content,
+                          categoryTag: selectedTag,
+                        );
 
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: const Color(0xFF2C3E2D),
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            content: Text(
-                              "Your post has been shared! 🌸",
-                              style: GoogleFonts.plusJakartaSans(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w500,
+                        if (!result.isApproved) {
+                          if (context.mounted) {
+                            _showModerationWarningDialog(result);
+                          }
+                          return;
+                        }
+
+                        if (context.mounted) {
+                          Navigator.pop(context);
+                          setState(() {});
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: const Color(0xFF2C3E2D),
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              content: Text(
+                                "Your post has been shared anonymously to The Village! 🌸",
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
-                          ),
-                        );
+                          );
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFE07A7F), // Nurture pink/coral color
@@ -686,6 +866,65 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
+  Widget _buildCategoryFilterChips() {
+    final categories = [
+      'All',
+      'General',
+      'Ask a Question',
+      'Words of Affirmation',
+      'Space to Vent',
+      'Gratitude',
+      'Struggling Lately',
+    ];
+
+    return Container(
+      height: 38,
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        itemCount: categories.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        itemBuilder: (context, idx) {
+          final cat = categories[idx];
+          final isSelected = _selectedCategory == cat;
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _selectedCategory = cat;
+              });
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? const Color(0xFFDC6A73)
+                    : Colors.white.withValues(alpha: 0.70),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: isSelected
+                      ? const Color(0xFFDC6A73)
+                      : Colors.white.withValues(alpha: 0.90),
+                ),
+              ),
+              child: Center(
+                child: Text(
+                  cat,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                    color: isSelected ? Colors.white : const Color(0xFF2C3E2D),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   // --- 1. Feed Tab View (Single Scrollable Style 2 Container) ---
   Widget _buildFeedTabContent() {
     return Padding(
@@ -706,49 +945,103 @@ class _CommunityScreenState extends State<CommunityScreen> {
           border: Border.all(color: Colors.white.withValues(alpha: 0.75), width: 1.2),
         ),
         clipBehavior: Clip.antiAlias,
-        child: ListView.builder(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.only(top: 6.0, bottom: 72.0),
-          itemCount: _feedPosts.length + 2, // Collapsible values + mind row + all posts
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildValuesSection(),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Divider(height: 1, thickness: 1, color: const Color(0xFF849467).withValues(alpha: 0.22)),
-                  ),
-                ],
-              );
-            } else if (index == 1) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildWhatsOnYourMindCard(),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Divider(height: 1, thickness: 1, color: const Color(0xFF849467).withValues(alpha: 0.22)),
-                  ),
-                ],
-              );
-            } else {
-              final postIndex = index - 2;
-              final post = _feedPosts[postIndex];
-              final isLast = postIndex == _feedPosts.length - 1;
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildPostCard(post),
-                  if (!isLast)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                      child: Divider(height: 12, thickness: 1.2, color: const Color(0xFF849467).withValues(alpha: 0.25)),
-                    ),
-                ],
-              );
-            }
+        child: ValueListenableBuilder<List<CommunityPost>>(
+          valueListenable: CommunityService.instance.postsListenable,
+          builder: (context, allPosts, child) {
+            final posts = CommunityService.instance.getPosts(category: _selectedCategory);
+
+            return RefreshIndicator(
+              color: const Color(0xFFDC6A73),
+              backgroundColor: const Color(0xFFFAF6EE),
+              onRefresh: () => CommunityService.instance.refresh(),
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                padding: const EdgeInsets.only(top: 6.0, bottom: 72.0),
+                itemCount: posts.isEmpty ? 4 : posts.length + 3,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildValuesSection(),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          child: Divider(height: 1, thickness: 1, color: const Color(0xFF849467).withValues(alpha: 0.22)),
+                        ),
+                      ],
+                    );
+                  } else if (index == 1) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildWhatsOnYourMindCard(),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          child: Divider(height: 1, thickness: 1, color: const Color(0xFF849467).withValues(alpha: 0.22)),
+                        ),
+                      ],
+                    );
+                  } else if (index == 2) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildCategoryFilterChips(),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          child: Divider(height: 1, thickness: 1, color: const Color(0xFF849467).withValues(alpha: 0.15)),
+                        ),
+                      ],
+                    );
+                  } else {
+                    if (posts.isEmpty) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 36.0, horizontal: 24.0),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              const Text("🌸", style: TextStyle(fontSize: 28)),
+                              const SizedBox(height: 10),
+                              Text(
+                                "No posts in '$_selectedCategory' yet.",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF2C3E2D),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                "Tap the feather button to be the first to share!",
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  color: const Color(0xFF5A665E),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
+                    final postIndex = index - 3;
+                    final post = posts[postIndex];
+                    final isLast = postIndex == posts.length - 1;
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildPostCard(post),
+                        if (!isLast)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                            child: Divider(height: 12, thickness: 1.2, color: const Color(0xFF849467).withValues(alpha: 0.25)),
+                          ),
+                      ],
+                    );
+                  }
+                },
+              ),
+            );
           },
         ),
       ),
@@ -945,6 +1238,35 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   );
                 },
               ),
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert_rounded, color: Color(0xFF3A433C), size: 18),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                color: const Color(0xFFFAF6EE),
+                onSelected: (val) {
+                  if (val == 'report') {
+                    _showReportDialog(post);
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'report',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.flag_outlined, color: Color(0xFFDC6A73), size: 18),
+                        const SizedBox(width: 8),
+                        Text(
+                          "Report Post",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFFDC6A73),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -977,11 +1299,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   label: "support",
                   count: post.supportCount,
                   isActive: post.isSupported,
-                  onTap: () {
-                    setState(() {
-                      post.isSupported = !post.isSupported;
-                      post.supportCount += post.isSupported ? 1 : -1;
-                    });
+                  onTap: () async {
+                    await CommunityService.instance.toggleReaction(
+                      postId: post.id,
+                      reactionType: 'support',
+                    );
                   },
                 ),
               ),
@@ -991,11 +1313,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   label: "congrats",
                   count: post.congratsCount,
                   isActive: post.isCongratulated,
-                  onTap: () {
-                    setState(() {
-                      post.isCongratulated = !post.isCongratulated;
-                      post.congratsCount += post.isCongratulated ? 1 : -1;
-                    });
+                  onTap: () async {
+                    await CommunityService.instance.toggleReaction(
+                      postId: post.id,
+                      reactionType: 'congrats',
+                    );
                   },
                 ),
               ),
@@ -1005,11 +1327,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   label: "same!",
                   count: post.sameCount,
                   isActive: post.isSame,
-                  onTap: () {
-                    setState(() {
-                      post.isSame = !post.isSame;
-                      post.sameCount += post.isSame ? 1 : -1;
-                    });
+                  onTap: () async {
+                    await CommunityService.instance.toggleReaction(
+                      postId: post.id,
+                      reactionType: 'same',
+                    );
                   },
                 ),
               ),
@@ -1164,25 +1486,26 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   child: IconButton(
                     icon: const Icon(Icons.send_rounded, color: Colors.white, size: 16),
                     padding: EdgeInsets.zero,
-                    onPressed: () {
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
                       final controller = _getCommentController(post.id);
                       final commentText = controller.text.trim();
                       if (commentText.isEmpty) return;
 
-                      setState(() {
-                        post.comments.add(
-                          CommunityComment(
-                            id: DateTime.now().millisecondsSinceEpoch.toString(),
-                            userName: "you",
-                            avatarEmoji: "🐱",
-                            text: commentText,
-                            timeAgo: "just now",
-                          ),
-                        );
-                        controller.clear();
-                      });
+                      final res = await CommunityService.instance.addComment(
+                        postId: post.id,
+                        text: commentText,
+                      );
 
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      if (!res.isApproved) {
+                        if (context.mounted) {
+                          _showModerationWarningDialog(res);
+                        }
+                        return;
+                      }
+
+                      controller.clear();
+                      messenger.showSnackBar(
                         SnackBar(
                           backgroundColor: const Color(0xFF2C3E2D),
                           behavior: SnackBarBehavior.floating,
@@ -1329,13 +1652,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   // --- 3. Me Tab View (Single Scrollable Style 2 Container) ---
   Widget _buildMeTabContent() {
-    final myPosts = _feedPosts.where((p) => p.userName == "you").toList();
+    final allPosts = CommunityService.instance.postsListenable.value;
+    final myPosts = allPosts.where((p) => p.id.startsWith('local_') || p.userName == "you").toList();
     
     int myRepliesCount = 0;
     final List<MapEntry<CommunityComment, CommunityPost>> myReplies = [];
-    for (var post in _feedPosts) {
+    for (var post in allPosts) {
       for (var comment in post.comments) {
-        if (comment.userName == "you") {
+        if (comment.id.startsWith('c_') || comment.userName == "you") {
           myRepliesCount++;
           myReplies.add(MapEntry(comment, post));
         }
