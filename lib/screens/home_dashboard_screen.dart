@@ -25,6 +25,8 @@ import 'journal_screen.dart';
 import '../models/epds_assessment.dart';
 import '../repositories/epds_repository.dart';
 import '../services/emergency_sos_service.dart';
+import '../widgets/language_toggle_pill.dart';
+import '../localization/app_strings.dart';
 
 /// Screen: Home Dashboard
 /// Cohesive Nurture AI Pink & Green Theme:
@@ -1047,6 +1049,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
+                                    // Bilingual Language Toggle Pill (EN / اردو)
+                                    const LanguageTogglePill(isDarkHeader: true),
+                                    const SizedBox(width: 8),
+
                                     // 1-Tap Emergency SOS Quick Action Pill
                                     GestureDetector(
                                       onTap: () => EmergencySosService.instance.openEmergencySosSheet(context),
@@ -1074,7 +1080,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
-                                              "SOS",
+                                              context.tr('sos_button'),
                                               style: GoogleFonts.plusJakartaSans(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w800,
@@ -1120,7 +1126,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                             Row(
                               children: [
                                 Text(
-                                  "you're doing great, mama.",
+                                  context.tr('greeting_subtitle'),
                                   style: GoogleFonts.plusJakartaSans(
                                     fontSize: 13.5,
                                     fontStyle: FontStyle.italic,
@@ -1134,7 +1140,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              "How are you today?",
+                              context.tr('greeting_title'),
                               style: GoogleFonts.cormorantGaramond(
                                 fontSize: 32,
                                 fontWeight: FontWeight.bold,
@@ -1354,32 +1360,32 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       _buildNavTab(
                         index: 0,
                         icon: Icons.home_rounded,
-                        label: "Home",
+                        label: context.tr('nav_home'),
                       ),
                       _buildNavTab(
                         index: 1,
                         icon: Icons.spa_rounded,
-                        label: "Wellness",
+                        label: context.tr('nav_wellness'),
                       ),
                       _buildNavTab(
                         index: 2,
                         icon: Icons.groups_rounded,
-                        label: "Village",
+                        label: context.tr('nav_community'),
                       ),
                       _buildNavTab(
                         index: 3,
                         icon: Icons.smart_toy_rounded,
-                        label: "Chat",
+                        label: context.tr('nav_chat'),
                       ),
                       _buildNavTab(
                         index: 4,
                         icon: Icons.show_chart_rounded,
-                        label: "Tracking",
+                        label: context.tr('nav_tracking'),
                       ),
                       _buildNavTab(
                         index: 5,
                         icon: Icons.calendar_today_rounded,
-                        label: "Toolkit",
+                        label: context.tr('nav_toolkit'),
                       ),
                     ],
                   ),

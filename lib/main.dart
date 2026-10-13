@@ -7,12 +7,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'firebase_options.dart';
 import 'screens/splash_screen.dart';
 import 'screens/home_dashboard_screen.dart';
+import 'services/app_language_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await AppLanguageService.instance.init();
   runApp(const NurtureApp());
 }
 
@@ -32,26 +34,44 @@ class NurtureApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Nurture App',
-      debugShowCheckedModeBanner: false,
-      scrollBehavior: AppScrollBehavior(),
-      theme: ThemeData(
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: const Color(0xFFECE7DF),
-        scrollbarTheme: ScrollbarThemeData(
-          thumbColor: WidgetStateProperty.all(
-            const Color(0xFF829474).withValues(alpha: 0.6),
+    return ListenableBuilder(
+      listenable: AppLanguageService.instance,
+      builder: (context, _) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
+
+        return MaterialApp(
+          title: 'Nurture App',
+          debugShowCheckedModeBanner: false,
+          scrollBehavior: AppScrollBehavior(),
+          locale: AppLanguageService.instance.currentLocale,
+          theme: ThemeData(
+            brightness: Brightness.light,
+            scaffoldBackgroundColor: const Color(0xFFECE7DF),
+            scrollbarTheme: ScrollbarThemeData(
+              thumbColor: WidgetStateProperty.all(
+                const Color(0xFF829474).withValues(alpha: 0.6),
+              ),
+              radius: const Radius.circular(8),
+              thickness: WidgetStateProperty.all(5),
+              interactive: true,
+            ),
+            textTheme: isUrdu
+                ? GoogleFonts.notoNastaliqUrduTextTheme(
+                    Theme.of(context).textTheme,
+                  )
+                : GoogleFonts.plusJakartaSansTextTheme(
+                    Theme.of(context).textTheme,
+                  ),
           ),
-          radius: const Radius.circular(8),
-          thickness: WidgetStateProperty.all(5),
-          interactive: true,
-        ),
-        textTheme: GoogleFonts.plusJakartaSansTextTheme(
-          Theme.of(context).textTheme,
-        ),
-      ),
-      home: const AuthGate(),
+          builder: (context, child) {
+            return Directionality(
+              textDirection: AppLanguageService.instance.textDirection,
+              child: child!,
+            );
+          },
+          home: const AuthGate(),
+        );
+      },
     );
   }
 }
