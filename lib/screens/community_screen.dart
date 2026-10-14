@@ -389,6 +389,424 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
+  void _showEditPostDialog(CommunityPost post) {
+    final controller = TextEditingController(text: post.content);
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFFFAF6EE),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(
+            "Edit Post 🌸",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF233B27),
+            ),
+          ),
+          content: TextField(
+            controller: controller,
+            maxLines: 4,
+            maxLength: 2000,
+            style: GoogleFonts.plusJakartaSans(fontSize: 13.5, color: const Color(0xFF233B27)),
+            decoration: InputDecoration(
+              hintText: "Edit your thoughts...",
+              filled: true,
+              fillColor: Colors.white.withValues(alpha: 0.65),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.plusJakartaSans(color: const Color(0xFF5A665E))),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2C3E2D),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                final newText = controller.text.trim();
+                if (newText.isEmpty) return;
+                Navigator.pop(ctx);
+                try {
+                  await CommunityService.instance.updatePost(postId: post.id, newContent: newText);
+                  if (mounted) setState(() {});
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("Error editing post: $e")),
+                    );
+                  }
+                }
+              },
+              child: Text("Save", style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showDeletePostConfirmDialog(CommunityPost post) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFFFAF6EE),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(
+            "Delete Post?",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFFDC6A73),
+            ),
+          ),
+          content: Text(
+            "Are you sure you want to delete this post? This will permanently remove its likes, comments, and replies.",
+            style: GoogleFonts.plusJakartaSans(fontSize: 13, color: const Color(0xFF4A554D)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.plusJakartaSans(color: const Color(0xFF5A665E))),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFDC6A73),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                try {
+                  await CommunityService.instance.deletePost(post.id);
+                  if (mounted) setState(() {});
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("Error deleting post: $e")),
+                    );
+                  }
+                }
+              },
+              child: Text("Delete", style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showEditCommentDialog(CommunityPost post, CommunityComment comment) {
+    final controller = TextEditingController(text: comment.content);
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFFFAF6EE),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(
+            "Edit Comment 🌸",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF233B27),
+            ),
+          ),
+          content: TextField(
+            controller: controller,
+            maxLines: 3,
+            maxLength: 1000,
+            style: GoogleFonts.plusJakartaSans(fontSize: 13.5, color: const Color(0xFF233B27)),
+            decoration: InputDecoration(
+              hintText: "Edit your comment...",
+              filled: true,
+              fillColor: Colors.white.withValues(alpha: 0.65),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.plusJakartaSans(color: const Color(0xFF5A665E))),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2C3E2D),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                final newText = controller.text.trim();
+                if (newText.isEmpty) return;
+                Navigator.pop(ctx);
+                try {
+                  await CommunityService.instance.updateComment(
+                    postId: post.id,
+                    commentId: comment.id,
+                    newContent: newText,
+                  );
+                  if (mounted) setState(() {});
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("Error editing comment: $e")),
+                    );
+                  }
+                }
+              },
+              child: Text("Save", style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showDeleteCommentConfirmDialog(CommunityPost post, CommunityComment comment) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFFFAF6EE),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(
+            "Delete Comment?",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFFDC6A73),
+            ),
+          ),
+          content: Text(
+            "Are you sure you want to delete this comment? Nested replies will also be removed.",
+            style: GoogleFonts.plusJakartaSans(fontSize: 13, color: const Color(0xFF4A554D)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.plusJakartaSans(color: const Color(0xFF5A665E))),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFDC6A73),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                try {
+                  await CommunityService.instance.deleteComment(
+                    postId: post.id,
+                    commentId: comment.id,
+                  );
+                  if (mounted) setState(() {});
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("Error deleting comment: $e")),
+                    );
+                  }
+                }
+              },
+              child: Text("Delete", style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showReplyDialog(CommunityPost post, CommunityComment comment) {
+    final controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFFFAF6EE),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(
+            "Reply to ${comment.userName} 🌸",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF233B27),
+            ),
+          ),
+          content: TextField(
+            controller: controller,
+            maxLines: 3,
+            maxLength: 1000,
+            style: GoogleFonts.plusJakartaSans(fontSize: 13, color: const Color(0xFF233B27)),
+            decoration: InputDecoration(
+              hintText: "Write a supportive reply...",
+              filled: true,
+              fillColor: Colors.white.withValues(alpha: 0.65),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.plusJakartaSans(color: const Color(0xFF5A665E))),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2C3E2D),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                final replyText = controller.text.trim();
+                if (replyText.isEmpty) return;
+                Navigator.pop(ctx);
+                final res = await CommunityService.instance.addReply(
+                  postId: post.id,
+                  commentId: comment.id,
+                  text: replyText,
+                );
+                if (!res.isApproved) {
+                  if (mounted) _showModerationWarningDialog(res);
+                  return;
+                }
+                if (mounted) {
+                  setState(() {});
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: const Color(0xFF2C3E2D),
+                      content: Text("Reply posted! 🌸", style: GoogleFonts.plusJakartaSans(color: Colors.white)),
+                    ),
+                  );
+                }
+              },
+              child: Text("Reply", style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showEditReplyDialog(CommunityPost post, CommunityComment comment, CommunityReply reply) {
+    final controller = TextEditingController(text: reply.content);
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFFFAF6EE),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(
+            "Edit Reply 🌸",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF233B27),
+            ),
+          ),
+          content: TextField(
+            controller: controller,
+            maxLines: 3,
+            maxLength: 1000,
+            style: GoogleFonts.plusJakartaSans(fontSize: 13, color: const Color(0xFF233B27)),
+            decoration: InputDecoration(
+              hintText: "Edit your reply...",
+              filled: true,
+              fillColor: Colors.white.withValues(alpha: 0.65),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.plusJakartaSans(color: const Color(0xFF5A665E))),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2C3E2D),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                final newText = controller.text.trim();
+                if (newText.isEmpty) return;
+                Navigator.pop(ctx);
+                try {
+                  await CommunityService.instance.updateReply(
+                    postId: post.id,
+                    commentId: comment.id,
+                    replyId: reply.id,
+                    newContent: newText,
+                  );
+                  if (mounted) setState(() {});
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("Error editing reply: $e")),
+                    );
+                  }
+                }
+              },
+              child: Text("Save", style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showDeleteReplyConfirmDialog(CommunityPost post, CommunityComment comment, CommunityReply reply) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFFFAF6EE),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(
+            "Delete Reply?",
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFFDC6A73),
+            ),
+          ),
+          content: Text(
+            "Are you sure you want to delete this reply?",
+            style: GoogleFonts.plusJakartaSans(fontSize: 13, color: const Color(0xFF4A554D)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("Cancel", style: GoogleFonts.plusJakartaSans(color: const Color(0xFF5A665E))),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFDC6A73),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                try {
+                  await CommunityService.instance.deleteReply(
+                    postId: post.id,
+                    commentId: comment.id,
+                    replyId: reply.id,
+                  );
+                  if (mounted) setState(() {});
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("Error deleting reply: $e")),
+                    );
+                  }
+                }
+              },
+              child: Text("Delete", style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void _openCreatePostModal() {
     final textController = TextEditingController();
     String selectedTag = "General";
@@ -1279,27 +1697,77 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 onSelected: (val) {
                   if (val == 'report') {
                     _showReportDialog(post);
+                  } else if (val == 'edit') {
+                    _showEditPostDialog(post);
+                  } else if (val == 'delete') {
+                    _showDeletePostConfirmDialog(post);
                   }
                 },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'report',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.flag_outlined, color: Color(0xFFDC6A73), size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          "Report Post",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFFDC6A73),
-                          ),
+                itemBuilder: (context) {
+                  final currentUid = CommunityService.instance.currentUserId;
+                  final isAuthor = (currentUid != null && currentUid == post.authorId) ||
+                      post.id.startsWith('local_') ||
+                      post.authorName == "you";
+
+                  if (isAuthor) {
+                    return [
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.edit_outlined, color: Color(0xFF233B27), size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              "Edit Post",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF233B27),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC6A73), size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              "Delete Post",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFFDC6A73),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ];
+                  }
+
+                  return [
+                    PopupMenuItem(
+                      value: 'report',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.flag_outlined, color: Color(0xFFDC6A73), size: 18),
+                          const SizedBox(width: 8),
+                          Text(
+                            "Report Post",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFFDC6A73),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ];
+                },
               ),
             ],
           ),
@@ -1456,6 +1924,48 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                       color: const Color(0xFF4A554D),
                                     ),
                                   ),
+                                  if (comment.isEdited) ...[
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      "(edited)",
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 9.5,
+                                        fontStyle: FontStyle.italic,
+                                        color: const Color(0xFF6B726E),
+                                      ),
+                                    ),
+                                  ],
+                                  const Spacer(),
+                                  if ((CommunityService.instance.currentUserId != null &&
+                                          CommunityService.instance.currentUserId == comment.authorId) ||
+                                      comment.id.startsWith('c_') ||
+                                      comment.authorName == "you")
+                                    PopupMenuButton<String>(
+                                      icon: const Icon(Icons.more_horiz_rounded, size: 14, color: Color(0xFF5A665E)),
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      color: const Color(0xFFFAF6EE),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                      onSelected: (val) {
+                                        if (val == 'edit') {
+                                          _showEditCommentDialog(post, comment);
+                                        } else if (val == 'delete') {
+                                          _showDeleteCommentConfirmDialog(post, comment);
+                                        }
+                                      },
+                                      itemBuilder: (context) => [
+                                        PopupMenuItem(
+                                          value: 'edit',
+                                          height: 32,
+                                          child: Text("Edit", style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFF233B27))),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'delete',
+                                          height: 32,
+                                          child: Text("Delete", style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFFDC6A73))),
+                                        ),
+                                      ],
+                                    ),
                                 ],
                               ),
                               const SizedBox(height: 2),
@@ -1466,6 +1976,137 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                   color: const Color(0xFF233B27),
                                   height: 1.35,
                                 ),
+                              ),
+                              const SizedBox(height: 4),
+                              // Reply button
+                              GestureDetector(
+                                onTap: () => _showReplyDialog(post, comment),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 2.0),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.reply_rounded, size: 12, color: Color(0xFF5A665E)),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        "reply",
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: const Color(0xFF5A665E),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              // Nested Replies Stream under comment
+                              StreamBuilder<List<CommunityReply>>(
+                                stream: CommunityService.instance.getRepliesStream(
+                                  postId: post.id,
+                                  commentId: comment.id,
+                                ),
+                                builder: (context, replySnapshot) {
+                                  final replies = replySnapshot.data ?? [];
+                                  if (replies.isEmpty) return const SizedBox.shrink();
+
+                                  return Padding(
+                                    padding: const EdgeInsets.only(top: 6.0, left: 4.0),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: replies.map((reply) {
+                                        final isReplyAuthor = (CommunityService.instance.currentUserId != null &&
+                                                CommunityService.instance.currentUserId == reply.authorId) ||
+                                            reply.authorName == "you";
+
+                                        return Padding(
+                                          padding: const EdgeInsets.only(bottom: 6.0),
+                                          child: Row(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(reply.avatarEmoji, style: const TextStyle(fontSize: 12)),
+                                              const SizedBox(width: 6),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Row(
+                                                      children: [
+                                                        Text(
+                                                          reply.userName,
+                                                          style: GoogleFonts.plusJakartaSans(
+                                                            fontSize: 11,
+                                                            fontWeight: FontWeight.bold,
+                                                            color: const Color(0xFF233B27),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 4),
+                                                        Text(
+                                                          reply.timeAgo,
+                                                          style: GoogleFonts.plusJakartaSans(
+                                                            fontSize: 9.5,
+                                                            color: const Color(0xFF4A554D),
+                                                          ),
+                                                        ),
+                                                        if (reply.isEdited) ...[
+                                                          const SizedBox(width: 4),
+                                                          Text(
+                                                            "(edited)",
+                                                            style: GoogleFonts.plusJakartaSans(
+                                                              fontSize: 8.5,
+                                                              fontStyle: FontStyle.italic,
+                                                              color: const Color(0xFF6B726E),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                        const Spacer(),
+                                                        if (isReplyAuthor)
+                                                          PopupMenuButton<String>(
+                                                            icon: const Icon(Icons.more_horiz_rounded, size: 12, color: Color(0xFF5A665E)),
+                                                            padding: EdgeInsets.zero,
+                                                            constraints: const BoxConstraints(),
+                                                            color: const Color(0xFFFAF6EE),
+                                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                                            onSelected: (val) {
+                                                              if (val == 'edit') {
+                                                                _showEditReplyDialog(post, comment, reply);
+                                                              } else if (val == 'delete') {
+                                                                _showDeleteReplyConfirmDialog(post, comment, reply);
+                                                              }
+                                                            },
+                                                            itemBuilder: (context) => [
+                                                              PopupMenuItem(
+                                                                value: 'edit',
+                                                                height: 28,
+                                                                child: Text("Edit", style: GoogleFonts.plusJakartaSans(fontSize: 11, color: const Color(0xFF233B27))),
+                                                              ),
+                                                              PopupMenuItem(
+                                                                value: 'delete',
+                                                                height: 28,
+                                                                child: Text("Delete", style: GoogleFonts.plusJakartaSans(fontSize: 11, color: const Color(0xFFDC6A73))),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                      ],
+                                                    ),
+                                                    Text(
+                                                      reply.text,
+                                                      style: GoogleFonts.plusJakartaSans(
+                                                        fontSize: 11.5,
+                                                        color: const Color(0xFF233B27),
+                                                        height: 1.3,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  );
+                                },
                               ),
                             ],
                           ),
@@ -1687,13 +2328,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
   // --- 3. Me Tab View (Single Scrollable Style 2 Container) ---
   Widget _buildMeTabContent() {
     final allPosts = CommunityService.instance.postsListenable.value;
-    final myPosts = allPosts.where((p) => p.id.startsWith('local_') || p.userName == "you").toList();
+    final currentUid = CommunityService.instance.currentUserId;
+    final myPosts = allPosts.where((p) {
+      if (currentUid != null && currentUid.isNotEmpty && p.authorId == currentUid) return true;
+      return p.id.startsWith('local_') || p.userName == "you";
+    }).toList();
     
     int myRepliesCount = 0;
     final List<MapEntry<CommunityComment, CommunityPost>> myReplies = [];
     for (var post in allPosts) {
       for (var comment in post.comments) {
-        if (comment.id.startsWith('c_') || comment.userName == "you") {
+        if ((currentUid != null && currentUid.isNotEmpty && comment.authorId == currentUid) ||
+            comment.id.startsWith('c_') ||
+            comment.userName == "you") {
           myRepliesCount++;
           myReplies.add(MapEntry(comment, post));
         }

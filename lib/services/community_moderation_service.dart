@@ -43,9 +43,9 @@ class CommunityModerationService {
     caseSensitive: false,
   );
 
-  // Pakistan & International phone numbers (03xx-xxxxxxx, +92xxxxxxxxxx, 10-12 digit sequences)
+  // Pakistan & International phone numbers (03xx-xxxxxxx, +92xxxxxxxxxx, standard xxx-xxx-xxxx, 10-12 digit sequences)
   static final RegExp _phoneRegex = RegExp(
-    r'(\+?92[-\s]?|0)3\d{2}[-\s]?\d{7}\b|\b\d{10,12}\b',
+    r'(\+?92[-\s]?|0)3\d{2}[-\s]?\d{7}\b|(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b|\b\d{10,12}\b',
   );
 
   static final RegExp _socialHandleRegex = RegExp(
@@ -75,7 +75,7 @@ class CommunityModerationService {
   ];
 
   /// Checks if the provided text adheres to community safety and anonymization rules.
-  ModerationResult evaluate(String content) {
+  ModerationResult evaluate(String content, {int maxLength = 2000}) {
     final trimmed = content.trim();
     if (trimmed.isEmpty) {
       return const ModerationResult(
@@ -85,11 +85,11 @@ class CommunityModerationService {
       );
     }
 
-    if (trimmed.length > 500) {
-      return const ModerationResult(
+    if (trimmed.length > maxLength) {
+      return ModerationResult(
         isApproved: false,
         violationType: ModerationViolationType.lengthExceeded,
-        reason: 'Post exceeds the maximum limit of 500 characters.',
+        reason: 'Content exceeds the maximum limit of $maxLength characters.',
       );
     }
 
