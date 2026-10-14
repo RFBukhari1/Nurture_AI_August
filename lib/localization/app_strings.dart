@@ -171,6 +171,36 @@ class AppStrings {
       'en': 'Close',
       'ur': 'بند کریں',
     },
+
+    // Privacy & Right to Erasure (SRDS §4.2.7)
+    'privacy_security': {
+      'en': 'Privacy & Security',
+      'ur': 'رازداری اور تحفظ',
+    },
+    'right_to_erasure': {
+      'en': 'Right to Erasure (SRDS §4.2.7)',
+      'ur': 'ڈیٹا مٹانے کا حق (SRDS §4.2.7)',
+    },
+    'delete_all_data': {
+      'en': 'Delete All Stored Data',
+      'ur': 'تمام محفوظ ڈیٹا مٹائیں',
+    },
+    'confirm_erasure_title': {
+      'en': 'Permanently Erase All Data?',
+      'ur': 'کیا آپ واقعی تمام ڈیٹا مٹانا چاہتی ہیں؟',
+    },
+    'confirm_erasure_desc': {
+      'en': 'This will permanently delete all on-device assessments, medication schedules, infant vitals, and logs. This action cannot be undone.',
+      'ur': 'یہ تمام مقامی جائزے، ادویات کے معمولات اور بچے کی نشوونما کا ڈیٹا مستقل طور پر مٹا دے گا۔ یہ عمل واپس نہیں ہو سکتا۔',
+    },
+    'cancel': {
+      'en': 'Cancel',
+      'ur': 'منسوخ کریں',
+    },
+    'erased_success': {
+      'en': 'All local data has been permanently erased.',
+      'ur': 'تمام مقامی ڈیٹا کامیابی سے مٹا دیا گیا ہے۔',
+    },
   };
 
   /// Returns localized string for given key.

@@ -407,18 +407,35 @@ class DatabaseHelper {
     ''');
   }
 
+  /// Implements "Right to Erasure" (SRDS §4.2.7):
+  /// Atomically deletes all locally stored data across all SQLite tables.
+  Future<void> wipeAllData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(tableEpdsAssessments);
+      await txn.delete(tableInitialQuestionnaire);
+      await txn.delete(tableActivityCompletions);
+      await txn.delete(tableMedicationReminders);
+      await txn.delete(tableMedicationHistory);
+      await txn.delete(tableBabyGrowthRecords);
+      await txn.delete(tableBabyFeedingSessions);
+    });
+  }
+
   /// Closes the active database connection
   Future<void> close() async {
     if (_database != null && _database!.isOpen) {
       await _database!.close();
       _database = null;
     }
+    _dbOpenCompleter = null;
   }
 
   /// Resets the helper (useful for unit tests)
   void resetForTesting({DatabaseFactory? factory, String? path}) {
     _database = null;
     _isFactoryInitialized = false;
+    _dbOpenCompleter = null;
     customDatabaseFactory = factory;
     customDatabasePath = path;
   }
