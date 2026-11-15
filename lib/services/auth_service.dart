@@ -1,4 +1,5 @@
 import 'dart:async';
+<<<<<<< HEAD
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -18,6 +19,22 @@ import 'local_storage_service.dart';
 ///
 /// Phone passwords are NEVER stored in Firestore user profiles or in the app.
 /// The backend `phone_accounts` collection is locked from Flutter client access.
+=======
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+
+import '../models/user_model.dart';
+
+/// Centralized Firebase Authentication and Firestore User Profile Service for NurtureAI.
+///
+/// Features:
+/// - Real Firebase Phone Authentication (SMS OTP via Firebase Auth)
+/// - Native Firebase Email/Password Authentication (Sign Up, Login, Forgot Password)
+/// - Cloud Firestore user profile management (`users/{uid}`)
+/// - Authentication state listeners (`authStateChanges`)
+/// - User-friendly error message resolution
+>>>>>>> origin/main
 class AuthService {
   AuthService._privateConstructor();
   static final AuthService instance = AuthService._privateConstructor();
@@ -25,6 +42,7 @@ class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+<<<<<<< HEAD
   /// Firebase project region for Cloud Functions.
   static const String _functionsRegion = 'us-central1';
 
@@ -39,6 +57,12 @@ class AuthService {
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
   /// Currently logged-in Firebase User.
+=======
+  /// Stream of authentication state changes.
+  Stream<User?> get authStateChanges => _auth.authStateChanges();
+
+  /// Currently logged in Firebase User.
+>>>>>>> origin/main
   User? get currentUser => _auth.currentUser;
 
   /// Collection reference for `users`.
@@ -49,8 +73,13 @@ class AuthService {
   // 1. EMAIL & PASSWORD AUTHENTICATION
   // ==========================================
 
+<<<<<<< HEAD
   /// Signs up a new user with Email and Password via Firebase Authentication.
   /// Automatically creates their profile in `users/{uid}`.
+=======
+  /// Signs up a new user with Email and Password directly via Firebase Authentication.
+  /// Automatically creates their profile in `users/{uid}` in Cloud Firestore.
+>>>>>>> origin/main
   Future<UserCredential> signUpWithEmailAndPassword({
     required String name,
     required String email,
@@ -64,7 +93,14 @@ class AuthService {
 
       final user = userCredential.user;
       if (user != null) {
+<<<<<<< HEAD
         await user.updateDisplayName(name.trim());
+=======
+        // Update display name in Firebase Auth
+        await user.updateDisplayName(name.trim());
+
+        // Automatically store profile in Cloud Firestore
+>>>>>>> origin/main
         await createUserProfile(
           uid: user.uid,
           name: name.trim(),
@@ -83,7 +119,12 @@ class AuthService {
     }
   }
 
+<<<<<<< HEAD
   /// Logs in an existing user with Email and Password via Firebase Authentication.
+=======
+  /// Logs in an existing user with Email and Password directly via Firebase Authentication.
+  /// Updates their profile in `users/{uid}`.
+>>>>>>> origin/main
   Future<UserCredential> signInWithEmailAndPassword({
     required String email,
     required String password,
@@ -98,6 +139,10 @@ class AuthService {
       if (user != null) {
         final doc = await _usersCollection.doc(user.uid).get();
         if (!doc.exists) {
+<<<<<<< HEAD
+=======
+          // If profile doc missing, create it
+>>>>>>> origin/main
           await createUserProfile(
             uid: user.uid,
             name: user.displayName ?? 'Nurture Mom',
@@ -106,6 +151,10 @@ class AuthService {
             authMethod: 'email',
           );
         } else {
+<<<<<<< HEAD
+=======
+          // Update last active timestamp
+>>>>>>> origin/main
           await _usersCollection.doc(user.uid).update({
             'updatedAt': Timestamp.now(),
           });
@@ -134,6 +183,7 @@ class AuthService {
   }
 
   // ==========================================
+<<<<<<< HEAD
   // 2. PHONE + PASSWORD AUTHENTICATION
   //    (via Firebase Cloud Functions + Custom Token)
   // ==========================================
@@ -182,10 +232,37 @@ class AuthService {
       throw FirebaseAuthException(code: e.code, message: e.message);
     } catch (e) {
       debugPrint('[AuthService] registerWithPhoneAndPassword error: $e');
+=======
+  // 2. PHONE AUTHENTICATION (SMS OTP)
+  // ==========================================
+
+  /// Sends a real Firebase SMS OTP to [phoneNumber] (e.g. `+923001234567`).
+  Future<void> sendPhoneOtp({
+    required String phoneNumber,
+    required void Function(String verificationId, int? resendToken) onCodeSent,
+    required void Function(PhoneAuthCredential credential) onVerificationCompleted,
+    required void Function(FirebaseAuthException e) onVerificationFailed,
+    required void Function(String verificationId) onCodeAutoRetrievalTimeout,
+    int? forceResendingToken,
+  }) async {
+    try {
+      await _auth.verifyPhoneNumber(
+        phoneNumber: phoneNumber.trim(),
+        forceResendingToken: forceResendingToken,
+        verificationCompleted: onVerificationCompleted,
+        verificationFailed: onVerificationFailed,
+        codeSent: onCodeSent,
+        codeAutoRetrievalTimeout: onCodeAutoRetrievalTimeout,
+        timeout: const Duration(seconds: 60),
+      );
+    } catch (e) {
+      debugPrint('[AuthService] verifyPhoneNumber error: $e');
+>>>>>>> origin/main
       rethrow;
     }
   }
 
+<<<<<<< HEAD
   /// Logs in using a phone number and password.
   ///
   /// Flow:
@@ -222,6 +299,88 @@ class AuthService {
       throw FirebaseAuthException(code: e.code, message: e.message);
     } catch (e) {
       debugPrint('[AuthService] loginWithPhoneAndPassword error: $e');
+=======
+  /// Verifies a phone SMS OTP using [verificationId] and [smsCode].
+  /// On successful verification, updates or creates user profile in `users/{uid}`.
+  Future<UserCredential> verifyPhoneOtp({
+    required String verificationId,
+    required String smsCode,
+    String? name,
+    bool isSignUp = false,
+  }) async {
+    try {
+      final credential = PhoneAuthProvider.credential(
+        verificationId: verificationId,
+        smsCode: smsCode.trim(),
+      );
+
+      final userCredential = await _auth.signInWithCredential(credential);
+      final user = userCredential.user;
+
+      if (user != null) {
+        final doc = await _usersCollection.doc(user.uid).get();
+        if (isSignUp || !doc.exists) {
+          await createUserProfile(
+            uid: user.uid,
+            name: (name != null && name.trim().isNotEmpty)
+                ? name.trim()
+                : (user.displayName ?? 'Nurture Mom'),
+            phoneNumber: user.phoneNumber ?? '',
+            email: null,
+            authMethod: 'phone',
+          );
+        } else {
+          await _usersCollection.doc(user.uid).update({
+            'updatedAt': Timestamp.now(),
+          });
+        }
+      }
+
+      return userCredential;
+    } on FirebaseAuthException {
+      rethrow;
+    } catch (e) {
+      debugPrint('[AuthService] verifyPhoneOtp error: $e');
+      rethrow;
+    }
+  }
+
+  /// Signs in directly with a [PhoneAuthCredential] (e.g. from Android instant verification).
+  /// Synchronizes user profile in `users/{uid}` only AFTER successful authentication.
+  Future<UserCredential> signInWithPhoneCredential(
+    PhoneAuthCredential credential, {
+    String? name,
+    bool isSignUp = false,
+  }) async {
+    try {
+      final userCredential = await _auth.signInWithCredential(credential);
+      final user = userCredential.user;
+
+      if (user != null) {
+        final doc = await _usersCollection.doc(user.uid).get();
+        if (isSignUp || !doc.exists) {
+          await createUserProfile(
+            uid: user.uid,
+            name: (name != null && name.trim().isNotEmpty)
+                ? name.trim()
+                : (user.displayName ?? 'Nurture Mom'),
+            phoneNumber: user.phoneNumber ?? '',
+            email: null,
+            authMethod: 'phone',
+          );
+        } else {
+          await _usersCollection.doc(user.uid).update({
+            'updatedAt': Timestamp.now(),
+          });
+        }
+      }
+
+      return userCredential;
+    } on FirebaseAuthException {
+      rethrow;
+    } catch (e) {
+      debugPrint('[AuthService] signInWithPhoneCredential error: $e');
+>>>>>>> origin/main
       rethrow;
     }
   }
@@ -230,9 +389,15 @@ class AuthService {
   // 3. FIRESTORE USER PROFILE OPERATIONS
   // ==========================================
 
+<<<<<<< HEAD
   /// Creates a user profile document in `users/{uid}`.
   /// Never stores passwords or sensitive secrets.
   /// Synchronizes to both Hive (local offline-first) and Cloud Firestore.
+=======
+  /// Automatically creates a user profile document in `users/{uid}`.
+  /// Never stores passwords or sensitive secrets.
+  /// Enforces that user is authenticated as [uid] to prevent permission-denied errors.
+>>>>>>> origin/main
   Future<void> createUserProfile({
     required String uid,
     required String name,
@@ -240,8 +405,13 @@ class AuthService {
     String? phoneNumber,
     required String authMethod,
   }) async {
+<<<<<<< HEAD
     final currentFirebaseUser = _auth.currentUser;
     if (currentFirebaseUser == null || currentFirebaseUser.uid != uid) {
+=======
+    final currentUser = _auth.currentUser;
+    if (currentUser == null || currentUser.uid != uid) {
+>>>>>>> origin/main
       throw FirebaseAuthException(
         code: 'unauthenticated',
         message: 'Cannot create profile: user is not authenticated as $uid',
@@ -261,6 +431,7 @@ class AuthService {
       updatedAt: now,
     );
 
+<<<<<<< HEAD
     // 1. Immediately cache in Hive for offline-first availability
     await LocalStorageService.instance.saveUserProfile(uid, profile);
 
@@ -318,10 +489,33 @@ class AuthService {
       if (cachedProfile != null) {
         return cachedProfile;
       }
+=======
+    await _usersCollection.doc(uid).set(profile.toMap(), SetOptions(merge: true));
+  }
+
+  /// Retrieves user profile document from `users/{uid}`.
+  /// Enforces that the user is authenticated as [uid] before querying Firestore.
+  Future<UserModel?> getUserProfile(String uid) async {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null || currentUser.uid != uid) {
+      debugPrint('[AuthService] getUserProfile aborted: unauthenticated or UID mismatch.');
+      return null;
+    }
+
+    try {
+      final doc = await _usersCollection.doc(uid).get();
+      if (!doc.exists || doc.data() == null) {
+        return null;
+      }
+      return UserModel.fromMap(doc.data()!, uid);
+    } catch (e) {
+      debugPrint('[AuthService] getUserProfile error: $e');
+>>>>>>> origin/main
       rethrow;
     }
   }
 
+<<<<<<< HEAD
   /// Checks if a user profile exists in Firestore.
   Future<bool> userProfileExists(String uid) async {
     final currentFirebaseUser = _auth.currentUser;
@@ -332,11 +526,21 @@ class AuthService {
     final cached = await LocalStorageService.instance.getCachedUserProfile(uid);
     if (cached != null) return true;
 
+=======
+  /// Checks if a user profile exists in Firestore for an authenticated user.
+  Future<bool> userProfileExists(String uid) async {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null || currentUser.uid != uid) {
+      return false;
+    }
+
+>>>>>>> origin/main
     try {
       final doc = await _usersCollection.doc(uid).get();
       return doc.exists;
     } catch (e) {
       debugPrint('[AuthService] userProfileExists error: $e');
+<<<<<<< HEAD
       return cached != null;
     }
   }
@@ -347,10 +551,19 @@ class AuthService {
     if (uid != null) {
       await LocalStorageService.instance.onUserSignOut(uid);
     }
+=======
+      rethrow;
+    }
+  }
+
+  /// Signs out of Firebase Authentication.
+  Future<void> signOut() async {
+>>>>>>> origin/main
     await _auth.signOut();
   }
 
   // ==========================================
+<<<<<<< HEAD
   // 4. INTERNAL: CLOUD FUNCTION HTTP CALLER
   // ==========================================
 
@@ -442,10 +655,17 @@ class AuthService {
   // ==========================================
 
   /// Translates raw Firebase/backend exceptions into friendly human-readable messages.
+=======
+  // 4. USER-FRIENDLY ERROR RESOLUTION
+  // ==========================================
+
+  /// Translates raw Firebase exceptions into friendly human-readable messages.
+>>>>>>> origin/main
   static String getFriendlyErrorMessage(dynamic error) {
     if (error is FirebaseAuthException) {
       switch (error.code) {
         case 'user-not-found':
+<<<<<<< HEAD
           return 'No account found. Please check your credentials or sign up.';
         case 'wrong-password':
         case 'unauthenticated':
@@ -476,11 +696,43 @@ class AuthService {
         default:
           return error.message ??
               'An authentication error occurred. Please try again.';
+=======
+          return 'No registered account found with this email. Please sign up first.';
+        case 'wrong-password':
+          return 'Incorrect password. Please try again or tap "Forgot Password?".';
+        case 'invalid-credential':
+          return 'Invalid email or password. Please verify your credentials.';
+        case 'email-already-in-use':
+          return 'An account already exists with this email address. Please log in.';
+        case 'invalid-email':
+          return 'The email address format is invalid. Please enter a valid email.';
+        case 'weak-password':
+          return 'Password is too weak. Please use at least 6 characters.';
+        case 'invalid-phone-number':
+          return 'The phone number entered is invalid. Please check the country code and digits.';
+        case 'invalid-verification-code':
+          return 'The verification code entered is incorrect. Please check the code and try again.';
+        case 'session-expired':
+        case 'code-expired':
+          return 'The verification code has expired. Please tap "Resend Code".';
+        case 'quota-exceeded':
+        case 'too-many-requests':
+          return 'Too many attempts have been made. Please wait a few moments before trying again.';
+        case 'user-disabled':
+          return 'This account has been disabled. Please contact support.';
+        case 'operation-not-allowed':
+          return 'This sign-in method is not enabled in Firebase Console.';
+        case 'network-request-failed':
+          return 'Network error encountered. Please check your internet connection.';
+        default:
+          return error.message ?? 'An authentication error occurred. Please try again.';
+>>>>>>> origin/main
       }
     }
     return error.toString();
   }
 }
+<<<<<<< HEAD
 
 /// Internal exception for Cloud Function HTTP errors.
 class _CloudFunctionException implements Exception {
@@ -490,3 +742,5 @@ class _CloudFunctionException implements Exception {
   @override
   String toString() => '_CloudFunctionException($code): $message';
 }
+=======
+>>>>>>> origin/main

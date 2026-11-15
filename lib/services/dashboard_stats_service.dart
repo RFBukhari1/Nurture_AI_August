@@ -10,7 +10,10 @@ import 'auth_service.dart';
 import 'baby_growth_service.dart';
 import 'epds_service.dart';
 import 'medicine_service.dart';
+<<<<<<< HEAD
 import 'local_storage_service.dart';
+=======
+>>>>>>> origin/main
 
 /// Aggregated user dashboard statistics model calculated dynamically
 /// from the currently authenticated user's real Firestore subcollections.
@@ -124,7 +127,11 @@ class DashboardStatsService {
       // 7. Fetch initial questionnaire result
       final latestQ = await _qRepo.getLatestResult();
 
+<<<<<<< HEAD
       final stats = DashboardStatistics(
+=======
+      return DashboardStatistics(
+>>>>>>> origin/main
         activeMedicinesCount: activeMeds.length,
         dosesScheduledToday: scheduledDoses,
         dosesTakenToday: dosesTakenToday,
@@ -136,6 +143,7 @@ class DashboardStatsService {
         epdsHistory: epdsHistory,
         latestQuestionnaire: latestQ,
       );
+<<<<<<< HEAD
 
       // Cache snapshot to Hive for instant offline rendering
       LocalStorageService.instance.saveDashboardData(user.uid, 'stats_summary', {
@@ -149,6 +157,8 @@ class DashboardStatsService {
       });
 
       return stats;
+=======
+>>>>>>> origin/main
     } catch (e) {
       debugPrint('[DashboardStatsService] Error loading user stats: $e');
       return DashboardStatistics.empty();

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -5,11 +6,17 @@ import 'package:flutter/foundation.dart';
 
 import '../models/journal_entry.dart';
 import 'local_storage_service.dart';
+=======
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../models/journal_entry.dart';
+>>>>>>> origin/main
 
 class JournalService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+<<<<<<< HEAD
   String? get _currentUid => _auth.currentUser?.uid;
 
   Future<void> saveEntry(JournalEntry entry) async {
@@ -98,11 +105,30 @@ class JournalService {
   Stream<List<JournalEntry>> getEntriesStream() {
     final uid = _currentUid;
     if (uid == null) {
+=======
+  Future<void> saveEntry(JournalEntry entry) async {
+    final User? user = _auth.currentUser;
+    if (user == null) {
+      throw Exception('unauthenticated');
+    }
+
+    await _firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('journal_entries')
+        .add(entry.toMap());
+  }
+
+  Stream<List<JournalEntry>> getEntriesStream() {
+    final User? user = _auth.currentUser;
+    if (user == null) {
+>>>>>>> origin/main
       return Stream.value([]);
     }
 
     return _firestore
         .collection('users')
+<<<<<<< HEAD
         .doc(uid)
         .collection('journal_entries')
         .orderBy('createdAt', descending: false)
@@ -129,6 +155,16 @@ class JournalService {
     }).handleError((error) async {
       debugPrint('[JournalService] Error in journal stream, falling back to Hive: $error');
       return await getCachedEntries(uid);
+=======
+        .doc(user.uid)
+        .collection('journal_entries')
+        .orderBy('createdAt', descending: false)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs
+          .map((doc) => JournalEntry.fromFirestore(doc))
+          .toList();
+>>>>>>> origin/main
     });
   }
 }

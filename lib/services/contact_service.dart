@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,10 +10,17 @@ import 'local_storage_service.dart';
 /// Service managing Personal Safety/Emergency Contacts.
 /// Offline-First: caches contacts in Hive (`safety_contacts_{uid}`) with 256-bit AES encryption
 /// and syncs to Cloud Firestore (`users/{uid}/personal_contacts`).
+=======
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../models/personal_contact.dart';
+
+>>>>>>> origin/main
 class ContactService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+<<<<<<< HEAD
   String? get _currentUid => _auth.currentUser?.uid;
 
   CollectionReference<Map<String, dynamic>>? _contactsCollection(String uid) {
@@ -138,5 +146,43 @@ class ContactService {
     }
 
     return cached;
+=======
+  Future<void> addContact(PersonalContact contact) async {
+    final User? user = _auth.currentUser;
+    if (user == null) throw Exception('unauthenticated');
+
+    await _firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('personal_contacts')
+        .add(contact.toMap());
+  }
+
+  Future<void> deleteContact(String id) async {
+    final User? user = _auth.currentUser;
+    if (user == null) throw Exception('unauthenticated');
+
+    await _firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('personal_contacts')
+        .doc(id)
+        .delete();
+  }
+
+  Stream<List<PersonalContact>> getContactsStream() {
+    final User? user = _auth.currentUser;
+    if (user == null) return Stream.value([]);
+
+    return _firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('personal_contacts')
+        .orderBy('createdAt', descending: false)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => PersonalContact.fromFirestore(doc))
+            .toList());
+>>>>>>> origin/main
   }
 }

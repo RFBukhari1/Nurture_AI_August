@@ -4,7 +4,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/mood_entry.dart';
+<<<<<<< HEAD
 import 'local_storage_service.dart';
+=======
+>>>>>>> origin/main
 
 /// Service managing user mood logs in Cloud Firestore with strict UID isolation.
 /// Path: `users/{uid}/mood_entries/{entryId}`
@@ -88,6 +91,7 @@ class MoodService {
       createdAt: now,
     );
 
+<<<<<<< HEAD
     // 1. Immediately cache in Hive local storage for offline responsiveness
     try {
       await LocalStorageService.instance.saveUserData(uid, 'latest_mood', {
@@ -129,6 +133,10 @@ class MoodService {
         createdAt: now,
       ));
     }
+=======
+    await docRef.set(entry.toFirestore());
+    debugPrint('[MoodService] Logged mood "${entry.mood}" for user $uid');
+>>>>>>> origin/main
     return entry;
   }
 
@@ -137,6 +145,7 @@ class MoodService {
     final uid = userId ?? currentUserId;
     if (uid == null) return null;
 
+<<<<<<< HEAD
     // Check Hive cache first
     try {
       final cached = await LocalStorageService.instance.getUserData(uid, 'latest_mood');
@@ -158,6 +167,8 @@ class MoodService {
       }
     } catch (_) {}
 
+=======
+>>>>>>> origin/main
     final collection = _userMoodCollection(uid);
     if (collection == null) return null;
 

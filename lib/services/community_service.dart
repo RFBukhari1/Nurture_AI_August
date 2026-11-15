@@ -104,6 +104,7 @@ class CommunityService {
           .snapshots()
           .listen(
         (snapshot) async {
+<<<<<<< HEAD
           final uid = currentUserId;
           final List<CommunityPost> posts = [];
 
@@ -138,6 +139,52 @@ class CommunityService {
           debugPrint('[CommunityService] Firestore posts stream error: $error');
         },
       );
+=======
+        final uid = currentUserId;
+        final List<CommunityPost> posts = [];
+
+        for (final doc in snapshot.docs) {
+          bool isLikedByMe = false;
+          if (uid != null && uid.isNotEmpty) {
+            try {
+              final likeDoc = await doc.reference.collection('likes').doc(uid).get();
+              isLikedByMe = likeDoc.exists;
+            } catch (_) {
+              isLikedByMe = false;
+            }
+          }
+
+          // Fetch top comments preview for UI compatibility
+          List<CommunityComment> commentsPreview = [];
+          try {
+            final commentsSnapshot = await doc.reference
+                .collection('comments')
+                .orderBy('createdAt', descending: false)
+                .limit(20)
+                .get();
+
+            commentsPreview = commentsSnapshot.docs
+                .map((cDoc) => CommunityComment.fromFirestore(cDoc, postId: doc.id))
+                .toList();
+          } catch (_) {}
+
+          final post = CommunityPost.fromFirestore(
+            doc,
+            isLikedByMe: isLikedByMe,
+            loadedComments: commentsPreview,
+          );
+
+          posts.add(post);
+        }
+
+        _postsNotifier.value = posts;
+        await _saveToLocal(posts);
+      },
+      onError: (error) {
+        debugPrint('[CommunityService] Firestore posts stream error: $error');
+      },
+    );
+>>>>>>> origin/main
     } catch (e) {
       debugPrint('[CommunityService] Could not listen to posts: $e');
     }
@@ -688,6 +735,7 @@ class CommunityService {
             .toList());
   }
 
+<<<<<<< HEAD
   /// Real-time stream of all comments authored by the current user (across all posts).
   /// Uses Firestore collectionGroup query. Requires a Firestore index on
   /// collectionGroup('comments') with field: authorId ASC, createdAt DESC.
@@ -707,6 +755,8 @@ class CommunityService {
             }).toList());
   }
 
+=======
+>>>>>>> origin/main
   /// Fetches comments list for [postId]
   Future<List<CommunityComment>> getComments(String postId) async {
     try {
@@ -1092,8 +1142,64 @@ class CommunityService {
       debugPrint('[CommunityService] Error loading posts locally: $e');
     }
 
+<<<<<<< HEAD
     // No cached posts and no seed data — show empty state so the feed reflects
     // only real Firestore content once the real-time listener connects.
     _postsNotifier.value = [];
   }
+=======
+    _postsNotifier.value = _defaultSeedPosts;
+  }
+
+  static final List<CommunityPost> _defaultSeedPosts = [
+    CommunityPost(
+      id: 'seed_1',
+      authorId: 'seed_author_1',
+      authorName: 'Gentle Bloom',
+      avatarEmoji: '🌈',
+      categoryTag: 'In General',
+      content:
+          'How have your priorities changed in the last few months since your little one arrived? Sending hugs to everyone here today!',
+      createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+      likeCount: 8,
+      commentCount: 1,
+      comments: [
+        CommunityComment(
+          id: 'c_seed_1',
+          postId: 'seed_1',
+          authorId: 'seed_author_2',
+          authorName: 'Mama Rose',
+          avatarEmoji: '🌸',
+          content:
+              'I started focusing so much more on resting whenever I can. Self-care is essential! ❤️',
+          createdAt: DateTime.now().subtract(const Duration(hours: 2)),
+        ),
+      ],
+    ),
+    CommunityPost(
+      id: 'seed_2',
+      authorId: 'seed_author_3',
+      authorName: 'Quiet Grace',
+      avatarEmoji: '🌙',
+      categoryTag: 'In Space to Vent',
+      content:
+          'Baby has been clustering all night and sleep feels so far away. Just needed to write it out where people understand.',
+      createdAt: DateTime.now().subtract(const Duration(hours: 7)),
+      likeCount: 15,
+      commentCount: 1,
+      comments: [
+        CommunityComment(
+          id: 'c_seed_2',
+          postId: 'seed_2',
+          authorId: 'seed_author_4',
+          authorName: 'Morning Meadow',
+          avatarEmoji: '🕊️',
+          content:
+              'You are doing wonderful, mama. Cluster feeding days are tough, but this phase passes. Keep hydrated!',
+          createdAt: DateTime.now().subtract(const Duration(hours: 6)),
+        ),
+      ],
+    ),
+  ];
+>>>>>>> origin/main
 }
