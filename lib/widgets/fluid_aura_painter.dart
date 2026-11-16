@@ -49,10 +49,10 @@ class _FluidAuraBackgroundState extends State<FluidAuraBackground>
   @override
   void initState() {
     super.initState();
-    // 5-second seamless continuous loop (gentle, visible organic drift)
+    // 10-second seamless continuous loop (exact original organic aura drift)
     _controller = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: (5000 / widget.speed).round()),
+      duration: Duration(milliseconds: (10000 / widget.speed).round()),
     )..repeat();
   }
 
@@ -61,7 +61,7 @@ class _FluidAuraBackgroundState extends State<FluidAuraBackground>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.speed != widget.speed) {
       _controller.duration =
-          Duration(milliseconds: (5000 / widget.speed).round());
+          Duration(milliseconds: (10000 / widget.speed).round());
       if (_controller.isAnimating) {
         _controller.repeat();
       }
@@ -216,44 +216,79 @@ class _AuraMeshPainter extends CustomPainter {
         break;
 
       case AuraColorPalette.pinkAndGreen:
-        // Signature Pink & Green: Soft creamy linen with watercolor clouds of sage, pale matcha & rose petal
-        baseColor = const Color(0xFFFAF7F2);
+        // =====================================================================
+        // SIGNATURE PINK & GREEN AURA
+        // Exactly mirrors the fluid physics, orbital drift, and soft glowing
+        // diffusion of the original aura, in NurtureAI's Rose & Matcha palette.
+        // =====================================================================
+        baseColor = const Color(0xFFEAA0AA); // Soft radiant rose base
         nodes = [
+          // 1. Soft Rose Petal (Upper Right & top drift)
           _AuraNode(
-            color: const Color(0xFFE58C96), // Soft delicate Rose Petal
+            color: const Color(0xFFF2A6B2),
             center: Offset(
-              size.width * (0.65 + 0.24 * math.sin(t)),
-              size.height * (0.24 + 0.18 * math.cos(t)),
+              size.width * (0.68 + 0.16 * math.sin(t + 0.4)),
+              size.height * (0.22 + 0.12 * math.cos(t + 0.4)),
             ),
-            radius: size.width * (0.60 + 0.12 * math.sin(t)),
-            opacity: 0.85,
+            radius: size.width * (0.80 + 0.08 * math.sin(t)),
+            opacity: 0.88,
           ),
+
+          // 2. Warm Blossom Light (Center & mid-transition light)
           _AuraNode(
-            color: const Color(0xFF6B8E62), // Calming Sage Green
+            color: const Color(0xFFF8C6CE),
             center: Offset(
-              size.width * (0.28 + 0.22 * math.cos(t)),
-              size.height * (0.74 + 0.16 * math.sin(t)),
+              size.width * (0.54 + 0.16 * math.cos(t + 1.2)),
+              size.height * (0.58 + 0.14 * math.sin(t + 0.8)),
             ),
-            radius: size.width * (0.64 + 0.12 * math.cos(t)),
+            radius: size.width * (0.75 + 0.06 * math.cos(t)),
             opacity: 0.82,
           ),
+
+          // 3. Soft Botanical Matcha (Lower right drift)
           _AuraNode(
-            color: const Color(0xFFAFD6A6), // Pale Matcha Leaf
+            color: const Color(0xFF8FA789),
             center: Offset(
-              size.width * (0.32 + 0.24 * math.sin(t + 1.2)),
-              size.height * (0.40 + 0.20 * math.cos(t + 0.5)),
+              size.width * (0.64 + 0.18 * math.sin(t + 2.5)),
+              size.height * (0.84 + 0.10 * math.cos(t + 1.8)),
             ),
-            radius: size.width * (0.55 + 0.10 * math.sin(t)),
+            radius: size.width * (0.68 + 0.06 * math.cos(t)),
             opacity: 0.80,
           ),
+
+          // 4. Calming Sage Green (Lower left)
           _AuraNode(
-            color: const Color(0xFFF3C4CC), // Warm Blush Glow
+            color: const Color(0xFF7B956F),
             center: Offset(
-              size.width * (0.54 + 0.20 * math.cos(t + 2.0)),
-              size.height * (0.56 + 0.18 * math.sin(t + 1.0)),
+              size.width * (0.28 + 0.14 * math.cos(t + 2.0)),
+              size.height * (0.78 + 0.12 * math.sin(t + 2.0)),
             ),
-            radius: size.width * (0.58 + 0.10 * math.cos(t)),
-            opacity: 0.72,
+            radius: size.width * (0.60 + 0.05 * math.sin(t)),
+            opacity: 0.76,
+          ),
+
+          // 5. LUMINOUS GLOWING MATCHA ORB (Soft, Moving & Calming)
+          // Soft calming green that glides smoothly around the bottom, left and right edges
+          // exactly matching the amber gold movement of the original screen!
+          _AuraNode(
+            color: const Color(0xFFA6D49F), // Luminous matcha leaf glow
+            center: Offset(
+              size.width * (0.44 - 0.36 * math.cos(t) + 0.05 * math.sin(2 * t)),
+              size.height * (0.56 + 0.30 * math.sin(t) - 0.07 * math.cos(t)),
+            ),
+            radius: size.width * (0.76 + 0.08 * math.sin(t)),
+            opacity: 0.88,
+          ),
+
+          // 6. SOFT MATCHA HIGHLIGHT CORE (Diffused radiant center)
+          _AuraNode(
+            color: const Color(0xFFD2EED0), // Soft pale matcha-mint highlight
+            center: Offset(
+              size.width * (0.44 - 0.36 * math.cos(t) + 0.05 * math.sin(2 * t)),
+              size.height * (0.56 + 0.30 * math.sin(t) - 0.07 * math.cos(t)),
+            ),
+            radius: size.width * (0.44 + 0.06 * math.sin(t)),
+            opacity: 0.65,
           ),
         ];
         break;
@@ -326,10 +361,8 @@ class _AuraMeshPainter extends CustomPainter {
       final paint = Paint()
         ..shader = gradient.createShader(
           Rect.fromCircle(center: node.center, radius: node.radius),
-        );
-      if (!kIsWeb) {
-        paint.maskFilter = MaskFilter.blur(BlurStyle.normal, node.radius * 0.20);
-      }
+        )
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, node.radius * 0.32);
 
       canvas.drawCircle(node.center, node.radius, paint);
     }

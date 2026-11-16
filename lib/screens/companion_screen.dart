@@ -457,7 +457,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
               height: double.infinity,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: const Color(0xFFFAF7F2),
+                color: const Color(0xFFEAA0AA),
                 boxShadow: isDesktop
                     ? [
                         BoxShadow(
