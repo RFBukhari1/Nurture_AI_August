@@ -11,7 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/medicine_model.dart';
 import '../models/notification_preferences.dart';
 import '../screens/epds_quiz_screen.dart';
-import '../screens/medicine_tracker_screen.dart';
+import '../screens/home_dashboard_screen.dart';
 import 'local_storage_service.dart';
 import 'medicine_service.dart';
 
@@ -633,8 +633,8 @@ class NotificationService {
           delayMinutes: snoozeMinutes,
         );
       } else {
-        // Tapped notification body -> navigate to Medicine Tracker Screen
-        _navigateToScreen(const MedicineTrackerScreen());
+        // Tapped notification body -> navigate to Home Dashboard Screen
+        _navigateToScreen(const HomeDashboardScreen());
       }
     } else if (type == 'epds') {
       // Tapped EPDS check-in notification -> navigate to EPDS Quiz Screen

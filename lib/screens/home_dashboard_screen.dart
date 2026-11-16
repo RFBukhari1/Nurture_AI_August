@@ -5,18 +5,10 @@ import 'activities_screen.dart';
 import 'companion_screen.dart';
 import 'epds_quiz_screen.dart';
 import 'epds_result_screen.dart';
-import 'medicine_tracker_screen.dart';
-import 'mood_tracker_screen.dart';
 import 'progress_dashboard_screen.dart';
-import 'talk_sessions_screen.dart';
-import 'theme_store_screen.dart';
-import 'badges_screen.dart';
 import 'profile_screen.dart';
-import 'lets_talk_screen.dart';
 import 'initial_questionnaire_screen.dart';
-import 'voice_emotion_screen.dart';
 import 'baby_growth_screen.dart';
-import 'weekly_report_screen.dart';
 import 'community_screen.dart';
 import 'login_screen.dart';
 import 'signup_screen.dart';
@@ -688,36 +680,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         },
                       ),
                       _buildDrawerTile(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        color: coralRose,
-                        title: "Let's Talk",
-                        subtitle: "Quick support prompts & emotional check-in",
-                        onTap: () {
-                          Navigator.pop(context);
-                          _navigateTo(const LetsTalkScreen());
-                        },
-                      ),
-                      _buildDrawerTile(
-                        icon: Icons.mic_none_rounded,
-                        color: coralRose,
-                        title: "Voice Emotion Analysis",
-                        subtitle: "Speak your feelings and analyze emotion",
-                        onTap: () {
-                          Navigator.pop(context);
-                          _navigateTo(const VoiceEmotionScreen());
-                        },
-                      ),
-                      _buildDrawerTile(
-                        icon: Icons.mood_outlined,
-                        color: matchaGreen,
-                        title: "Daily Mood Tracker",
-                        subtitle: "Log your emotional states and patterns",
-                        onTap: () {
-                          Navigator.pop(context);
-                          _navigateTo(const MoodTrackerScreen());
-                        },
-                      ),
-                      _buildDrawerTile(
                         icon: Icons.spa_outlined,
                         color: coralRose,
                         title: "Activities & Toolkit",
@@ -725,26 +687,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         onTap: () {
                           Navigator.pop(context);
                           _navigateTo(const ActivitiesScreen(), highlightIndex: 5);
-                        },
-                      ),
-                      _buildDrawerTile(
-                        icon: Icons.medication_outlined,
-                        color: forestGreen,
-                        title: "Medicine Tracker",
-                        subtitle: "Track daily prescriptions & vitamins",
-                        onTap: () {
-                          Navigator.pop(context);
-                          _navigateTo(const MedicineTrackerScreen());
-                        },
-                      ),
-                      _buildDrawerTile(
-                        icon: Icons.headset_mic_outlined,
-                        color: coralRose,
-                        title: "Talk Sessions",
-                        subtitle: "Guided audio & therapy sessions",
-                        onTap: () {
-                          Navigator.pop(context);
-                          _navigateTo(const TalkSessionsScreen());
                         },
                       ),
 
@@ -800,16 +742,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         },
                       ),
                       _buildDrawerTile(
-                        icon: Icons.calendar_month_outlined,
-                        color: dustyRose,
-                        title: "Weekly Wellness Report",
-                        subtitle: "Summarized clinical progress for your doctor",
-                        onTap: () {
-                          Navigator.pop(context);
-                          _navigateTo(const WeeklyReportScreen());
-                        },
-                      ),
-                      _buildDrawerTile(
                         icon: Icons.emergency_outlined,
                         color: coralRose,
                         title: "Crisis & Emergency Contacts",
@@ -830,26 +762,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         onTap: () {
                           Navigator.pop(context);
                           _navigateTo(const CommunityScreen(), highlightIndex: 2);
-                        },
-                      ),
-                      _buildDrawerTile(
-                        icon: Icons.military_tech_outlined,
-                        color: coralRose,
-                        title: "Badges & Milestones",
-                        subtitle: "Achievements & consistency badges",
-                        onTap: () {
-                          Navigator.pop(context);
-                          _navigateTo(const BadgesScreen());
-                        },
-                      ),
-                      _buildDrawerTile(
-                        icon: Icons.palette_outlined,
-                        color: coralRose,
-                        title: "Theme Store",
-                        subtitle: "Customize app colors & botanic themes",
-                        onTap: () {
-                          Navigator.pop(context);
-                          _navigateTo(const ThemeStoreScreen());
                         },
                       ),
 
@@ -1400,9 +1312,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   // --- CARD 1: NEXT MEDICATION (Deep Forest Pine Green) ---
   Widget _buildNextMedicationCard() {
-    return GestureDetector(
-      onTap: () => _navigateTo(const MedicineTrackerScreen()),
-      child: Container(
+    return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: forestGreen,
@@ -1522,8 +1432,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 
   // --- CARD 2: TODAY'S TOOLKIT (Richer, Vibrant Warm Rose Pink) ---

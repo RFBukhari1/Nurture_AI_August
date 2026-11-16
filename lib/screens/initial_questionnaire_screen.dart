@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
-import 'talk_sessions_screen.dart';
 import 'companion_screen.dart';
 import '../repositories/initial_questionnaire_repository.dart';
 import '../services/initial_questionnaire_mapping_service.dart';
@@ -1991,7 +1990,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             color: const Color(0xFFE07A7F),
             onTap: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => const TalkSessionsScreen()),
+                MaterialPageRoute(builder: (context) => const CompanionScreen()),
               );
             },
           ),
@@ -2223,7 +2222,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                 child: ElevatedButton.icon(
                   onPressed: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (context) => const TalkSessionsScreen()),
+                      MaterialPageRoute(builder: (context) => const CompanionScreen()),
                     );
                   },
                   icon: const Icon(Icons.local_hospital_outlined, color: Colors.white),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'badges_screen.dart';
 import 'home_dashboard_screen.dart';
 import 'splash_screen.dart';
 import '../services/auth_service.dart';
@@ -131,15 +130,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _onSelectOption(_ProfileOptionItem item) {
-    if (item.id == 'my_badges') {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => const BadgesScreen(),
-        ),
-      );
-      return;
-    }
-
     if (item.id == 'privacy_security') {
       showModalBottomSheet(
         context: context,
@@ -182,11 +172,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         id: 'notifications_reminders',
         title: 'Notifications & Reminders',
         icon: Icons.notifications_outlined,
-      ),
-      const _ProfileOptionItem(
-        id: 'my_badges',
-        title: 'My Badges',
-        icon: Icons.star_outline_rounded,
       ),
       const _ProfileOptionItem(
         id: 'privacy_security',

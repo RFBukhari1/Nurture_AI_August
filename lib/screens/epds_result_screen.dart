@@ -5,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'home_dashboard_screen.dart';
 import 'epds_quiz_screen.dart';
 import 'activities_screen.dart';
-import 'talk_sessions_screen.dart';
 import 'crisis_contacts_screen.dart';
 import '../models/epds_assessment.dart';
 import '../services/epds_scoring_service.dart';
@@ -456,7 +455,7 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
                                             onTap: () {
                                               Navigator.of(context).push(
                                                 MaterialPageRoute(
-                                                  builder: (context) => const TalkSessionsScreen(),
+                                                  builder: (context) => const CrisisContactsScreen(),
                                                 ),
                                               );
                                             },
