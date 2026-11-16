@@ -155,7 +155,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
               ),
             ],
           ),
-          backgroundColor: const Color(0xFF9E264E),
+          backgroundColor: const Color(0xFF3E5943),
           duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -456,7 +456,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
               height: double.infinity,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: const Color(0xFFFE456E),
+                color: const Color(0xFFFAF7F2),
                 boxShadow: isDesktop
                     ? [
                         BoxShadow(
@@ -468,9 +468,9 @@ class _CompanionScreenState extends State<CompanionScreen> {
                     : null,
               ),
               child: FluidAuraBackground(
-                palette: AuraColorPalette.sunsetGold, // Exact reference pin colors
+                palette: AuraColorPalette.pinkAndGreen, // Signature Pink & Green scheme
                 speed: 1.0,
-                enableInteractiveTouch: false, // Touch lighting disabled as requested
+                enableInteractiveTouch: false, // Smooth non-disruptive aura drift
                 child: Column(
                   children: [
                     // Top App Bar / Header
@@ -535,15 +535,15 @@ class _CompanionScreenState extends State<CompanionScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.22),
+                  color: Colors.white.withValues(alpha: 0.85),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    width: 1,
+                    color: Colors.white,
+                    width: 1.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
+                      color: Colors.black.withValues(alpha: 0.06),
                       blurRadius: 10,
                     ),
                   ],
@@ -551,7 +551,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
                 child: const Center(
                   child: Icon(
                     Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white,
+                    color: Color(0xFF233B27),
                     size: 16,
                   ),
                 ),
@@ -567,15 +567,8 @@ class _CompanionScreenState extends State<CompanionScreen> {
                 style: GoogleFonts.cormorantGaramond(
                   fontSize: 27,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: const Color(0xFF233B27),
                   letterSpacing: 0.2,
-                  shadows: [
-                    Shadow(
-                      color: Colors.black.withValues(alpha: 0.25),
-                      blurRadius: 8,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
                 ),
               ),
             ),
@@ -585,7 +578,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
               tooltip: 'Emergency SOS',
               icon: const Icon(
                 Icons.emergency_outlined,
-                color: Colors.white,
+                color: Color(0xFFC84B59),
                 size: 22,
               ),
               onPressed: () {
@@ -614,9 +607,9 @@ class _CompanionScreenState extends State<CompanionScreen> {
               constraints: const BoxConstraints(maxWidth: 295),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
               decoration: BoxDecoration(
-                // Harmonized with sunset palette: Velvety deep berry-wine for user, crisp white for AI
+                // Signature Pink & Green: Earthy botanical sage for user, crisp warm white for AI
                 color: isUser
-                    ? const Color(0xFF9E264E)
+                    ? const Color(0xFF3E5943)
                     : Colors.white.withValues(alpha: 0.95),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(22),
@@ -624,13 +617,19 @@ class _CompanionScreenState extends State<CompanionScreen> {
                   bottomLeft: Radius.circular(isUser ? 22 : 6),
                   bottomRight: Radius.circular(isUser ? 6 : 22),
                 ),
+                border: isUser
+                    ? null
+                    : Border.all(
+                        color: const Color(0xFFE2E9E0).withValues(alpha: 0.8),
+                        width: 1,
+                      ),
                 boxShadow: [
                   BoxShadow(
                     color: isUser
-                        ? const Color(0xFF6B142F).withValues(alpha: 0.35)
-                        : Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
+                        ? const Color(0xFF2D4B32).withValues(alpha: 0.25)
+                        : Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
@@ -663,7 +662,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
                           child: Icon(
                             Icons.volume_up_outlined,
                             size: 16,
-                            color: const Color(0xFF8D99AE),
+                            color: const Color(0xFF758277),
                           ),
                         ),
                       ],
@@ -687,13 +686,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withValues(alpha: 0.75),
-                    shadows: [
-                      Shadow(
-                        color: Colors.black.withValues(alpha: 0.2),
-                        blurRadius: 4,
-                      ),
-                    ],
+                    color: const Color(0xFF5A665D),
                   ),
                 ),
                 if (message.status == 'failed') ...[
@@ -754,7 +747,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    Color(0xFFE27B80),
+                    Color(0xFF7B956F),
                   ),
                 ),
               ),
@@ -779,13 +772,17 @@ class _CompanionScreenState extends State<CompanionScreen> {
           height: 60,
           padding: const EdgeInsets.only(left: 8, right: 8),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.98),
+            color: Colors.white.withValues(alpha: 0.96),
             borderRadius: BorderRadius.circular(32),
+            border: Border.all(
+              color: const Color(0xFFE2E9E0).withValues(alpha: 0.8),
+              width: 1,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 20,
-                offset: const Offset(0, 6),
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 18,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -802,7 +799,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
                   height: 44,
                   decoration: BoxDecoration(
                     color: _isRecording
-                        ? const Color(0xFFFE587E).withValues(alpha: 0.16)
+                        ? const Color(0xFF3E5943).withValues(alpha: 0.14)
                         : Colors.transparent,
                     shape: BoxShape.circle,
                   ),
@@ -810,8 +807,8 @@ class _CompanionScreenState extends State<CompanionScreen> {
                     child: Icon(
                       _isRecording ? Icons.mic_rounded : Icons.mic_none_rounded,
                       color: _isRecording
-                          ? const Color(0xFFFE587E)
-                          : const Color(0xFF757575),
+                          ? const Color(0xFF3E5943)
+                          : const Color(0xFF758277),
                       size: 24,
                     ),
                   ),
@@ -842,8 +839,8 @@ class _CompanionScreenState extends State<CompanionScreen> {
                       fontSize: 15.5,
                       fontWeight: FontWeight.w500,
                       color: _isRecording
-                          ? const Color(0xFFFE587E)
-                          : const Color(0xFF9E9E9E),
+                          ? const Color(0xFF3E5943)
+                          : const Color(0xFF9EABA1),
                     ),
                     border: InputBorder.none,
                     isDense: true,
@@ -865,14 +862,14 @@ class _CompanionScreenState extends State<CompanionScreen> {
                   height: 44,
                   decoration: BoxDecoration(
                     color: (_canSend && !_isSending)
-                        ? const Color(0xFFFE587E)
-                        : const Color(0xFFECEFF1),
+                        ? const Color(0xFF3E5943)
+                        : const Color(0xFFECEFEA),
                     shape: BoxShape.circle,
                     boxShadow: (_canSend && !_isSending)
                         ? [
                             BoxShadow(
-                              color: const Color(0xFFFE587E)
-                                  .withValues(alpha: 0.40),
+                              color: const Color(0xFF3E5943)
+                                  .withValues(alpha: 0.35),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
                             ),
@@ -884,7 +881,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
                       Icons.arrow_upward_rounded,
                       color: (_canSend && !_isSending)
                           ? Colors.white
-                          : const Color(0xFFB0BEC5),
+                          : const Color(0xFFA0ABA2),
                       size: 22,
                     ),
                   ),
