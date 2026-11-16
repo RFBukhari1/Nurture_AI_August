@@ -7,10 +7,6 @@ import 'package:flutter/foundation.dart';
 import '../models/baby_tracking_models.dart';
 import '../models/growth_calculation_result.dart';
 import '../repositories/baby_repository.dart';
-<<<<<<< HEAD
-import 'local_storage_service.dart';
-=======
->>>>>>> origin/main
 
 /// Centralized offline-first service for Infant Growth tracking, WHO calculations,
 /// and Feeding Session logs per SRDS §3.1.8 & §5.6.2.
@@ -18,12 +14,7 @@ class BabyGrowthService {
   BabyGrowthService._privateConstructor() {
     _initAndSeed();
   }
-<<<<<<< HEAD
-  static final BabyGrowthService instance =
-      BabyGrowthService._privateConstructor();
-=======
   static final BabyGrowthService instance = BabyGrowthService._privateConstructor();
->>>>>>> origin/main
 
   final BabyRepository _repository = LocalBabyRepository();
 
@@ -56,25 +47,11 @@ class BabyGrowthService {
   }
 
   CollectionReference<Map<String, dynamic>>? _growthCollection(String uid) {
-<<<<<<< HEAD
-    return _firestore
-        ?.collection('users')
-        .doc(uid)
-        .collection('growth_records');
-  }
-
-  CollectionReference<Map<String, dynamic>>? _feedingCollection(String uid) {
-    return _firestore
-        ?.collection('users')
-        .doc(uid)
-        .collection('feeding_sessions');
-=======
     return _firestore?.collection('users').doc(uid).collection('growth_records');
   }
 
   CollectionReference<Map<String, dynamic>>? _feedingCollection(String uid) {
     return _firestore?.collection('users').doc(uid).collection('feeding_sessions');
->>>>>>> origin/main
   }
 
   bool _isSeeded = false;
@@ -88,13 +65,7 @@ class BabyGrowthService {
         for (final rec in initialHistory) {
           await _repository.saveGrowthRecord(rec);
         }
-<<<<<<< HEAD
-        final seededRecords = await _repository.getGrowthRecords(
-          userId: _currentUid,
-        );
-=======
         final seededRecords = await _repository.getGrowthRecords(userId: _currentUid);
->>>>>>> origin/main
         _growthController.add(seededRecords);
       } else {
         _growthController.add(records);
@@ -123,31 +94,6 @@ class BabyGrowthService {
       _growthCollection(uid)
           ?.orderBy('date', descending: true)
           .snapshots()
-<<<<<<< HEAD
-          .listen(
-            (snapshot) async {
-              final cloudList = <BabyGrowthRecord>[];
-              for (final doc in snapshot.docs) {
-                final cloudRec = BabyGrowthRecord.fromFirestore(
-                  doc.data(),
-                  doc.id,
-                );
-                cloudList.add(cloudRec);
-                await _repository.saveGrowthRecord(cloudRec);
-              }
-              if (cloudList.isNotEmpty) {
-                await LocalStorageService.instance.saveBabyGrowthRecords(
-                  uid,
-                  cloudList,
-                );
-              }
-              await _refreshGrowthStream();
-            },
-            onError: (e) {
-              debugPrint('[BabyGrowthService] Cloud growth stream error: $e');
-            },
-          );
-=======
           .listen((snapshot) async {
         for (final doc in snapshot.docs) {
           final cloudRec = BabyGrowthRecord.fromFirestore(doc.data(), doc.id);
@@ -157,7 +103,6 @@ class BabyGrowthService {
       }, onError: (e) {
         debugPrint('[BabyGrowthService] Cloud growth stream error: $e');
       });
->>>>>>> origin/main
     }
 
     return _growthController.stream;
@@ -213,65 +158,20 @@ class BabyGrowthService {
       notes: notes,
     );
 
-<<<<<<< HEAD
-    // 1. Persist to local SQLite & Hive immediately
-    await _repository.saveGrowthRecord(record);
-    if (uid != null) {
-      await LocalStorageService.instance.saveSingleBabyGrowthRecord(
-        uid,
-        record,
-      );
-    }
-=======
     // 1. Persist to local SQLite immediately
     await _repository.saveGrowthRecord(record);
->>>>>>> origin/main
     await _refreshGrowthStream();
 
     // 2. Background Firestore Sync if authenticated
     if (uid != null) {
       final col = _growthCollection(uid);
       if (col != null) {
-<<<<<<< HEAD
-        unawaited(
-          col.doc(recordId).set(record.toFirestore()).catchError((e) {
-            debugPrint(
-              '[BabyGrowthService] Background sync failed for $recordId, queueing offline: $e',
-            );
-            LocalStorageService.instance.queuePendingSync(
-              PendingSyncItem(
-                id: 'sync_growth_$recordId',
-                uid: uid,
-                collection: 'growth_records',
-                documentId: recordId,
-                action: 'create',
-                payload: {
-                  'recordId': recordId,
-                  'userId': uid,
-                  'month': month,
-                  'date': recordDate.toIso8601String(),
-                  'weightKg': weightKg,
-                  'weight': weightKg,
-                  'lengthCm': lengthCm,
-                  'height': lengthCm,
-                  'headCircumferenceCm': headCircumferenceCm,
-                  'headCircumference': headCircumferenceCm,
-                  'notes': notes,
-                  'createdAt': now.toIso8601String(),
-                },
-                createdAt: now,
-              ),
-            );
-          }),
-        );
-=======
         unawaited(col
             .doc(recordId)
             .set(record.toFirestore())
             .catchError((e) {
           debugPrint('[BabyGrowthService] Background sync failed for $recordId: $e');
         }));
->>>>>>> origin/main
       }
     }
 
@@ -287,20 +187,12 @@ class BabyGrowthService {
     if (uid != null) {
       final col = _growthCollection(uid);
       if (col != null) {
-<<<<<<< HEAD
-        unawaited(
-          col.doc(recordId).delete().catchError((e) {
-            debugPrint('[BabyGrowthService] Background delete error: $e');
-          }),
-        );
-=======
         unawaited(col
             .doc(recordId)
             .delete()
             .catchError((e) {
           debugPrint('[BabyGrowthService] Background delete error: $e');
         }));
->>>>>>> origin/main
       }
     }
   }
@@ -317,13 +209,7 @@ class BabyGrowthService {
 
   Future<void> _refreshFeedingStream() async {
     try {
-<<<<<<< HEAD
-      final sessions = await _repository.getFeedingSessions(
-        userId: _currentUid,
-      );
-=======
       final sessions = await _repository.getFeedingSessions(userId: _currentUid);
->>>>>>> origin/main
       _feedingController.add(sessions);
     } catch (e) {
       debugPrint('[BabyGrowthService] _refreshFeedingStream error: $e');
@@ -343,20 +229,12 @@ class BabyGrowthService {
     if (uid != null) {
       final col = _feedingCollection(uid);
       if (col != null) {
-<<<<<<< HEAD
-        unawaited(
-          col.doc(session.id).set(session.toMap()).catchError((e) {
-            debugPrint('[BabyGrowthService] Cloud feeding sync error: $e');
-          }),
-        );
-=======
         unawaited(col
             .doc(session.id)
             .set(session.toMap())
             .catchError((e) {
           debugPrint('[BabyGrowthService] Cloud feeding sync error: $e');
         }));
->>>>>>> origin/main
       }
     }
   }
@@ -369,20 +247,12 @@ class BabyGrowthService {
     if (uid != null) {
       final col = _feedingCollection(uid);
       if (col != null) {
-<<<<<<< HEAD
-        unawaited(
-          col.doc(sessionId).delete().catchError((e) {
-            debugPrint('[BabyGrowthService] Cloud feeding delete error: $e');
-          }),
-        );
-=======
         unawaited(col
             .doc(sessionId)
             .delete()
             .catchError((e) {
           debugPrint('[BabyGrowthService] Cloud feeding delete error: $e');
         }));
->>>>>>> origin/main
       }
     }
   }
@@ -391,13 +261,7 @@ class BabyGrowthService {
   // PART 3: GROWTH CALCULATIONS & TRENDS
   // ===========================================================================
 
-<<<<<<< HEAD
-  GrowthCalculationResult calculateGrowthMetrics(
-    List<BabyGrowthRecord> records,
-  ) {
-=======
   GrowthCalculationResult calculateGrowthMetrics(List<BabyGrowthRecord> records) {
->>>>>>> origin/main
     if (records.isEmpty) {
       return GrowthCalculationResult.empty();
     }
@@ -409,21 +273,9 @@ class BabyGrowthService {
     final latest = sorted.last;
     final previous = sorted.length >= 2 ? sorted[sorted.length - 2] : null;
 
-<<<<<<< HEAD
-    final weightChange = previous != null
-        ? (latest.weightKg - previous.weightKg)
-        : 0.0;
-    final lengthChange = previous != null
-        ? (latest.lengthCm - previous.lengthCm)
-        : 0.0;
-    final headChange = previous != null
-        ? (latest.headCircumferenceCm - previous.headCircumferenceCm)
-        : 0.0;
-=======
     final weightChange = previous != null ? (latest.weightKg - previous.weightKg) : 0.0;
     final lengthChange = previous != null ? (latest.lengthCm - previous.lengthCm) : 0.0;
     final headChange = previous != null ? (latest.headCircumferenceCm - previous.headCircumferenceCm) : 0.0;
->>>>>>> origin/main
 
     return GrowthCalculationResult(
       currentWeightKg: latest.weightKg,

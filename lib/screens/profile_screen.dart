@@ -5,16 +5,11 @@ import 'badges_screen.dart';
 import 'home_dashboard_screen.dart';
 import 'splash_screen.dart';
 import '../services/auth_service.dart';
-<<<<<<< HEAD
 import '../models/user_model.dart';
 import '../services/data_erasure_service.dart';
 import '../localization/app_strings.dart';
 import '../models/notification_preferences.dart';
 import '../services/notification_service.dart';
-=======
-import '../services/data_erasure_service.dart';
-import '../localization/app_strings.dart';
->>>>>>> origin/main
 
 /// Screen 20: Profile & Settings ("my profile")
 /// Recreates Reference Image 20 UI with 100% precision:
@@ -156,7 +151,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
 
-<<<<<<< HEAD
     if (item.id == 'notifications_reminders') {
       showModalBottomSheet(
         context: context,
@@ -167,9 +161,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       return;
     }
-
-=======
->>>>>>> origin/main
     // Default detail sheet for profile options
     showModalBottomSheet(
       context: context,
@@ -188,14 +179,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         icon: Icons.person_outline_rounded,
       ),
       const _ProfileOptionItem(
-<<<<<<< HEAD
         id: 'notifications_reminders',
         title: 'Notifications & Reminders',
         icon: Icons.notifications_outlined,
       ),
       const _ProfileOptionItem(
-=======
->>>>>>> origin/main
         id: 'my_badges',
         title: 'My Badges',
         icon: Icons.star_outline_rounded,
@@ -644,7 +632,6 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: 18),
 
-<<<<<<< HEAD
             if (item.id == 'personal_info') ...[
               FutureBuilder<UserModel?>(
                 future: AuthService.instance.getUserProfile(
@@ -707,17 +694,7 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: 24),
             ],
-=======
-            Text(
-              'Manage your ${item.title.toLowerCase()} settings and preferences safely with end-to-end maternal privacy protection.',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 14.5,
-                color: const Color(0xFF4A554D),
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 24),
->>>>>>> origin/main
+
 
             SizedBox(
               width: double.infinity,
@@ -746,7 +723,6 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
       ),
     );
   }
-<<<<<<< HEAD
 
   Widget _buildInfoRow(String label, String value) {
     return Padding(
@@ -774,8 +750,7 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
       ),
     );
   }
-=======
->>>>>>> origin/main
+
 }
 
 /// Comprehensive Privacy, Security & Right to Erasure Modal Sheet (SRDS §4.2.7)
@@ -1231,7 +1206,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
     );
   }
 }
-<<<<<<< HEAD
 
 /// Bottom Sheet for Notifications & Offline Reminders Preferences
 class _NotificationPreferencesSheet extends StatefulWidget {
@@ -1778,5 +1752,4 @@ class _NotificationPreferencesSheetState
     );
   }
 }
-=======
->>>>>>> origin/main
+

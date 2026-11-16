@@ -4,10 +4,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/mood_entry.dart';
-<<<<<<< HEAD
-import 'local_storage_service.dart';
-=======
->>>>>>> origin/main
 
 /// Service managing user mood logs in Cloud Firestore with strict UID isolation.
 /// Path: `users/{uid}/mood_entries/{entryId}`
@@ -91,52 +87,8 @@ class MoodService {
       createdAt: now,
     );
 
-<<<<<<< HEAD
-    // 1. Immediately cache in Hive local storage for offline responsiveness
-    try {
-      await LocalStorageService.instance.saveUserData(uid, 'latest_mood', {
-        'id': docRef.id,
-        'userId': uid,
-        'mood': entry.mood,
-        'energyLevel': entry.energyLevel,
-        'stressLevel': entry.stressLevel,
-        'availableTimeMinutes': entry.availableTimeMinutes,
-        'note': entry.note,
-        'timestamp': now.toIso8601String(),
-        'createdAt': now.toIso8601String(),
-      });
-    } catch (_) {}
-
-    // 2. Persist to Firestore or queue offline
-    try {
-      await docRef.set(entry.toFirestore());
-      debugPrint('[MoodService] Logged mood "${entry.mood}" for user $uid');
-    } catch (e) {
-      debugPrint('[MoodService] Failed to persist mood to cloud, queueing offline: $e');
-      await LocalStorageService.instance.queuePendingSync(PendingSyncItem(
-        id: 'sync_mood_${docRef.id}',
-        uid: uid,
-        collection: 'mood_entries',
-        documentId: docRef.id,
-        action: 'create',
-        payload: {
-          'id': docRef.id,
-          'userId': uid,
-          'mood': entry.mood,
-          'energyLevel': entry.energyLevel,
-          'stressLevel': entry.stressLevel,
-          'availableTimeMinutes': entry.availableTimeMinutes,
-          'note': entry.note,
-          'timestamp': now.toIso8601String(),
-          'createdAt': now.toIso8601String(),
-        },
-        createdAt: now,
-      ));
-    }
-=======
     await docRef.set(entry.toFirestore());
     debugPrint('[MoodService] Logged mood "${entry.mood}" for user $uid');
->>>>>>> origin/main
     return entry;
   }
 
@@ -145,30 +97,6 @@ class MoodService {
     final uid = userId ?? currentUserId;
     if (uid == null) return null;
 
-<<<<<<< HEAD
-    // Check Hive cache first
-    try {
-      final cached = await LocalStorageService.instance.getUserData(uid, 'latest_mood');
-      if (cached is Map) {
-        final m = Map<String, dynamic>.from(cached);
-        final now = DateTime.now();
-        final moodObj = MoodEntry(
-          id: m['id'] as String? ?? '',
-          userId: uid,
-          mood: m['mood'] as String? ?? 'okay',
-          energyLevel: m['energyLevel'] as int?,
-          stressLevel: m['stressLevel'] as int?,
-          availableTimeMinutes: m['availableTimeMinutes'] as int?,
-          note: m['note'] as String?,
-          timestamp: DateTime.tryParse(m['timestamp']?.toString() ?? '') ?? now,
-          createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? now,
-        );
-        return moodObj;
-      }
-    } catch (_) {}
-
-=======
->>>>>>> origin/main
     final collection = _userMoodCollection(uid);
     if (collection == null) return null;
 

@@ -5,11 +5,6 @@ import 'package:flutter/foundation.dart';
 
 import '../models/medicine_model.dart';
 import '../repositories/medication_repository.dart';
-<<<<<<< HEAD
-import 'local_storage_service.dart';
-import 'notification_service.dart';
-=======
->>>>>>> origin/main
 
 /// Centralized offline-first service for Medicine Tracking & Recurring Schedules.
 ///
@@ -65,23 +60,13 @@ class MedicineService {
     }).handleError((_) => _localRepo.getActiveMedicines(userId: uid));
   }
 
-<<<<<<< HEAD
-  /// Gets all active medicines from Hive/SQLite (or Firestore if available).
-=======
   /// Gets all active medicines from SQLite (or Firestore if available).
->>>>>>> origin/main
   Future<List<MedicineModel>> getMedicines() async {
     final uid = _currentUid;
     if (uid == null) {
       return _localRepo.getActiveMedicines();
     }
 
-<<<<<<< HEAD
-    // 1. Check local Hive cache
-    final cached = await LocalStorageService.instance.getCachedMedicines(uid);
-
-=======
->>>>>>> origin/main
     try {
       final snapshot = await _medicinesCollection(uid).get();
       if (snapshot.docs.isNotEmpty) {
@@ -89,22 +74,6 @@ class MedicineService {
           return MedicineModel.fromFirestore(doc.data(), doc.id);
         }).toList();
         list.sort((a, b) => a.name.compareTo(b.name));
-<<<<<<< HEAD
-
-        // Sync to Hive
-        await LocalStorageService.instance.saveMedicines(uid, list);
-        return list;
-      }
-    } catch (e) {
-      debugPrint('[MedicineService] Firestore fetch failed, using Hive/SQLite: $e');
-    }
-
-    if (cached.isNotEmpty) return cached;
-    return _localRepo.getActiveMedicines(userId: uid);
-  }
-
-  /// Creates a new medicine definition offline-first (Hive + SQLite + Firestore if logged in).
-=======
         return list;
       }
     } catch (e) {
@@ -114,7 +83,6 @@ class MedicineService {
   }
 
   /// Creates a new medicine definition offline-first (SQLite + Firestore if logged in).
->>>>>>> origin/main
   Future<MedicineModel> addMedicine({
     required String name,
     String dosage = '1',
@@ -149,65 +117,16 @@ class MedicineService {
       updatedAt: now,
     );
 
-<<<<<<< HEAD
-    // 1. Save to local SQLite & Hive immediately
-    await _localRepo.saveMedicine(medicine);
-    if (uid != null) {
-      await LocalStorageService.instance.saveSingleMedicine(uid, medicine);
-    }
-    debugPrint('[MedicineService] Saved medicine $medId to local Hive & SQLite');
-
-    // 2. Sync to Firestore in background or queue pending offline task
-=======
     // 1. Save to local SQLite immediately
     await _localRepo.saveMedicine(medicine);
     debugPrint('[MedicineService] Saved medicine $medId to local SQLite');
 
     // 2. Sync to Firestore in background if authenticated
->>>>>>> origin/main
     if (uid != null) {
       _medicinesCollection(uid)
           .doc(medId)
           .set(medicine.toFirestore())
           .catchError((e) {
-<<<<<<< HEAD
-        debugPrint('[MedicineService] Firestore addMedicine background error, queuing sync: $e');
-        LocalStorageService.instance.queuePendingSync(PendingSyncItem(
-          id: 'sync_med_$medId',
-          uid: uid,
-          collection: 'medicines',
-          documentId: medId,
-          action: 'create',
-          payload: {
-            'medicineId': medId,
-            'userId': uid,
-            'name': medicine.name,
-            'dosage': medicine.dosage,
-            'unit': medicine.unit,
-            'frequency': medicine.frequency,
-            'timing': medicine.timing,
-            'scheduledTimes': medicine.scheduledTimes,
-            'startDate': medicine.startDate.toIso8601String(),
-            'endDate': medicine.endDate?.toIso8601String(),
-            'notes': medicine.notes,
-            'iconType': medicine.iconType,
-            'isActive': medicine.isActive,
-            'createdAt': medicine.createdAt.toIso8601String(),
-            'updatedAt': medicine.updatedAt.toIso8601String(),
-          },
-          createdAt: now,
-        ));
-      });
-    }
-
-    // 3. Schedule offline local notifications for medicine intake
-    NotificationService.instance.scheduleMedicineReminders(medicine);
-
-    return medicine;
-  }
-
-  /// Updates an existing medicine in Hive/SQLite (+ Firestore sync).
-=======
         debugPrint('[MedicineService] Firestore addMedicine background error: $e');
       });
     }
@@ -216,17 +135,12 @@ class MedicineService {
   }
 
   /// Updates an existing medicine in SQLite (+ Firestore sync).
->>>>>>> origin/main
   Future<void> updateMedicine(MedicineModel medicine) async {
     final updated = medicine.copyWith(updatedAt: DateTime.now());
     await _localRepo.saveMedicine(updated);
 
     final uid = _currentUid;
     if (uid != null) {
-<<<<<<< HEAD
-      await LocalStorageService.instance.saveSingleMedicine(uid, updated);
-=======
->>>>>>> origin/main
       _medicinesCollection(uid)
           .doc(medicine.medicineId)
           .update(updated.toFirestore())
@@ -234,24 +148,6 @@ class MedicineService {
         debugPrint('[MedicineService] Firestore updateMedicine error: $e');
       });
     }
-<<<<<<< HEAD
-
-    if (updated.isActive) {
-      NotificationService.instance.scheduleMedicineReminders(updated);
-    } else {
-      NotificationService.instance.cancelMedicineReminders(updated.medicineId);
-    }
-  }
-
-  /// Deletes a medicine (or soft-deletes) in Hive/SQLite (+ Firestore sync).
-  Future<void> deleteMedicine(String medicineId, {bool hardDelete = false}) async {
-    await _localRepo.deleteMedicine(medicineId);
-    NotificationService.instance.cancelMedicineReminders(medicineId);
-
-    final uid = _currentUid;
-    if (uid != null) {
-      await LocalStorageService.instance.deleteMedicine(uid, medicineId);
-=======
   }
 
   /// Deletes a medicine (or soft-deletes) in SQLite (+ Firestore sync).
@@ -260,7 +156,6 @@ class MedicineService {
 
     final uid = _currentUid;
     if (uid != null) {
->>>>>>> origin/main
       if (hardDelete) {
         _medicinesCollection(uid).doc(medicineId).delete().catchError((_) {});
       } else {
@@ -371,48 +266,15 @@ class MedicineService {
       createdAt: now,
     );
 
-<<<<<<< HEAD
-    // 1. Record to SQLite & Hive immediately
-    await _localRepo.recordDoseHistory(entry);
-    if (uid != null) {
-      await LocalStorageService.instance.saveSingleMedicineHistory(uid, entry);
-    }
-=======
     // 1. Record to SQLite immediately
     await _localRepo.recordDoseHistory(entry);
->>>>>>> origin/main
 
     // 2. Sync to Firestore if authenticated
     if (uid != null) {
       final docRef = _historyCollection(uid).doc(historyId);
       if (isTaken) {
         docRef.set(entry.toFirestore(), SetOptions(merge: true)).catchError((e) {
-<<<<<<< HEAD
-          debugPrint('[MedicineService] Firestore markDoseTaken background error, queueing sync: $e');
-          LocalStorageService.instance.queuePendingSync(PendingSyncItem(
-            id: 'sync_hist_$historyId',
-            uid: uid,
-            collection: 'medicine_history',
-            documentId: historyId,
-            action: 'update',
-            payload: {
-              'historyId': historyId,
-              'userId': uid,
-              'medicineId': medicineId,
-              'medicineName': medicineName,
-              'scheduledDateStr': dateStr,
-              'scheduledTime': timeStr,
-              'status': entry.status.name,
-              'takenAt': entry.takenAt?.toIso8601String(),
-              'notes': notes,
-              'iconType': iconType,
-              'createdAt': now.toIso8601String(),
-            },
-            createdAt: now,
-          ));
-=======
           debugPrint('[MedicineService] Firestore markDoseTaken background error: $e');
->>>>>>> origin/main
         });
       } else {
         docRef.delete().catchError((e) {
@@ -421,14 +283,6 @@ class MedicineService {
       }
     }
 
-<<<<<<< HEAD
-    // Cancel snooze notification if dose is taken
-    if (isTaken) {
-      NotificationService.instance.cancelSnoozeReminder(medicineId);
-    }
-
-=======
->>>>>>> origin/main
     return entry;
   }
 

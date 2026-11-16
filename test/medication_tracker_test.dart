@@ -98,12 +98,14 @@ void main() {
       expect(active.length, 1);
       expect(active.first.name, 'Calcium + Vit D');
 
+      final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
       // 3. Log a Taken dose
       await repo.recordDoseHistory(MedicineHistoryEntry(
         historyId: 'h1',
         medicineId: 'm1',
         medicineName: 'Calcium + Vit D',
-        scheduledDateStr: '2026-10-13',
+        scheduledDateStr: todayStr,
         scheduledTime: '02:00 PM',
         status: DoseStatus.taken,
         createdAt: now,
@@ -114,7 +116,7 @@ void main() {
         historyId: 'h2',
         medicineId: 'm1',
         medicineName: 'Calcium + Vit D',
-        scheduledDateStr: '2026-10-13',
+        scheduledDateStr: todayStr,
         scheduledTime: '08:00 PM',
         status: DoseStatus.skipped,
         createdAt: now,
@@ -125,7 +127,7 @@ void main() {
       expect(adherence, closeTo(0.5, 0.01));
 
       // 6. Verify history records
-      final history = await repo.getHistoryForDate('2026-10-13');
+      final history = await repo.getHistoryForDate(todayStr);
       expect(history.length, 2);
 
       // 7. Delete medication (soft delete)

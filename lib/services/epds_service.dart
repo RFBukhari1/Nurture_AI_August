@@ -4,11 +4,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/epds_assessment.dart';
-<<<<<<< HEAD
-import 'local_storage_service.dart';
-import 'notification_service.dart';
-=======
->>>>>>> origin/main
 
 /// Service responsible for EPDS assessment operations, Firestore persistence,
 /// and assessment history retrieval.
@@ -102,9 +97,6 @@ class EpdsService {
       'createdAt': FieldValue.serverTimestamp(),
     };
 
-<<<<<<< HEAD
-    final assessment = EpdsAssessment(
-=======
     try {
       await docRef.set(dataToSave);
       debugPrint('[EpdsService] Assessment $docId successfully saved for user $uid');
@@ -114,7 +106,6 @@ class EpdsService {
     }
 
     return EpdsAssessment(
->>>>>>> origin/main
       assessmentId: docId,
       userId: uid,
       completedAt: now,
@@ -123,46 +114,6 @@ class EpdsService {
       item10Score: item10Score,
       riskLevel: riskLevel,
     );
-<<<<<<< HEAD
-
-    // 1. Save to local Hive cache immediately for instant offline responsiveness
-    await LocalStorageService.instance.saveSingleEpdsAssessment(uid, assessment);
-
-    // 2. Persist to Cloud Firestore or queue for background sync if offline
-    try {
-      await docRef.set(dataToSave);
-      debugPrint('[EpdsService] Assessment $docId successfully saved for user $uid');
-    } catch (e) {
-      debugPrint('[EpdsService] Failed to save EPDS assessment to cloud, queuing for offline sync: $e');
-      await LocalStorageService.instance.queuePendingSync(PendingSyncItem(
-        id: 'sync_epds_$docId',
-        uid: uid,
-        collection: 'epds_assessments',
-        documentId: docId,
-        action: 'create',
-        payload: {
-          'assessmentId': docId,
-          'userId': uid,
-          'score': totalScore,
-          'totalScore': totalScore,
-          'severity': riskLevel.displayName,
-          'riskLevel': riskLevel.name,
-          'item10Score': item10Score,
-          'answers': List<int>.unmodifiable(responses),
-          'responses': List<int>.unmodifiable(responses),
-          'completedAt': now.toIso8601String(),
-          'createdAt': now.toIso8601String(),
-        },
-        createdAt: now,
-      ));
-    }
-
-    // 3. Mark EPDS completed for today so notification check-in is suppressed for today
-    NotificationService.instance.markEpdsCompletedForToday(uid);
-
-    return assessment;
-=======
->>>>>>> origin/main
   }
 
   /// Convenience wrapper to save an existing [EpdsAssessment] instance
@@ -179,12 +130,8 @@ class EpdsService {
   /// Retrieves the authenticated user's complete EPDS assessment history from:
   /// `users/{uid}/epds_assessments`
   ///
-<<<<<<< HEAD
-  /// Offline-First: returns Hive cached records first, syncs with Firestore in background.
-=======
   /// Ordered by completion date (newest first).
   /// Enforces authentication and never executes cross-user or collection-wide queries.
->>>>>>> origin/main
   Future<List<EpdsAssessment>> getAssessmentHistory() async {
     final user = _auth?.currentUser;
     if (user == null) {
@@ -193,69 +140,31 @@ class EpdsService {
     }
 
     final uid = user.uid;
-<<<<<<< HEAD
-
-    // 1. Read from Hive local storage first
-    final cached = await LocalStorageService.instance.getCachedEpdsAssessments(uid);
-
-    final collection = _userAssessmentsCollection(uid);
-    if (collection == null) return cached;
-=======
     final collection = _userAssessmentsCollection(uid);
     if (collection == null) return <EpdsAssessment>[];
->>>>>>> origin/main
 
     try {
       final snapshot = await collection
           .orderBy('completedAt', descending: true)
           .get();
 
-<<<<<<< HEAD
-      final cloudList = snapshot.docs.map((doc) {
-        return EpdsAssessment.fromFirestore(doc.data(), doc.id);
-      }).toList();
-
-      // Synchronize cloud records back to Hive
-      if (cloudList.isNotEmpty) {
-        await LocalStorageService.instance.saveEpdsAssessments(uid, cloudList);
-      }
-
-      return cloudList.isNotEmpty ? cloudList : cached;
-    } catch (e) {
-      debugPrint('[EpdsService] Error fetching EPDS assessment history, using Hive cache: $e');
-      return cached;
-=======
       return snapshot.docs.map((doc) {
         return EpdsAssessment.fromFirestore(doc.data(), doc.id);
       }).toList();
     } catch (e) {
       debugPrint('[EpdsService] Error fetching EPDS assessment history: $e');
       rethrow;
->>>>>>> origin/main
     }
   }
 
   /// Retrieves the most recent assessment for the currently authenticated user.
-<<<<<<< HEAD
-  /// Offline-First: reads Hive local storage first.
-=======
->>>>>>> origin/main
   Future<EpdsAssessment?> getLatestAssessment() async {
     final user = _auth?.currentUser;
     if (user == null) return null;
 
     final uid = user.uid;
-<<<<<<< HEAD
-
-    // 1. Read from Hive local storage
-    final cachedLatest = await LocalStorageService.instance.getLatestCachedEpdsAssessment(uid);
-
-    final collection = _userAssessmentsCollection(uid);
-    if (collection == null) return cachedLatest;
-=======
     final collection = _userAssessmentsCollection(uid);
     if (collection == null) return null;
->>>>>>> origin/main
 
     try {
       final snapshot = await collection
@@ -263,25 +172,12 @@ class EpdsService {
           .limit(1)
           .get();
 
-<<<<<<< HEAD
-      if (snapshot.docs.isEmpty) return cachedLatest;
-      final doc = snapshot.docs.first;
-      final cloudAssessment = EpdsAssessment.fromFirestore(doc.data(), doc.id);
-
-      // Cache to Hive
-      await LocalStorageService.instance.saveSingleEpdsAssessment(uid, cloudAssessment);
-      return cloudAssessment;
-    } catch (e) {
-      debugPrint('[EpdsService] Error fetching latest assessment, using Hive cache: $e');
-      return cachedLatest;
-=======
       if (snapshot.docs.isEmpty) return null;
       final doc = snapshot.docs.first;
       return EpdsAssessment.fromFirestore(doc.data(), doc.id);
     } catch (e) {
       debugPrint('[EpdsService] Error fetching latest assessment: $e');
       rethrow;
->>>>>>> origin/main
     }
   }
 }

@@ -5,8 +5,6 @@ import 'package:sqflite/sqflite.dart';
 import '../models/epds_assessment.dart';
 import '../services/database_helper.dart';
 import '../services/epds_scoring_service.dart';
-import '../services/local_storage_service.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 /// Abstract repository interface for EPDS assessments.
 ///
@@ -125,31 +123,19 @@ class SqliteEpdsRepository implements EpdsRepository {
       _toMap(assessment),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
-
-    // Synchronize to Hive local storage per user UID
-    final uid = assessment.userId ?? FirebaseAuth.instance.currentUser?.uid;
-    if (uid != null && uid.isNotEmpty) {
-      await LocalStorageService.instance.saveSingleEpdsAssessment(uid, assessment);
-    }
   }
 
   @override
   Future<EpdsAssessment?> getLatestAssessment({String? userId}) async {
-    final effectiveUid = userId ?? FirebaseAuth.instance.currentUser?.uid;
-    if (effectiveUid != null && effectiveUid.isNotEmpty) {
-      final cached = await LocalStorageService.instance.getLatestCachedEpdsAssessment(effectiveUid);
-      if (cached != null) return cached;
-    }
-
     await _ensureMigrated();
     final db = await _dbHelper.database;
 
     final List<Map<String, dynamic>> results;
-    if (effectiveUid != null && effectiveUid.isNotEmpty) {
+    if (userId != null && userId.isNotEmpty) {
       results = await db.query(
         DatabaseHelper.tableEpdsAssessments,
         where: '${DatabaseHelper.colUserId} = ?',
-        whereArgs: [effectiveUid],
+        whereArgs: [userId],
         orderBy: '${DatabaseHelper.colCompletedAt} DESC',
         limit: 1,
       );
@@ -167,21 +153,15 @@ class SqliteEpdsRepository implements EpdsRepository {
 
   @override
   Future<List<EpdsAssessment>> getAssessmentHistory({String? userId}) async {
-    final effectiveUid = userId ?? FirebaseAuth.instance.currentUser?.uid;
-    if (effectiveUid != null && effectiveUid.isNotEmpty) {
-      final cached = await LocalStorageService.instance.getCachedEpdsAssessments(effectiveUid);
-      if (cached.isNotEmpty) return cached;
-    }
-
     await _ensureMigrated();
     final db = await _dbHelper.database;
 
     final List<Map<String, dynamic>> results;
-    if (effectiveUid != null && effectiveUid.isNotEmpty) {
+    if (userId != null && userId.isNotEmpty) {
       results = await db.query(
         DatabaseHelper.tableEpdsAssessments,
         where: '${DatabaseHelper.colUserId} = ?',
-        whereArgs: [effectiveUid],
+        whereArgs: [userId],
         orderBy: '${DatabaseHelper.colCompletedAt} DESC',
       );
     } else {

@@ -104,42 +104,6 @@ class CommunityService {
           .snapshots()
           .listen(
         (snapshot) async {
-<<<<<<< HEAD
-          final uid = currentUserId;
-          final List<CommunityPost> posts = [];
-
-          for (final doc in snapshot.docs) {
-            // Check like status for the current user (one read per post, only if signed in)
-            bool isLikedByMe = false;
-            if (uid != null && uid.isNotEmpty) {
-              try {
-                final likeDoc = await doc.reference.collection('likes').doc(uid).get();
-                isLikedByMe = likeDoc.exists;
-              } catch (_) {
-                isLikedByMe = false;
-              }
-            }
-
-            // Comments are NOT pre-fetched here — they are loaded via real-time
-            // StreamBuilder<List<CommunityComment>> in the UI using getCommentsStream().
-            // This eliminates the N+1 problem of fetching all comments on every posts update.
-            final post = CommunityPost.fromFirestore(
-              doc,
-              isLikedByMe: isLikedByMe,
-              loadedComments: const [],
-            );
-
-            posts.add(post);
-          }
-
-          _postsNotifier.value = posts;
-          await _saveToLocal(posts);
-        },
-        onError: (error) {
-          debugPrint('[CommunityService] Firestore posts stream error: $error');
-        },
-      );
-=======
         final uid = currentUserId;
         final List<CommunityPost> posts = [];
 
@@ -184,7 +148,6 @@ class CommunityService {
         debugPrint('[CommunityService] Firestore posts stream error: $error');
       },
     );
->>>>>>> origin/main
     } catch (e) {
       debugPrint('[CommunityService] Could not listen to posts: $e');
     }
@@ -735,28 +698,6 @@ class CommunityService {
             .toList());
   }
 
-<<<<<<< HEAD
-  /// Real-time stream of all comments authored by the current user (across all posts).
-  /// Uses Firestore collectionGroup query. Requires a Firestore index on
-  /// collectionGroup('comments') with field: authorId ASC, createdAt DESC.
-  Stream<List<CommunityComment>> getMyCommentsStream() {
-    final uid = currentUserId;
-    if (uid == null || uid.isEmpty) return Stream.value([]);
-
-    return _firestore
-        .collectionGroup('comments')
-        .where('authorId', isEqualTo: uid)
-        .orderBy('createdAt', descending: true)
-        .limit(50)
-        .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) {
-              final postId = (doc.data()['postId'] as String?) ?? '';
-              return CommunityComment.fromFirestore(doc, postId: postId);
-            }).toList());
-  }
-
-=======
->>>>>>> origin/main
   /// Fetches comments list for [postId]
   Future<List<CommunityComment>> getComments(String postId) async {
     try {
@@ -1142,12 +1083,6 @@ class CommunityService {
       debugPrint('[CommunityService] Error loading posts locally: $e');
     }
 
-<<<<<<< HEAD
-    // No cached posts and no seed data — show empty state so the feed reflects
-    // only real Firestore content once the real-time listener connects.
-    _postsNotifier.value = [];
-  }
-=======
     _postsNotifier.value = _defaultSeedPosts;
   }
 
@@ -1201,5 +1136,4 @@ class CommunityService {
       ],
     ),
   ];
->>>>>>> origin/main
 }

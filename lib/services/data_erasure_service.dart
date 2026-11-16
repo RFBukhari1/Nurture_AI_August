@@ -1,16 +1,8 @@
-<<<<<<< HEAD
-import 'package:firebase_auth/firebase_auth.dart';
-=======
->>>>>>> origin/main
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'database_helper.dart';
-<<<<<<< HEAD
-import 'local_storage_service.dart';
-=======
->>>>>>> origin/main
 
 /// Service implementing the Maternal "Right to Erasure" per SRDS §4.2.7.
 ///
@@ -67,23 +59,10 @@ class DataErasureService {
   /// Permanently and irreversibly purges all local data per SRDS §4.2.7.
   Future<void> eraseAllLocalData() async {
     try {
-<<<<<<< HEAD
-      // 1. Wipe all user-specific Hive boxes from disk
-      final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid != null) {
-        await LocalStorageService.instance.clearUserCache(uid);
-      }
-
-      // 2. Wipe all local SQLite tables atomically
-      await _dbHelper.wipeAllData();
-
-      // 3. Clear stored SharedPreferences while safely preserving language choice
-=======
       // 1. Wipe all local SQLite tables atomically
       await _dbHelper.wipeAllData();
 
       // 2. Clear stored SharedPreferences while safely preserving language choice
->>>>>>> origin/main
       final prefs = await SharedPreferences.getInstance();
       final currentLang = prefs.getString('app_language') ?? 'en';
 
