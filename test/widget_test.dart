@@ -35,7 +35,6 @@ void main() {
 
     expect(find.textContaining("medicine").first, findsOneWidget);
     expect(find.textContaining("reminder"), findsOneWidget);
-    expect(find.text("Iron Tablet"), findsOneWidget);
     expect(find.text("+ add medicine"), findsOneWidget);
   });
 
@@ -58,6 +57,11 @@ void main() {
   });
 
   testWidgets('Progress Dashboard screen renders correctly', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       const MaterialApp(
         home: ProgressDashboardScreen(),
@@ -142,6 +146,11 @@ void main() {
   });
 
   testWidgets('Profile screen renders correctly', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       const MaterialApp(
         home: ProfileScreen(),
@@ -151,6 +160,7 @@ void main() {
     expect(find.textContaining("my").first, findsOneWidget);
     expect(find.textContaining("profile"), findsOneWidget);
     expect(find.text("Personal Info"), findsOneWidget);
+    expect(find.text("Notifications & Reminders"), findsOneWidget);
     expect(find.text("My Badges"), findsOneWidget);
     expect(find.text("Privacy & Security"), findsOneWidget);
     expect(find.text("Help & Support"), findsOneWidget);

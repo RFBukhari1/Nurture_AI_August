@@ -698,6 +698,25 @@ class CommunityService {
             .toList());
   }
 
+  /// Real-time stream of all comments authored by the current user (across all posts).
+  /// Uses Firestore collectionGroup query. Requires a Firestore index on
+  /// collectionGroup('comments') with field: authorId ASC, createdAt DESC.
+  Stream<List<CommunityComment>> getMyCommentsStream() {
+    final uid = currentUserId;
+    if (uid == null || uid.isEmpty) return Stream.value([]);
+
+    return _firestore
+        .collectionGroup('comments')
+        .where('authorId', isEqualTo: uid)
+        .orderBy('createdAt', descending: true)
+        .limit(50)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) {
+              final postId = (doc.data()['postId'] as String?) ?? '';
+              return CommunityComment.fromFirestore(doc, postId: postId);
+            }).toList());
+  }
+
   /// Fetches comments list for [postId]
   Future<List<CommunityComment>> getComments(String postId) async {
     try {

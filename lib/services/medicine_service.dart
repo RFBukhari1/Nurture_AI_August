@@ -15,18 +15,32 @@ class MedicineService {
   MedicineService._privateConstructor();
   static final MedicineService instance = MedicineService._privateConstructor();
 
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  FirebaseAuth? get _auth {
+    try {
+      return FirebaseAuth.instance;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  FirebaseFirestore? get _firestore {
+    try {
+      return FirebaseFirestore.instance;
+    } catch (_) {
+      return null;
+    }
+  }
+
   final LocalMedicationRepository _localRepo = LocalMedicationRepository();
 
-  String? get _currentUid => _auth.currentUser?.uid;
+  String? get _currentUid => _auth?.currentUser?.uid;
 
   CollectionReference<Map<String, dynamic>> _medicinesCollection(String uid) {
-    return _firestore.collection('users').doc(uid).collection('medicines');
+    return _firestore!.collection('users').doc(uid).collection('medicines');
   }
 
   CollectionReference<Map<String, dynamic>> _historyCollection(String uid) {
-    return _firestore.collection('users').doc(uid).collection('medicine_history');
+    return _firestore!.collection('users').doc(uid).collection('medicine_history');
   }
 
   // ==========================================

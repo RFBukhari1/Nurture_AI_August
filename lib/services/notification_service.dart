@@ -408,9 +408,9 @@ class NotificationService {
       category: AndroidNotificationCategory.reminder,
     );
 
-    final details = const NotificationDetails(
+    final details = NotificationDetails(
       android: androidDetails,
-      iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+      iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
     );
 
     try {
@@ -536,32 +536,44 @@ class NotificationService {
   // 7. PREFERENCE UPDATES & CLOUD SYNC
   // ===========================================================================
 
+  /// Fetches notification preferences for [userId] or the current user.
+  Future<NotificationPreferences> getPreferences({String? userId}) async {
+    final uid = userId ?? FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid.isEmpty) {
+      return NotificationPreferences.defaults();
+    }
+    return await LocalStorageService.instance.getNotificationPreferences(uid);
+  }
+
   /// Updates notification preferences in Hive local storage, reschedules alarms,
   /// and synchronizes with Cloud Firestore when internet is available.
-  Future<void> updatePreferences({
-    required String uid,
-    required NotificationPreferences newPreferences,
+  Future<void> updatePreferences(
+    NotificationPreferences newPreferences, {
+    String? uid,
   }) async {
+    final effectiveUid = uid ?? FirebaseAuth.instance.currentUser?.uid;
+    if (effectiveUid == null || effectiveUid.isEmpty) return;
+
     // 1. Save to local Hive cache immediately
-    await LocalStorageService.instance.saveNotificationPreferences(uid, newPreferences);
+    await LocalStorageService.instance.saveNotificationPreferences(effectiveUid, newPreferences);
 
     // 2. Re-apply scheduling based on updated preferences
-    await rescheduleAllForUser(uid);
+    await rescheduleAllForUser(effectiveUid);
 
     // 3. Synchronize with Firestore in background
     try {
       await FirebaseFirestore.instance
           .collection('users')
-          .doc(uid)
+          .doc(effectiveUid)
           .set({'notification_preferences': newPreferences.toMap()}, SetOptions(merge: true));
-      debugPrint('[NotificationService] Synced notification preferences to Firestore for $uid');
+      debugPrint('[NotificationService] Synced notification preferences to Firestore for $effectiveUid');
     } catch (e) {
       debugPrint('[NotificationService] Firestore sync failed, queueing offline: $e');
       await LocalStorageService.instance.queuePendingSync(PendingSyncItem(
-        id: 'sync_notif_prefs_$uid',
-        uid: uid,
+        id: 'sync_notif_prefs_$effectiveUid',
+        uid: effectiveUid,
         collection: 'notification_preferences',
-        documentId: uid,
+        documentId: effectiveUid,
         action: 'update',
         payload: newPreferences.toMap(),
         createdAt: DateTime.now(),
