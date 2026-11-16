@@ -14,6 +14,7 @@ import 'login_screen.dart';
 import 'signup_screen.dart';
 import 'crisis_contacts_screen.dart';
 import 'journal_screen.dart';
+import 'resources_screen.dart';
 import '../models/epds_assessment.dart';
 import '../repositories/epds_repository.dart';
 import '../services/emergency_sos_service.dart';
@@ -534,6 +535,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       return;
     }
 
+    if (index == 4) {
+      // "More" tab -> trigger highlight & open bottom sheet
+      setState(() {
+        _activeNavIndex = 4;
+      });
+      _showMoreBottomSheet();
+      return;
+    }
+
     // 1. First highlight the icon in beige
     setState(() {
       _activeNavIndex = index;
@@ -547,18 +557,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     Widget? targetScreen;
     switch (index) {
       case 1:
-        targetScreen = const JournalScreen();
+        targetScreen = const CompanionScreen();
         break;
       case 2:
         targetScreen = const CommunityScreen();
         break;
       case 3:
-        targetScreen = const CompanionScreen();
-        break;
-      case 4:
-        targetScreen = const ProgressDashboardScreen();
-        break;
-      case 5:
         targetScreen = const ActivitiesScreen();
         break;
     }
@@ -1248,7 +1252,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 ),
               ),
 
-              // --- 6-TAB FLOATING BOTTOM NAVIGATION BAR ---
+              // --- 5-TAB FLOATING BOTTOM NAVIGATION BAR ---
               Positioned(
                 left: 16,
                 right: 16,
@@ -1276,8 +1280,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       ),
                       _buildNavTab(
                         index: 1,
-                        icon: Icons.spa_rounded,
-                        label: context.tr('nav_wellness'),
+                        icon: Icons.psychology_rounded,
+                        label: "Companion",
                       ),
                       _buildNavTab(
                         index: 2,
@@ -1286,18 +1290,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       ),
                       _buildNavTab(
                         index: 3,
-                        icon: Icons.smart_toy_rounded,
-                        label: context.tr('nav_chat'),
+                        icon: Icons.spa_rounded,
+                        label: context.tr('nav_toolkit'),
                       ),
                       _buildNavTab(
                         index: 4,
-                        icon: Icons.show_chart_rounded,
-                        label: context.tr('nav_tracking'),
-                      ),
-                      _buildNavTab(
-                        index: 5,
-                        icon: Icons.calendar_today_rounded,
-                        label: context.tr('nav_toolkit'),
+                        icon: Icons.grid_view_rounded,
+                        label: "More",
                       ),
                     ],
                   ),
@@ -2292,6 +2291,222 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // --- "MORE" FEATURES BOTTOM SHEET ---
+  void _showMoreBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.78,
+            maxWidth: 430,
+          ),
+          decoration: const BoxDecoration(
+            color: Color(0xFFFAF7F2),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x2A233B27),
+                blurRadius: 24,
+                offset: Offset(0, -6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Grab handle
+              const SizedBox(height: 12),
+              Container(
+                width: 44,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFCBD6CB),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Header
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "More Features",
+                          style: GoogleFonts.cormorantGaramond(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            color: forestGreen,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "All tools and resources in one place",
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF6B7A6C),
+                          ),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, color: forestGreen),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Divider(color: Color(0xFFE8E0D7), height: 1),
+              // Scrollable feature list
+              Flexible(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  shrinkWrap: true,
+                  children: [
+                    _buildMoreSheetTile(
+                      ctx: ctx,
+                      icon: Icons.child_care_rounded,
+                      color: coralRose,
+                      title: "Baby Growth & Milestones",
+                      subtitle: "WHO weight & height curves with percentile alerts",
+                      target: const BabyGrowthScreen(),
+                    ),
+                    _buildMoreSheetTile(
+                      ctx: ctx,
+                      icon: Icons.assignment_outlined,
+                      color: matchaGreen,
+                      title: "EPDS Wellbeing Assessment",
+                      subtitle: "10-question postnatal clinical check-in",
+                      target: const EpdsQuizScreen(),
+                    ),
+                    _buildMoreSheetTile(
+                      ctx: ctx,
+                      icon: Icons.auto_stories_outlined,
+                      color: forestGreen,
+                      title: "Daily Journal",
+                      subtitle: "Private, comforting space for maternal thoughts",
+                      target: const JournalScreen(),
+                    ),
+                    _buildMoreSheetTile(
+                      ctx: ctx,
+                      icon: Icons.insights_rounded,
+                      color: coralRose,
+                      title: "Progress & Clinical Trends",
+                      subtitle: "Longitudinal mood, EPDS & recovery analysis",
+                      target: const ProgressDashboardScreen(),
+                    ),
+                    _buildMoreSheetTile(
+                      ctx: ctx,
+                      icon: Icons.menu_book_rounded,
+                      color: dustyRose,
+                      title: "Helpful Resources",
+                      subtitle: "Articles, guided audios & expert tips",
+                      target: const ResourcesScreen(),
+                    ),
+                    _buildMoreSheetTile(
+                      ctx: ctx,
+                      icon: Icons.person_outline_rounded,
+                      color: forestGreen,
+                      title: "Profile & Settings",
+                      subtitle: "Language (English/Urdu), account & notifications",
+                      target: const ProfileScreen(),
+                    ),
+                    _buildMoreSheetTile(
+                      ctx: ctx,
+                      icon: Icons.emergency_outlined,
+                      color: const Color(0xFFB32631),
+                      title: "Crisis & Emergency Contacts",
+                      subtitle: "24/7 immediate care & maternal hotlines",
+                      target: const CrisisContactsScreen(),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
+    ).whenComplete(() {
+      if (mounted) {
+        setState(() {
+          _activeNavIndex = 0;
+        });
+      }
+    });
+  }
+
+  Widget _buildMoreSheetTile({
+    required BuildContext ctx,
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required Widget target,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEFE8DF), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: color, size: 22),
+        ),
+        title: Text(
+          title,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF1F241F),
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11.5,
+            color: const Color(0xFF6B7A6C),
+          ),
+        ),
+        trailing: const Icon(
+          Icons.arrow_forward_ios_rounded,
+          color: Color(0xFF9EABA0),
+          size: 14,
+        ),
+        onTap: () {
+          Navigator.pop(ctx);
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => target),
+          );
+        },
       ),
     );
   }
