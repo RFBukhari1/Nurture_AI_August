@@ -97,7 +97,16 @@ class _CompanionScreenState extends State<CompanionScreen> {
         (remoteMessages) {
           if (!mounted) return;
           setState(() {
-            _messages = List.from(remoteMessages);
+            if (remoteMessages.isEmpty) {
+              _messages = [
+                CompanionMessage.assistant(
+                  text: "Hi Aisha, how are you feeling today? I'm here for you.",
+                  createdAt: DateTime.now(),
+                ),
+              ];
+            } else {
+              _messages = List.from(remoteMessages);
+            }
           });
           _scrollToBottom();
         },
@@ -106,19 +115,11 @@ class _CompanionScreenState extends State<CompanionScreen> {
         },
       );
     } else {
-      // Guest / Test preview mode: render initial sample bubbles so existing UI tests pass
+      // Guest / initial welcoming message
       _messages = [
         CompanionMessage.assistant(
-          text: "Hi Aisha, how are you feeling today?",
-          createdAt: DateTime.now().subtract(const Duration(minutes: 2)),
-        ),
-        CompanionMessage.user(
-          text: "I feel a bit\noverwhelmed...",
-          createdAt: DateTime.now().subtract(const Duration(minutes: 1)),
-        ),
-        CompanionMessage.assistant(
-          text: "I'm here for you.\nWant to talk about it?",
-          createdAt: DateTime.now().subtract(const Duration(minutes: 1)),
+          text: "Hi Aisha, how are you feeling today? I'm here for you.",
+          createdAt: DateTime.now(),
         ),
       ];
     }

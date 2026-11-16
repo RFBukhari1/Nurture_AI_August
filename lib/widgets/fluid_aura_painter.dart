@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Pre-configured color palettes for the fluid aura animation.
@@ -48,10 +49,10 @@ class _FluidAuraBackgroundState extends State<FluidAuraBackground>
   @override
   void initState() {
     super.initState();
-    // 10-second seamless continuous loop (matching the 10s video cycle)
+    // 5-second seamless continuous loop (gentle, visible organic drift)
     _controller = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: (10000 / widget.speed).round()),
+      duration: Duration(milliseconds: (5000 / widget.speed).round()),
     )..repeat();
   }
 
@@ -60,7 +61,7 @@ class _FluidAuraBackgroundState extends State<FluidAuraBackground>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.speed != widget.speed) {
       _controller.duration =
-          Duration(milliseconds: (10000 / widget.speed).round());
+          Duration(milliseconds: (5000 / widget.speed).round());
       if (_controller.isAnimating) {
         _controller.repeat();
       }
@@ -219,40 +220,40 @@ class _AuraMeshPainter extends CustomPainter {
         baseColor = const Color(0xFFFAF7F2);
         nodes = [
           _AuraNode(
-            color: const Color(0xFFE8A0A8), // Soft delicate Rose Petal
+            color: const Color(0xFFE58C96), // Soft delicate Rose Petal
             center: Offset(
-              size.width * (0.72 + 0.14 * math.sin(t)),
-              size.height * (0.24 + 0.12 * math.cos(t)),
+              size.width * (0.65 + 0.24 * math.sin(t)),
+              size.height * (0.24 + 0.18 * math.cos(t)),
             ),
-            radius: size.width * (0.68 + 0.08 * math.sin(t)),
+            radius: size.width * (0.60 + 0.12 * math.sin(t)),
             opacity: 0.85,
           ),
           _AuraNode(
-            color: const Color(0xFF7B956F), // Calming Sage Green
+            color: const Color(0xFF6B8E62), // Calming Sage Green
             center: Offset(
-              size.width * (0.24 + 0.15 * math.cos(t)),
-              size.height * (0.76 + 0.12 * math.sin(t)),
+              size.width * (0.28 + 0.22 * math.cos(t)),
+              size.height * (0.74 + 0.16 * math.sin(t)),
             ),
-            radius: size.width * (0.72 + 0.08 * math.cos(t)),
+            radius: size.width * (0.64 + 0.12 * math.cos(t)),
+            opacity: 0.82,
+          ),
+          _AuraNode(
+            color: const Color(0xFFAFD6A6), // Pale Matcha Leaf
+            center: Offset(
+              size.width * (0.32 + 0.24 * math.sin(t + 1.2)),
+              size.height * (0.40 + 0.20 * math.cos(t + 0.5)),
+            ),
+            radius: size.width * (0.55 + 0.10 * math.sin(t)),
             opacity: 0.80,
           ),
           _AuraNode(
-            color: const Color(0xFFC5D9BF), // Pale Matcha Leaf
+            color: const Color(0xFFF3C4CC), // Warm Blush Glow
             center: Offset(
-              size.width * (0.26 + 0.18 * math.sin(t + 1.2)),
-              size.height * (0.42 + 0.15 * math.cos(t + 0.5)),
+              size.width * (0.54 + 0.20 * math.cos(t + 2.0)),
+              size.height * (0.56 + 0.18 * math.sin(t + 1.0)),
             ),
-            radius: size.width * (0.60 + 0.06 * math.sin(t)),
-            opacity: 0.78,
-          ),
-          _AuraNode(
-            color: const Color(0xFFF7D6DB), // Warm Blush Glow
-            center: Offset(
-              size.width * (0.52 + 0.15 * math.cos(t + 2.0)),
-              size.height * (0.54 + 0.14 * math.sin(t + 1.0)),
-            ),
-            radius: size.width * (0.62 + 0.06 * math.cos(t)),
-            opacity: 0.70,
+            radius: size.width * (0.58 + 0.10 * math.cos(t)),
+            opacity: 0.72,
           ),
         ];
         break;
@@ -325,8 +326,10 @@ class _AuraMeshPainter extends CustomPainter {
       final paint = Paint()
         ..shader = gradient.createShader(
           Rect.fromCircle(center: node.center, radius: node.radius),
-        )
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, node.radius * 0.32);
+        );
+      if (!kIsWeb) {
+        paint.maskFilter = MaskFilter.blur(BlurStyle.normal, node.radius * 0.20);
+      }
 
       canvas.drawCircle(node.center, node.radius, paint);
     }

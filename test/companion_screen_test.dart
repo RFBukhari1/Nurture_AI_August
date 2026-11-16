@@ -70,10 +70,8 @@ void main() {
     expect(find.byType(FluidAuraBackground), findsOneWidget);
     expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
 
-    // Verify speech bubbles exist
-    expect(find.text('Hi Aisha, how are you feeling today?'), findsOneWidget);
-    expect(find.text("I feel a bit\noverwhelmed..."), findsOneWidget);
-    expect(find.text("I'm here for you.\nWant to talk about it?"), findsOneWidget);
+    // Verify initial assistant welcoming greeting exists
+    expect(find.textContaining('how are you feeling today?'), findsOneWidget);
 
     // Verify mic audio input button exists on the left
     expect(find.byKey(const ValueKey('chat_mic_button')), findsOneWidget);
@@ -90,8 +88,8 @@ void main() {
     // Verify tapping disabled send button does nothing
     await tester.tap(find.byKey(const ValueKey('chat_send_button')));
     await tester.pump();
-    // Message count unchanged
-    expect(find.text('I feel a bit\noverwhelmed...'), findsOneWidget);
+    // Assistant greeting remains untouched
+    expect(find.textContaining('how are you feeling today?'), findsOneWidget);
 
     // Verify it is centered and bounded (not expanding to full 1200 width)
     final containerFinder = find.byType(Container).first;
