@@ -341,6 +341,31 @@ class LocalStorageService {
     });
   }
 
+  /// Sets whether the user has completed the Initial Questionnaire.
+  Future<void> setInitialQuestionnaireCompleted(String uid, {bool completed = true}) async {
+    final box = await _openBox(boxUserProfile, uid);
+    await box.put('has_completed_initial_questionnaire', completed);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('has_completed_initial_questionnaire_$uid', completed);
+  }
+
+  /// Checks if the user has completed the Initial Questionnaire.
+  Future<bool> hasCompletedInitialQuestionnaire(String uid) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final prefVal = prefs.getBool('has_completed_initial_questionnaire_$uid');
+      if (prefVal == true) return true;
+
+      final box = await _openBox(boxUserProfile, uid);
+      final boxVal = box.get('has_completed_initial_questionnaire');
+      if (boxVal == true) return true;
+
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<UserModel?> getCachedUserProfile(String uid) async {
     try {
       final box = await _openBox(boxUserProfile, uid);

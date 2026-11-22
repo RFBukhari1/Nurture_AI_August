@@ -52,6 +52,11 @@ class NurtureApp extends StatelessWidget {
           theme: ThemeData(
             brightness: Brightness.light,
             scaffoldBackgroundColor: const Color(0xFFECE7DF),
+            snackBarTheme: SnackBarThemeData(
+              behavior: SnackBarBehavior.floating,
+              width: 350,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
             scrollbarTheme: ScrollbarThemeData(
               thumbColor: WidgetStateProperty.all(
                 const Color(0xFF829474).withValues(alpha: 0.6),
@@ -71,7 +76,15 @@ class NurtureApp extends StatelessWidget {
           builder: (context, child) {
             return Directionality(
               textDirection: AppLanguageService.instance.textDirection,
-              child: child!,
+              child: Container(
+                color: const Color(0xFFF7F1E3),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: child!,
+                  ),
+                ),
+              ),
             );
           },
           home: const AuthGate(),

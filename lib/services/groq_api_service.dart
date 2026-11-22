@@ -127,6 +127,7 @@ class GroqApiService {
             uri,
             headers: {
               'Content-Type': 'application/json',
+              'Accept': 'application/json',
               'Authorization': 'Bearer ${AIConfig.groqApiKey.trim()}',
             },
             body: requestBody,

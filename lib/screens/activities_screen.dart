@@ -1903,7 +1903,8 @@ class _ActivityDetailSheetState extends State<_ActivityDetailSheet>
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+        width: 340,
+        content: Text(
             widget.isUrdu
                 ? "شاباش! آپ نے اپنے لیے وقت نکالا۔"
                 : "Activity recorded. Take care of yourself today!",

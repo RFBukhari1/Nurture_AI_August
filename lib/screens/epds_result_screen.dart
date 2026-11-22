@@ -69,12 +69,16 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
   }
 
   void _goToDashboard() {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (context) => const HomeDashboardScreen(),
-      ),
-      (route) => false,
-    );
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (context) => const HomeDashboardScreen(),
+        ),
+        (route) => false,
+      );
+    }
   }
 
   @override

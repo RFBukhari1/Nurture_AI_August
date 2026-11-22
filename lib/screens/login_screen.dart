@@ -1,9 +1,11 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
 import 'signup_screen.dart';
 import '../services/auth_service.dart';
+import '../services/local_storage_service.dart';
 
 /// Screen: Welcome Back / Log In Screen
 ///
@@ -87,6 +89,10 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (!mounted) return;
+      final currentUid = FirebaseAuth.instance.currentUser?.uid;
+      if (currentUid != null) {
+        await LocalStorageService.instance.setInitialQuestionnaireCompleted(currentUid, completed: true);
+      }
       _showSuccess('Welcome back! Logged in successfully 🌸');
 
       Navigator.of(context).pushAndRemoveUntil(
@@ -126,6 +132,10 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (!mounted) return;
+      final currentUid = FirebaseAuth.instance.currentUser?.uid;
+      if (currentUid != null) {
+        await LocalStorageService.instance.setInitialQuestionnaireCompleted(currentUid, completed: true);
+      }
       _showSuccess('Welcome back! Logged in successfully 🌸');
 
       Navigator.of(context).pushAndRemoveUntil(

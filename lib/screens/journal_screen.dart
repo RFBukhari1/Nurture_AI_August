@@ -241,11 +241,23 @@ class _JournalScreenState extends State<JournalScreen> {
     }
   }
 
+  String _formatJournalDate(DateTime dt) {
+    final now = DateTime.now();
+    final isToday = dt.year == now.year && dt.month == now.month && dt.day == now.day;
+    final isYesterday = dt.year == now.year && dt.month == now.month && dt.day == now.day - 1;
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    final m = months[dt.month - 1];
+    if (isToday) return "Today, $m ${dt.day}";
+    if (isYesterday) return "Yesterday, $m ${dt.day}";
+    return "$m ${dt.day}, ${dt.year}";
+  }
+
   void _showAddEntrySheet() {
     final entryController = TextEditingController();
     String selectedMood = "Calm / Peaceful";
     int selectedShadeIndex = 1;
     String selectedAsset = "assets/images/leaf_green_1.png";
+    DateTime selectedDate = DateTime.now();
 
     String getMoodExample(String mood) {
       switch (mood) {
@@ -318,7 +330,60 @@ class _JournalScreenState extends State<JournalScreen> {
                       color: const Color(0xFF6B726E),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14),
+
+                  // Interactive Date Selector
+                  GestureDetector(
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: selectedDate,
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime.now().add(const Duration(days: 365)),
+                      );
+                      if (picked != null) {
+                        setModalState(() {
+                          selectedDate = picked;
+                        });
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFEEE8DF), width: 1.2),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF6E7E64)),
+                              const SizedBox(width: 8),
+                              Text(
+                                "Date: ${_formatJournalDate(selectedDate)}",
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF2C3E2D),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            "Change 📅",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFFDC6A73),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
 
                   // Multi-line Text Area
                   Container(
@@ -513,7 +578,7 @@ class _JournalScreenState extends State<JournalScreen> {
                         setState(() {
                           _entries.add(
                             JournalEntry(
-                              dateStr: "Today, Sep 1",
+                              dateStr: _formatJournalDate(selectedDate),
                               content: entryController.text.trim(),
                               leafAsset: selectedAsset,
                               mood: selectedMood,
@@ -524,7 +589,8 @@ class _JournalScreenState extends State<JournalScreen> {
                         Navigator.pop(context);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            backgroundColor: const Color(0xFF2C3E2D),
+        width: 340,
+        backgroundColor: const Color(0xFF2C3E2D),
                             behavior: SnackBarBehavior.floating,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),

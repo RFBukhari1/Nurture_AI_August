@@ -139,7 +139,8 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Error generating PDF: $e"),
+        width: 340,
+        content: Text("Error generating PDF: $e"),
             backgroundColor: coralRose,
           ),
         );

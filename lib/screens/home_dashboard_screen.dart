@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -7,17 +8,18 @@ import 'epds_quiz_screen.dart';
 import 'epds_result_screen.dart';
 import 'progress_dashboard_screen.dart';
 import 'profile_screen.dart';
-import 'initial_questionnaire_screen.dart';
 import 'baby_growth_screen.dart';
 import 'community_screen.dart';
-import 'login_screen.dart';
-import 'signup_screen.dart';
 import 'crisis_contacts_screen.dart';
 import 'journal_screen.dart';
 import 'resources_screen.dart';
+import '../models/baby_tracking_models.dart';
 import '../models/epds_assessment.dart';
+import '../models/medicine_model.dart';
 import '../repositories/epds_repository.dart';
+import '../services/baby_growth_service.dart';
 import '../services/emergency_sos_service.dart';
+import '../services/medicine_service.dart';
 import '../widgets/language_toggle_pill.dart';
 import '../localization/app_strings.dart';
 
@@ -39,17 +41,194 @@ class HomeDashboardScreen extends StatefulWidget {
   State<HomeDashboardScreen> createState() => _HomeDashboardScreenState();
 }
 
+class _ScheduledDoseCandidate {
+  final MedicineModel medicine;
+  final String timeStr;
+  final int totalMinutes;
+  final bool isTaken;
+
+  _ScheduledDoseCandidate({
+    required this.medicine,
+    required this.timeStr,
+    required this.totalMinutes,
+    required this.isTaken,
+  });
+}
+
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   int _activeNavIndex = 0;
   bool _isMedicationTaken = false;
   bool _isToolkitDone = false;
   EpdsAssessment? _latestEpdsAssessment;
   List<EpdsAssessment> _epdsHistory = [];
+  MedicineModel? _upcomingMedicine;
+  String _upcomingMedicineTime = "";
+  bool _isUpcomingForTomorrow = false;
+  List<_ScheduledDoseCandidate> _todayDoses = [];
+  BabyGrowthRecord? _latestGrowthRecord;
+  FeedingSession? _latestFeedingSession;
+  Timer? _clockTimer;
+
+  int? _parseTimeToMinutes(String raw) {
+    final clean = raw.trim();
+    if (clean.isEmpty) return null;
+
+    final match12 = RegExp(r'^(\d{1,2}):(\d{2})\s*([aApP][mM])$').firstMatch(clean);
+    if (match12 != null) {
+      int hour = int.parse(match12.group(1)!);
+      final minute = int.parse(match12.group(2)!);
+      final period = match12.group(3)!.toUpperCase();
+
+      if (period == 'PM' && hour < 12) {
+        hour += 12;
+      } else if (period == 'AM' && hour == 12) {
+        hour = 0;
+      }
+      return hour * 60 + minute;
+    }
+
+    final match24 = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(clean);
+    if (match24 != null) {
+      final hour = int.parse(match24.group(1)!);
+      final minute = int.parse(match24.group(2)!);
+      return hour * 60 + minute;
+    }
+
+    return null;
+  }
 
   @override
   void initState() {
     super.initState();
     _loadLatestEpds();
+    _loadUpcomingMedication();
+    _loadBabyVitals();
+    _clockTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) {
+        _loadUpcomingMedication();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadBabyVitals() async {
+    try {
+      final growth = await BabyGrowthService.instance.getLatestGrowthRecord();
+      final feeding = await BabyGrowthService.instance.getLatestFeedingSession();
+      if (mounted) {
+        setState(() {
+          _latestGrowthRecord = (growth != null && !BabyGrowthService.isDummyRecord(growth)) ? growth : null;
+          _latestFeedingSession = (feeding != null && !BabyGrowthService.isDummyFeedingSession(feeding)) ? feeding : null;
+        });
+      }
+    } catch (e) {
+      debugPrint('[HomeDashboardScreen] Error loading baby vitals: $e');
+    }
+  }
+
+  Future<void> _loadUpcomingMedication() async {
+    try {
+      final meds = await MedicineService.instance.getMedicines();
+      if (meds.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _todayDoses = [];
+            _upcomingMedicine = null;
+            _upcomingMedicineTime = "";
+            _isMedicationTaken = false;
+            _isUpcomingForTomorrow = false;
+          });
+        }
+        return;
+      }
+
+      final now = DateTime.now();
+      final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      final currentMinutes = now.hour * 60 + now.minute;
+
+      List<MedicineHistoryEntry> history = [];
+      try {
+        history = await MedicineService.instance.getHistoryForDate(todayStr);
+      } catch (_) {}
+
+      // Collect all candidate doses
+      final List<_ScheduledDoseCandidate> allDoses = [];
+      for (final med in meds) {
+        final times = med.scheduledTimes.isNotEmpty ? med.scheduledTimes : ["08:00 AM"];
+        for (final t in times) {
+          final mins = _parseTimeToMinutes(t) ?? 480;
+          final isTaken = history.any(
+            (h) => h.medicineId == med.medicineId && h.scheduledTime == t && h.isTaken,
+          );
+          allDoses.add(_ScheduledDoseCandidate(
+            medicine: med,
+            timeStr: t,
+            totalMinutes: mins,
+            isTaken: isTaken,
+          ));
+        }
+      }
+
+      allDoses.sort((a, b) => a.totalMinutes.compareTo(b.totalMinutes));
+
+      if (allDoses.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _todayDoses = [];
+            _upcomingMedicine = null;
+            _upcomingMedicineTime = "";
+            _isMedicationTaken = false;
+            _isUpcomingForTomorrow = false;
+          });
+        }
+        return;
+      }
+
+      // Priority 1: Check untaken doses for today
+      final untakenToday = allDoses.where((d) => !d.isTaken).toList();
+      if (untakenToday.isNotEmpty) {
+        // Find upcoming untaken doses (time >= currentMinutes)
+        final upcomingUntaken = untakenToday
+            .where((d) => d.totalMinutes >= currentMinutes)
+            .toList();
+
+        // If there is an upcoming untaken dose, take the earliest.
+        // Otherwise, take the earliest untaken dose from earlier today (pending/due).
+        final nextDose = upcomingUntaken.isNotEmpty ? upcomingUntaken.first : untakenToday.first;
+
+        if (mounted) {
+          setState(() {
+            _todayDoses = allDoses;
+            _upcomingMedicine = nextDose.medicine;
+            _upcomingMedicineTime = nextDose.timeStr;
+            _isMedicationTaken = false;
+            _isUpcomingForTomorrow = false;
+          });
+        }
+        return;
+      }
+
+      // Priority 2: All doses for today have been taken!
+      // The next dose is the earliest dose of tomorrow
+      final tomorrowDose = allDoses.first;
+
+      if (mounted) {
+        setState(() {
+          _todayDoses = allDoses;
+          _upcomingMedicine = tomorrowDose.medicine;
+          _upcomingMedicineTime = tomorrowDose.timeStr;
+          _isMedicationTaken = false;
+          _isUpcomingForTomorrow = true;
+        });
+      }
+    } catch (e) {
+      debugPrint('[HomeDashboardScreen] Error loading medications: $e');
+    }
   }
 
   Future<void> _loadLatestEpds() async {
@@ -518,9 +697,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => screen),
     );
-    // When returning back to Home Dashboard, refresh EPDS status and highlight Home tab
+    // When returning back to Home Dashboard, refresh EPDS status, medication, baby vitals, and highlight Home tab
     if (mounted) {
       _loadLatestEpds();
+      _loadUpcomingMedication();
+      _loadBabyVitals();
       setState(() {
         _activeNavIndex = 0;
       });
@@ -532,6 +713,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       setState(() {
         _activeNavIndex = 0;
       });
+      _loadUpcomingMedication();
+      _loadBabyVitals();
       return;
     }
 
@@ -571,8 +754,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       await Navigator.of(context).push(
         MaterialPageRoute(builder: (context) => targetScreen!),
       );
-      // 4. Whenever the user clicks back, highlight the Home tab in the menu
+      // 4. Whenever the user clicks back, highlight the Home tab in the menu and refresh
       if (mounted) {
+        _loadLatestEpds();
+        _loadUpcomingMedication();
+        _loadBabyVitals();
         setState(() {
           _activeNavIndex = 0;
         });
@@ -998,127 +1184,192 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   // --- CARD 1: NEXT MEDICATION (Deep Forest Pine Green) ---
   Widget _buildNextMedicationCard() {
+    final hasMed = _upcomingMedicine != null;
+    final medName = hasMed ? _upcomingMedicine!.name : "No Medication Added";
+    final medTime = hasMed ? _upcomingMedicineTime : "--:--";
+
     return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: forestGreen,
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(
-              color: forestGreen.withValues(alpha: 0.22),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  "Next Medication",
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: forestGreen,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: forestGreen.withValues(alpha: 0.22),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                _isUpcomingForTomorrow
+                    ? "Next Dose (Tomorrow)"
+                    : "Next Medication",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFFBAC8BC),
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Text("💊", style: TextStyle(fontSize: 11)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(
+                Icons.access_time_rounded,
+                color: Colors.white,
+                size: 16,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  medTime,
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFFBAC8BC),
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
                   ),
                 ),
-                const SizedBox(width: 4),
-                const Text("💊", style: TextStyle(fontSize: 11)),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            medName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFFD3E0D5),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(
-                  Icons.access_time_rounded,
-                  color: Colors.white,
-                  size: 16,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    "2:00 AM",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
+          ),
+          const SizedBox(height: 14),
+          GestureDetector(
+            onTap: () async {
+              if (!hasMed) {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const BabyGrowthScreen(
+                      initialSegment: TrackingSegment.routine,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              "Ibuprofen",
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 12.5,
-                color: const Color(0xFFD3E0D5),
-              ),
-            ),
-            const SizedBox(height: 14),
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _isMedicationTaken = !_isMedicationTaken;
-                });
+                );
+                _loadUpcomingMedication();
+                return;
+              }
+
+              if (_isUpcomingForTomorrow) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    width: 340,
+                    backgroundColor: forestGreen,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    content: Text(
+                      "All scheduled medications for today are already taken! 🌸",
+                      style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                    ),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+                return;
+              }
+
+              final med = _upcomingMedicine!;
+              final timeToMark = _upcomingMedicineTime;
+
+              try {
+                final now = DateTime.now();
+                final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+                await MedicineService.instance.markDoseTaken(
+                  medicineId: med.medicineId,
+                  medicineName: med.name,
+                  dateStr: todayStr,
+                  timeStr: timeToMark,
+                  isTaken: true,
+                );
+              } catch (_) {}
+
+              await _loadUpcomingMedication();
+
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    width: 340,
                     backgroundColor: coralRose,
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                     content: Text(
-                      _isMedicationTaken
-                          ? "Ibuprofen marked as taken! 🌸"
-                          : "Medication marked as pending.",
+                      "${med.name} marked as taken! 🌸",
                       style: GoogleFonts.plusJakartaSans(color: Colors.white),
                     ),
                     duration: const Duration(seconds: 2),
                   ),
                 );
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                decoration: BoxDecoration(
-                  color: _isMedicationTaken
+              }
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+              decoration: BoxDecoration(
+                color: !hasMed
+                    ? coralRose.withValues(alpha: 0.85)
+                    : (_isUpcomingForTomorrow
+                        ? const Color(0xFF3E6F47)
+                        : coralRose),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: !hasMed
                       ? coralRose
-                      : Colors.white.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: _isMedicationTaken
-                        ? coralRose
-                        : Colors.white.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      _isMedicationTaken ? Icons.check_circle_rounded : Icons.check_rounded,
-                      color: Colors.white,
-                      size: 14,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      _isMedicationTaken ? "Taken" : "Mark as Taken",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
+                      : (_isUpcomingForTomorrow
+                          ? const Color(0xFF67A972)
+                          : coralRose),
                 ),
               ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    !hasMed
+                        ? Icons.add_rounded
+                        : (_isUpcomingForTomorrow
+                            ? Icons.check_circle_rounded
+                            : Icons.check_rounded),
+                    color: Colors.white,
+                    size: 14,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    !hasMed
+                        ? "Add Medication"
+                        : (_isUpcomingForTomorrow ? "All Done Today" : "Mark as Taken"),
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
   }
 
   // --- CARD 2: TODAY'S TOOLKIT (Richer, Vibrant Warm Rose Pink) ---
@@ -1202,7 +1453,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 });
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    backgroundColor: forestGreen,
+        width: 340,
+        backgroundColor: forestGreen,
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -1381,8 +1633,30 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   // --- CARD 4: BABY'S VITALS (Warm Petal Linen) ---
   Widget _buildBabysVitalsCard() {
+    final rec = _latestGrowthRecord;
+    final feed = _latestFeedingSession;
+
+    // 1. Feeding time description
+    String feedingText = "Feeding: Not logged today";
+    if (feed != null) {
+      final diff = DateTime.now().difference(feed.startTime);
+      final feedTime = diff.inMinutes < 60
+          ? "${diff.inMinutes}m ago"
+          : (diff.inHours < 24 ? "${diff.inHours}h ago" : "${diff.inDays}d ago");
+      final bottleExtra = feed.type == FeedingType.bottle && feed.bottleAmountMl != null
+          ? " (${feed.bottleAmountMl!.toInt()} ml)"
+          : "";
+      feedingText = "Feeding: $feedTime$bottleExtra";
+    }
+
+    // 2. Growth / Milestone description
+    final weightStr = rec != null ? "${rec.weightKg.toStringAsFixed(1)} kg" : "Not logged yet";
+    final lengthStr = rec != null && rec.lengthCm > 0 ? " • ${rec.lengthCm.toStringAsFixed(0)} cm" : "";
+    final percentileStr = rec != null && rec.weightPercentile > 0 ? " (${rec.weightPercentile}th)" : "";
+    final milestoneText = rec != null ? "Milestones: Month ${rec.month}" : "Milestones: Tap to track";
+
     return GestureDetector(
-      onTap: () => _navigateTo(const BabyGrowthScreen()),
+      onTap: () => _navigateTo(const BabyGrowthScreen(initialSegment: TrackingSegment.infant)),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -1422,14 +1696,35 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             Row(
               children: [
                 const Icon(
-                  Icons.schedule_rounded,
+                  Icons.monitor_weight_outlined,
                   color: coralRose,
                   size: 13,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    "Feeding: 2 hrs ago",
+                    "Weight: $weightStr$lengthStr$percentileStr",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: forestGreen,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(
+                  Icons.schedule_rounded,
+                  color: matchaGreen,
+                  size: 13,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    feedingText,
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -1444,13 +1739,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               children: [
                 const Icon(
                   Icons.flag_outlined,
-                  color: matchaGreen,
+                  color: dustyRose,
                   size: 13,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    "Milestone: 2 months",
+                    milestoneText,
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -1544,7 +1839,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      backgroundColor: forestGreen,
+        width: 340,
+        backgroundColor: forestGreen,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       content: Text(
@@ -1565,7 +1861,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      backgroundColor: forestGreen,
+        width: 340,
+        backgroundColor: forestGreen,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       content: Text(
@@ -1586,7 +1883,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      backgroundColor: forestGreen,
+        width: 340,
+        backgroundColor: forestGreen,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       content: Text(
@@ -2068,7 +2366,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       color: coralRose,
                       title: "Baby Growth & Milestones",
                       subtitle: "WHO weight & height curves with percentile alerts",
-                      target: const BabyGrowthScreen(),
+                      target: const BabyGrowthScreen(initialSegment: TrackingSegment.infant),
+                    ),
+                    _buildMoreSheetTile(
+                      ctx: ctx,
+                      icon: Icons.medication_rounded,
+                      color: forestGreen,
+                      title: "Medications & Daily Routine",
+                      subtitle: "Medicine schedule, hydration & sleep tracking",
+                      target: const BabyGrowthScreen(initialSegment: TrackingSegment.routine),
                     ),
                     _buildMoreSheetTile(
                       ctx: ctx,
@@ -2188,11 +2494,16 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           color: Color(0xFF9EABA0),
           size: 14,
         ),
-        onTap: () {
+        onTap: () async {
           Navigator.pop(ctx);
-          Navigator.of(context).push(
+          await Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => target),
           );
+          if (mounted) {
+            _loadLatestEpds();
+            _loadUpcomingMedication();
+            _loadBabyVitals();
+          }
         },
       ),
     );

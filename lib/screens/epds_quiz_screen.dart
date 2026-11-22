@@ -447,7 +447,8 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
       if (!_selectedOptionIndices.containsKey(i)) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+        width: 340,
+        content: Text(
               _isUrdu
                   ? "جمع کرنے سے پہلے سوال ${i + 1} کا جواب دے دیں۔"
                   : "Please answer Question ${i + 1} before submitting.",
@@ -527,7 +528,8 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+        width: 340,
+        content: Text(
               userMessage,
               style: _isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 13, height: 1.8) : null,
             ),
@@ -624,42 +626,83 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text(
-                    _isUrdu ? "ایڈنبرگ" : "epds",
-                    style: _isUrdu
-                        ? GoogleFonts.notoNastaliqUrdu(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            height: 1.55,
-                          )
-                        : GoogleFonts.cormorantGaramond(
-                            fontSize: 30,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            height: 1.05,
-                            letterSpacing: -0.2,
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      _ttsService.stop();
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (context) => const HomeDashboardScreen(),
                           ),
+                        );
+                      }
+                    },
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      margin: const EdgeInsets.only(right: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.20),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.35),
+                          width: 1.2,
+                        ),
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Colors.white,
+                          size: 16,
+                        ),
+                      ),
+                    ),
                   ),
-                  Text(
-                    _isUrdu ? "جائزہ" : "assessment",
-                    style: _isUrdu
-                        ? GoogleFonts.notoNastaliqUrdu(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            height: 1.55,
-                          )
-                        : GoogleFonts.cormorantGaramond(
-                            fontSize: 30,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            height: 1.05,
-                            letterSpacing: -0.2,
-                          ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _isUrdu ? "ایڈنبرگ" : "epds",
+                        style: _isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                height: 1.55,
+                              )
+                            : GoogleFonts.cormorantGaramond(
+                                fontSize: 30,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                height: 1.05,
+                                letterSpacing: -0.2,
+                              ),
+                      ),
+                      Text(
+                        _isUrdu ? "جائزہ" : "assessment",
+                        style: _isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                height: 1.55,
+                              )
+                            : GoogleFonts.cormorantGaramond(
+                                fontSize: 30,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                height: 1.05,
+                                letterSpacing: -0.2,
+                              ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -806,11 +849,20 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                   ),
                   const SizedBox(width: 8),
 
-                  // Top Right Circle Outline Icon
+                  // Top Right Circle Outline Icon (Close to Home)
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () {
                       _ttsService.stop();
-                      Navigator.of(context).pop();
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (context) => const HomeDashboardScreen(),
+                          ),
+                        );
+                      }
                     },
                     child: Container(
                       width: 36,
@@ -824,9 +876,9 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                       ),
                       child: const Center(
                         child: Icon(
-                          Icons.spa_outlined,
+                          Icons.close_rounded,
                           color: Colors.white,
-                          size: 17,
+                          size: 18,
                         ),
                       ),
                     ),
@@ -1247,7 +1299,8 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                         : () {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(
+        width: 340,
+        content: Text(
                                   _isUrdu
                                       ? "آگے جانے کے لیے کوئی ایک جواب چنیں۔"
                                       : "Please select an option to proceed",

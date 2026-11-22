@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
+import 'initial_questionnaire_screen.dart';
 
 /// Stub: OTP Verification Screen (deprecated — no longer used).
 ///
@@ -40,6 +41,22 @@ class OtpVerificationScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFAF6EE),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF2C3E2D)),
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (context) => const HomeDashboardScreen()),
+              );
+            }
+          },
+        ),
+      ),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
@@ -75,7 +92,9 @@ class OtpVerificationScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.of(context).pushAndRemoveUntil(
                     MaterialPageRoute(
-                      builder: (context) => const HomeDashboardScreen(),
+                      builder: (context) => isSignUp
+                          ? const InitialQuestionnaireScreen()
+                          : const HomeDashboardScreen(),
                     ),
                     (route) => false,
                   );

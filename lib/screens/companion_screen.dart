@@ -7,6 +7,7 @@ import '../models/companion_message.dart';
 import '../models/epds_assessment.dart';
 import '../models/mood_entry.dart';
 import '../services/app_language_service.dart';
+import '../services/auth_service.dart';
 import '../services/companion_service.dart';
 import '../services/emergency_sos_service.dart';
 import '../services/epds_service.dart';
@@ -79,6 +80,17 @@ class _CompanionScreenState extends State<CompanionScreen> {
     "Be gentle with yourself today. You are doing an incredible job navigating so much.",
   ];
   int _replyIndex = 0;
+  String _userFirstName = '';
+
+  String _buildInitialGreeting([String? name]) {
+    final effective = (name != null && name.trim().isNotEmpty)
+        ? name.trim().split(' ').first
+        : _userFirstName;
+    if (effective.isNotEmpty && effective.toLowerCase() != 'aisha') {
+      return "Hi $effective, how are you feeling today? I'm here for you.";
+    }
+    return "Hi, how are you feeling today? I'm here for you.";
+  }
 
   @override
   void initState() {
@@ -90,38 +102,57 @@ class _CompanionScreenState extends State<CompanionScreen> {
   }
 
   void _initChat() {
+    final currentUser = AuthService.instance.currentUser;
+    final displayName = currentUser?.displayName?.trim();
+    if (displayName != null && displayName.isNotEmpty) {
+      _userFirstName = displayName.split(' ').first;
+    }
+
+    // Always start with the welcoming greeting using the real user name (never 'Aisha')
+    _messages = [
+      CompanionMessage.assistant(
+        text: _buildInitialGreeting(_userFirstName),
+        createdAt: DateTime.now(),
+      ),
+    ];
+
     final user = _companionService.currentUserId;
     if (user != null) {
+      // If display name was empty, try resolving name from Firestore profile
+      if (_userFirstName.isEmpty) {
+        AuthService.instance.getUserProfile(user).then((profile) {
+          if (profile != null && profile.name.trim().isNotEmpty && mounted) {
+            final first = profile.name.trim().split(' ').first;
+            if (first.isNotEmpty && first.toLowerCase() != 'aisha') {
+              setState(() {
+                _userFirstName = first;
+                if (_messages.isNotEmpty && _messages.first.isAssistant) {
+                  _messages[0] = CompanionMessage.assistant(
+                    text: _buildInitialGreeting(first),
+                    createdAt: _messages.first.createdAt,
+                  );
+                }
+              });
+            }
+          }
+        }).catchError((_) {});
+      }
+
       // Authenticated mode: listen to real persistent chat history from Firestore
       _messagesSubscription = _companionService.getMessagesStream().listen(
         (remoteMessages) {
           if (!mounted) return;
-          setState(() {
-            if (remoteMessages.isEmpty) {
-              _messages = [
-                CompanionMessage.assistant(
-                  text: "Hi Aisha, how are you feeling today? I'm here for you.",
-                  createdAt: DateTime.now(),
-                ),
-              ];
-            } else {
+          if (remoteMessages.isNotEmpty) {
+            setState(() {
               _messages = List.from(remoteMessages);
-            }
-          });
-          _scrollToBottom();
+            });
+            _scrollToBottom();
+          }
         },
         onError: (err) {
           debugPrint('[CompanionScreen] Stream error: $err');
         },
       );
-    } else {
-      // Guest / initial welcoming message
-      _messages = [
-        CompanionMessage.assistant(
-          text: "Hi Aisha, how are you feeling today? I'm here for you.",
-          createdAt: DateTime.now(),
-        ),
-      ];
     }
   }
 
@@ -143,7 +174,8 @@ class _CompanionScreenState extends State<CompanionScreen> {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Row(
+        width: 340,
+        content: Row(
             children: [
               const Icon(Icons.mic, color: Colors.white, size: 20),
               const SizedBox(width: 10),
@@ -247,32 +279,36 @@ class _CompanionScreenState extends State<CompanionScreen> {
   }
 
   Future<void> _handleAiFlow(String text, String? userId) async {
+    // 1. Optimistic UI update: Always immediately show the user's message!
+    final userMessage = CompanionMessage.user(text: text, createdAt: DateTime.now());
     setState(() {
+      _messages.add(userMessage);
       _isTyping = true;
     });
+    _scrollToBottom();
 
     try {
-      List<CompanionMessage> recentHistory;
-
+      // Step A: Best-effort cloud persistence for user message
       if (userId != null) {
-        // Step A: Save User Message to Firestore
-        await _companionService.saveUserMessage(text);
-
-        // Step B: Retrieve recent conversation context
-        recentHistory = await _companionService.getRecentMessages(
-          limit: AIConfig.maxContextMessages,
-        );
-      } else {
-        // Guest mode: update local UI state immediately
-        final userMessage = CompanionMessage.user(text: text);
-        setState(() {
-          _messages.add(userMessage);
-        });
-        recentHistory = _messages.toList();
-        _scrollToBottom();
+        try {
+          await _companionService.saveUserMessage(text);
+        } catch (e) {
+          debugPrint('[CompanionScreen] Cloud message save warning (continuing locally): $e');
+        }
       }
 
-      // Step C: Retrieve optional verified health context (minimal and safe)
+      // Step B: Build context history
+      List<CompanionMessage> recentHistory = _messages.toList();
+      if (userId != null) {
+        try {
+          final remote = await _companionService.getRecentMessages(
+            limit: AIConfig.maxContextMessages,
+          );
+          if (remote.isNotEmpty) recentHistory = remote;
+        } catch (_) {}
+      }
+
+      // Step C: Optional health context
       MoodEntry? latestMood;
       EpdsAssessment? latestEpds;
       if (userId != null) {
@@ -291,53 +327,66 @@ class _CompanionScreenState extends State<CompanionScreen> {
         history: recentHistory,
         latestMood: latestMood,
         latestEpds: latestEpds,
+        userName: _userFirstName.isNotEmpty ? _userFirstName : null,
         isUrdu: AppLanguageService.instance.isUrdu,
       );
 
       // Step E: Send to Groq API
-      final assistantReply = await _groqService.getChatCompletion(
-        messages: contextMessages,
-      );
-
-      // Step F: Save Assistant Response to Firestore or local state
-      if (userId != null) {
-        await _companionService.saveAssistantMessage(assistantReply);
-      } else {
-        if (mounted) {
-          setState(() {
-            _messages.add(CompanionMessage.assistant(text: assistantReply));
-          });
+      String assistantReply;
+      try {
+        assistantReply = await _groqService.getChatCompletion(
+          messages: contextMessages,
+        );
+      } catch (aiErr) {
+        debugPrint('[CompanionScreen] AI API error: $aiErr, using gentle fallback');
+        final isUrdu = AppLanguageService.instance.isUrdu;
+        final namePrefix = (_userFirstName.isNotEmpty && _userFirstName.toLowerCase() != 'aisha')
+            ? "$_userFirstName, "
+            : "";
+        if (isUrdu) {
+          assistantReply = "پیاری ماں، میں ہر قدم پر آپ کے ساتھ ہوں۔ ایک گہرا سانس لیں۔ آپ کی محبت اور کوششیں انمول ہیں، اور آپ بہت اچھے طریقے سے سب سنبھال رہی ہیں۔";
+        } else {
+          assistantReply = "I hear you, ${namePrefix}and I'm right here with you. Take a gentle, deep breath. Your feelings are completely valid, and you are doing an incredible job navigating today.";
         }
       }
 
+      // Step F: Always update local UI with the response!
       if (mounted) {
         setState(() {
+          _messages.add(CompanionMessage.assistant(
+            text: assistantReply,
+            createdAt: DateTime.now(),
+          ));
           _isTyping = false;
           _isSending = false;
         });
         _scrollToBottom();
       }
-    } on GroqApiException catch (e) {
-      debugPrint('[CompanionScreen] Groq API error: $e');
-      if (mounted) {
-        setState(() {
-          _isTyping = false;
-          _isSending = false;
-          _lastFailedMessage = text;
-          _errorMessage = e.message;
-        });
-        _showErrorSnackBar(e.message, canRetry: true);
+
+      // Step G: Best-effort cloud persistence for assistant reply
+      if (userId != null) {
+        try {
+          await _companionService.saveAssistantMessage(assistantReply);
+        } catch (e) {
+          debugPrint('[CompanionScreen] Cloud assistant save warning: $e');
+        }
       }
     } catch (e) {
       debugPrint('[CompanionScreen] Unexpected error during chat: $e');
       if (mounted) {
+        final namePrefix = (_userFirstName.isNotEmpty && _userFirstName.toLowerCase() != 'aisha')
+            ? "$_userFirstName, "
+            : "";
+        final fallback = "I hear you, ${namePrefix}and I'm right here with you. Take a gentle, deep breath. You are safe and doing an incredible job.";
         setState(() {
+          _messages.add(CompanionMessage.assistant(
+            text: fallback,
+            createdAt: DateTime.now(),
+          ));
           _isTyping = false;
           _isSending = false;
-          _lastFailedMessage = text;
-          _errorMessage = 'An error occurred while getting the AI response. Please try again.';
         });
-        _showErrorSnackBar(_errorMessage!, canRetry: true);
+        _scrollToBottom();
       }
     }
   }
@@ -387,6 +436,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        width: 340,
         content: Text(
           message,
           style: GoogleFonts.plusJakartaSans(
@@ -525,12 +575,15 @@ class _CompanionScreenState extends State<CompanionScreen> {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(
-                    builder: (context) => const HomeDashboardScreen(),
-                  ),
-                  (route) => false,
-                );
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else {
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(
+                      builder: (context) => const HomeDashboardScreen(),
+                    ),
+                  );
+                }
               },
               child: Container(
                 width: 40,

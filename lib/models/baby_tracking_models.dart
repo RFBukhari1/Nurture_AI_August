@@ -420,125 +420,14 @@ class WhoGrowthStandards {
     }
   }
 
-  /// Initial sample growth history for baby Zayn (Month 0 to Month 7)
+  /// Clean empty growth history (no dummy records)
   static List<BabyGrowthRecord> getInitialGrowthHistory() {
-    final now = DateTime.now();
-    return [
-      BabyGrowthRecord(
-        month: 0,
-        date: now.subtract(const Duration(days: 210)),
-        weightKg: 3.4,
-        lengthCm: 50.2,
-        headCircumferenceCm: 34.6,
-        notes: "Birth measurements at hospital",
-      ),
-      BabyGrowthRecord(
-        month: 1,
-        date: now.subtract(const Duration(days: 180)),
-        weightKg: 4.4,
-        lengthCm: 54.8,
-        headCircumferenceCm: 37.2,
-        notes: "1-Month well-child visit",
-      ),
-      BabyGrowthRecord(
-        month: 2,
-        date: now.subtract(const Duration(days: 150)),
-        weightKg: 5.5,
-        lengthCm: 58.5,
-        headCircumferenceCm: 39.0,
-        notes: "Immunizations & checkup",
-      ),
-      BabyGrowthRecord(
-        month: 3,
-        date: now.subtract(const Duration(days: 120)),
-        weightKg: 6.3,
-        lengthCm: 61.8,
-        headCircumferenceCm: 40.6,
-        notes: "Smiling and lifting head",
-      ),
-      BabyGrowthRecord(
-        month: 4,
-        date: now.subtract(const Duration(days: 90)),
-        weightKg: 6.8,
-        lengthCm: 64.2,
-        headCircumferenceCm: 41.8,
-        notes: "Rolling from tummy to back",
-      ),
-      BabyGrowthRecord(
-        month: 5,
-        date: now.subtract(const Duration(days: 60)),
-        weightKg: 7.2,
-        lengthCm: 66.5,
-        headCircumferenceCm: 42.6,
-        notes: "Starting solid purees tasting",
-      ),
-      BabyGrowthRecord(
-        month: 6,
-        date: now.subtract(const Duration(days: 30)),
-        weightKg: 7.7,
-        lengthCm: 68.4,
-        headCircumferenceCm: 43.2,
-        notes: "Sitting with hand support",
-      ),
-      BabyGrowthRecord(
-        month: 7,
-        date: now,
-        weightKg: 8.2,
-        lengthCm: 70.8,
-        headCircumferenceCm: 44.0,
-        notes: "Current month milestone check",
-      ),
-    ];
+    return [];
   }
 
-  /// Initial sample feeding sessions
+  /// Clean empty feeding sessions (no dummy records)
   static List<FeedingSession> getInitialFeedingSessions() {
-    final now = DateTime.now();
-    return [
-      FeedingSession(
-        id: "feed-1",
-        type: FeedingType.breastfeeding,
-        startTime: now.subtract(const Duration(hours: 1, minutes: 45)),
-        durationMinutes: 18,
-        breastfeedingSide: BreastfeedingSide.right,
-        notes: "Calm nursing session, good latch",
-      ),
-      FeedingSession(
-        id: "feed-2",
-        type: FeedingType.breastfeeding,
-        startTime: now.subtract(const Duration(hours: 4, minutes: 20)),
-        durationMinutes: 22,
-        breastfeedingSide: BreastfeedingSide.both,
-        leftDurationMinutes: 12,
-        rightDurationMinutes: 10,
-        notes: "Nursed on both sides before afternoon nap",
-      ),
-      FeedingSession(
-        id: "feed-3",
-        type: FeedingType.bottle,
-        startTime: now.subtract(const Duration(hours: 7, minutes: 15)),
-        durationMinutes: 15,
-        bottleAmountMl: 140,
-        bottleContent: BottleContent.breastMilk,
-        notes: "Pumped bottle fed by dad",
-      ),
-      FeedingSession(
-        id: "feed-4",
-        type: FeedingType.breastfeeding,
-        startTime: now.subtract(const Duration(hours: 10, minutes: 30)),
-        durationMinutes: 16,
-        breastfeedingSide: BreastfeedingSide.left,
-        notes: "Morning wake-up feed",
-      ),
-      FeedingSession(
-        id: "feed-5",
-        type: FeedingType.breastfeeding,
-        startTime: now.subtract(const Duration(hours: 14, minutes: 0)),
-        durationMinutes: 20,
-        breastfeedingSide: BreastfeedingSide.right,
-        notes: "Night feed, fell asleep peacefully",
-      ),
-    ];
+    return [];
   }
 
   /// Initial developmental milestones catalog

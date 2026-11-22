@@ -72,6 +72,7 @@ class CompanionMessage {
 
   /// Backward-compatible boolean check
   bool get isUser => role == 'user';
+  bool get isAssistant => role == 'assistant';
 
   /// Converts this message to an OpenAI/Groq API dictionary
   Map<String, String> toOpenAiMap() {

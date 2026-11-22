@@ -106,28 +106,12 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: outerCanvas,
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 430,
-            maxHeight: 932,
-          ),
-          width: double.infinity,
-          height: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: pageCanvas,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 28,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: [
+      backgroundColor: pageCanvas,
+      body: SizedBox(
+        width: double.infinity,
+        height: double.infinity,
+        child: Stack(
+          children: [
               // ==========================================
               // LAYER 1: 4 CORNER WATERCOLOR WASHES (ASSETS FROM IMAGE 3)
               // Half cut off screen so only soft organic watercolor edges bleed in naturally
@@ -425,7 +409,6 @@ class _SplashScreenState extends State<SplashScreen>
             ],
           ),
         ),
-      ),
     );
   }
 }

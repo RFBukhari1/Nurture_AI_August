@@ -56,14 +56,18 @@ class NotificationService {
     if (_isInitialized) return;
 
     try {
-      // 1. Initialize timezone data
+      // 1. Initialize timezone data matching device's local timezone offset
       tz.initializeTimeZones();
       try {
-        final localName = tz.local.name;
-        debugPrint('[NotificationService] Timezone initialized. Local: $localName');
-      } catch (_) {
-        // Fallback to UTC or standard timezone if local detection throws
-        tz.setLocalLocation(tz.getLocation('UTC'));
+        final offset = DateTime.now().timeZoneOffset;
+        final loc = tz.timeZoneDatabase.locations.values.firstWhere(
+          (l) => l.currentTimeZone.offset == offset.inMilliseconds,
+          orElse: () => tz.local,
+        );
+        tz.setLocalLocation(loc);
+        debugPrint('[NotificationService] Timezone initialized. Local: ${loc.name} (Offset: ${offset.inHours}h)');
+      } catch (e) {
+        debugPrint('[NotificationService] Timezone initialization fallback: $e');
       }
 
       // 2. Platform initialization settings

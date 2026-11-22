@@ -358,7 +358,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     }
                     messenger.showSnackBar(
                       SnackBar(
-                        backgroundColor: const Color(0xFF2C3E2D),
+        width: 340,
+        backgroundColor: const Color(0xFF2C3E2D),
                         behavior: SnackBarBehavior.floating,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -437,7 +438,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 } catch (e) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text("Error editing post: $e")),
+                      SnackBar(
+        width: 340,
+        content: Text("Error editing post: $e")),
                     );
                   }
                 }
@@ -487,7 +490,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 } catch (e) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text("Error deleting post: $e")),
+                      SnackBar(
+        width: 340,
+        content: Text("Error deleting post: $e")),
                     );
                   }
                 }
@@ -552,7 +557,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 } catch (e) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text("Error editing comment: $e")),
+                      SnackBar(
+        width: 340,
+        content: Text("Error editing comment: $e")),
                     );
                   }
                 }
@@ -605,7 +612,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 } catch (e) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text("Error deleting comment: $e")),
+                      SnackBar(
+        width: 340,
+        content: Text("Error deleting comment: $e")),
                     );
                   }
                 }
@@ -673,7 +682,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   setState(() {});
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      backgroundColor: const Color(0xFF2C3E2D),
+        width: 340,
+        backgroundColor: const Color(0xFF2C3E2D),
                       content: Text("Reply posted! 🌸", style: GoogleFonts.plusJakartaSans(color: Colors.white)),
                     ),
                   );
@@ -740,7 +750,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 } catch (e) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text("Error editing reply: $e")),
+                      SnackBar(
+        width: 340,
+        content: Text("Error editing reply: $e")),
                     );
                   }
                 }
@@ -794,7 +806,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 } catch (e) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text("Error deleting reply: $e")),
+                      SnackBar(
+        width: 340,
+        content: Text("Error deleting reply: $e")),
                     );
                   }
                 }
@@ -1005,7 +1019,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                           setState(() {});
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              backgroundColor: const Color(0xFF2C3E2D),
+        width: 340,
+        backgroundColor: const Color(0xFF2C3E2D),
                               behavior: SnackBarBehavior.floating,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
@@ -1255,7 +1270,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text("Upgrade premium features coming soon! 🌸", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+        width: 340,
+        content: Text("Upgrade premium features coming soon! 🌸", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
                       backgroundColor: const Color(0xFF2C3E2D),
                       behavior: SnackBarBehavior.floating,
                     ),
@@ -1683,7 +1699,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text("Link copied to clipboard! 🌸", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+        width: 340,
+        content: Text("Link copied to clipboard! 🌸", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
                       backgroundColor: const Color(0xFF2C3E2D),
                       behavior: SnackBarBehavior.floating,
                     ),
@@ -2190,7 +2207,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       controller.clear();
                       messenger.showSnackBar(
                         SnackBar(
-                          backgroundColor: const Color(0xFF2C3E2D),
+        width: 340,
+        backgroundColor: const Color(0xFF2C3E2D),
                           behavior: SnackBarBehavior.floating,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -2323,7 +2341,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
       onTap: () {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Filtering feed for ${category.title}... 🌸", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+        width: 340,
+        content: Text("Filtering feed for ${category.title}... 🌸", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
             backgroundColor: const Color(0xFF2C3E2D),
             behavior: SnackBarBehavior.floating,
             duration: const Duration(seconds: 1),

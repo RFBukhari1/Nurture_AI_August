@@ -36,27 +36,27 @@ class _WhoGrowthChartWidgetState extends State<WhoGrowthChartWidget> {
 
     final String metricName;
     final String metricUnit;
-    final double latestValue;
-    final int latestPercentile;
+    final double? latestValue;
+    final int? latestPercentile;
 
     switch (widget.selectedMetric) {
       case GrowthMetric.weight:
         metricName = "Weight-for-age";
         metricUnit = "kg";
-        latestValue = latestRecord?.weightKg ?? 7.4;
-        latestPercentile = latestRecord?.weightPercentile ?? 50;
+        latestValue = latestRecord?.weightKg;
+        latestPercentile = latestRecord?.weightPercentile;
         break;
       case GrowthMetric.length:
         metricName = "Length-for-age";
         metricUnit = "cm";
-        latestValue = latestRecord?.lengthCm ?? 71.0;
-        latestPercentile = latestRecord?.lengthPercentile ?? 50;
+        latestValue = latestRecord?.lengthCm;
+        latestPercentile = latestRecord?.lengthPercentile;
         break;
       case GrowthMetric.headCircumference:
         metricName = "Head Circumference";
         metricUnit = "cm";
-        latestValue = latestRecord?.headCircumferenceCm ?? 43.8;
-        latestPercentile = latestRecord?.headCircumferencePercentile ?? 50;
+        latestValue = latestRecord?.headCircumferenceCm;
+        latestPercentile = latestRecord?.headCircumferencePercentile;
         break;
     }
 
@@ -165,7 +165,9 @@ class _WhoGrowthChartWidgetState extends State<WhoGrowthChartWidget> {
                       runSpacing: 4,
                       children: [
                         Text(
-                          "${latestValue.toStringAsFixed(1)} $metricUnit",
+                          latestValue != null
+                              ? "${latestValue.toStringAsFixed(1)} $metricUnit"
+                              : "-- $metricUnit",
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
@@ -180,7 +182,9 @@ class _WhoGrowthChartWidgetState extends State<WhoGrowthChartWidget> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            "${latestPercentile}th Percentile",
+                            latestPercentile != null
+                                ? "${latestPercentile}th Percentile"
+                                : "No records yet",
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,

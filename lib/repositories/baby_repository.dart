@@ -38,7 +38,7 @@ class LocalBabyRepository implements BabyRepository {
     if (userId != null && userId.isNotEmpty) {
       maps = await db.query(
         DatabaseHelper.tableBabyGrowthRecords,
-        where: '${DatabaseHelper.colGrowthUserId} = ? OR ${DatabaseHelper.colGrowthUserId} IS NULL',
+        where: '(${DatabaseHelper.colGrowthUserId} = ? OR ${DatabaseHelper.colGrowthUserId} IS NULL)',
         whereArgs: [userId],
         orderBy: '${DatabaseHelper.colGrowthDate} DESC',
       );
@@ -50,6 +50,18 @@ class LocalBabyRepository implements BabyRepository {
     }
 
     return maps.map((m) => BabyGrowthRecord.fromMap(m)).toList();
+  }
+
+  Future<void> wipeDummyRecords() async {
+    final db = await _database;
+    await db.delete(
+      DatabaseHelper.tableBabyGrowthRecords,
+      where: "${DatabaseHelper.colGrowthId} IN ('growth_0','growth_1','growth_2','growth_3','growth_4','growth_5','growth_6','growth_7')",
+    );
+    await db.delete(
+      DatabaseHelper.tableBabyFeedingSessions,
+      where: "${DatabaseHelper.colFeedId} IN ('feed-1','feed-2','feed-3','feed-4','feed-5')",
+    );
   }
 
   @override

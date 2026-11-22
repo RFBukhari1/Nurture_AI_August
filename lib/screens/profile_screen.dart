@@ -851,7 +851,8 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
+        width: 340,
+        content: Text(
                 context.tr('erased_success'),
                 style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
               ),
@@ -865,7 +866,8 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Failed to erase data: $e'),
+        width: 340,
+        content: Text('Failed to erase data: $e'),
               backgroundColor: Colors.redAccent,
             ),
           );
@@ -1270,7 +1272,8 @@ class _NotificationPreferencesSheetState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFF233B27),
+        width: 340,
+        backgroundColor: const Color(0xFF233B27),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -1299,7 +1302,8 @@ class _NotificationPreferencesSheetState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFFDC6A73),
+        width: 340,
+        backgroundColor: const Color(0xFFDC6A73),
             content: Text('Failed to trigger test reminder: $e'),
           ),
         );

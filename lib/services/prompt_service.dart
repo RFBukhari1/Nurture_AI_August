@@ -58,6 +58,7 @@ Behavior guidelines:
     List<CompanionMessage> history = const [],
     MoodEntry? latestMood,
     EpdsAssessment? latestEpds,
+    String? userName,
     bool? isUrdu,
     int maxHistory = AIConfig.maxContextMessages,
   }) {
@@ -65,6 +66,13 @@ Behavior guidelines:
 
     // 1. Construct contextual additions to the system prompt
     final systemPromptBuffer = StringBuffer(baseSystemPrompt);
+
+    // User name hint
+    if (userName != null && userName.trim().isNotEmpty) {
+      systemPromptBuffer.writeln(
+        '\n[User Name]: The mother\'s name is "${userName.trim()}". You may address her warmly by her name when appropriate.',
+      );
+    }
 
     // Language hint
     if (languageIsUrdu) {

@@ -374,7 +374,8 @@ class _CrisisContactsScreenState extends State<CrisisContactsScreen> {
 
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        backgroundColor: const Color(0xFF2C3E2D),
+        width: 340,
+        backgroundColor: const Color(0xFF2C3E2D),
                         behavior: SnackBarBehavior.floating,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),

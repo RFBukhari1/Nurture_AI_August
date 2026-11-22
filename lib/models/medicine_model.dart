@@ -81,6 +81,59 @@ class MedicineModel {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      'medicineId': medicineId,
+      'userId': userId,
+      'name': name,
+      'dosage': dosage,
+      'unit': unit,
+      'frequency': frequency,
+      'timing': timing,
+      'scheduledTimes': scheduledTimes,
+      'startDate': startDate.toIso8601String(),
+      'endDate': endDate?.toIso8601String(),
+      'notes': notes,
+      'iconType': iconType,
+      'isActive': isActive,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt.toIso8601String(),
+    };
+  }
+
+  factory MedicineModel.fromJson(Map<String, dynamic> json) {
+    DateTime parseDate(dynamic val, DateTime fallback) {
+      if (val is Timestamp) return val.toDate();
+      if (val is String) return DateTime.tryParse(val) ?? fallback;
+      return fallback;
+    }
+
+    final rawTimes = json['scheduledTimes'];
+    final List<String> times = (rawTimes is List)
+        ? rawTimes.map((e) => e.toString()).toList()
+        : [json['time']?.toString() ?? '08:00 AM'];
+
+    final now = DateTime.now();
+
+    return MedicineModel(
+      medicineId: (json['medicineId'] ?? '').toString(),
+      userId: json['userId'] as String?,
+      name: json['name'] as String? ?? json['title'] as String? ?? '',
+      dosage: json['dosage'] as String? ?? '1',
+      unit: json['unit'] as String? ?? 'tablet',
+      frequency: json['frequency'] as String? ?? 'Once daily',
+      timing: json['timing'] as String? ?? 'After breakfast',
+      scheduledTimes: times,
+      startDate: parseDate(json['startDate'], now),
+      endDate: json['endDate'] != null ? parseDate(json['endDate'], now) : null,
+      notes: json['notes'] as String? ?? '',
+      iconType: json['iconType'] as String? ?? 'pillBottle',
+      isActive: json['isActive'] as bool? ?? true,
+      createdAt: parseDate(json['createdAt'], now),
+      updatedAt: parseDate(json['updatedAt'], now),
+    );
+  }
+
   Map<String, dynamic> toFirestore() {
     return {
       'medicineId': medicineId,
@@ -202,6 +255,53 @@ class MedicineHistoryEntry {
       notes: notes ?? this.notes,
       iconType: iconType ?? this.iconType,
       createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  bool get isTaken => status == DoseStatus.taken;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'historyId': historyId,
+      'userId': userId,
+      'medicineId': medicineId,
+      'medicineName': medicineName,
+      'scheduledDateStr': scheduledDateStr,
+      'scheduledTime': scheduledTime,
+      'status': status.name,
+      'takenAt': takenAt?.toIso8601String(),
+      'notes': notes,
+      'iconType': iconType,
+      'createdAt': createdAt.toIso8601String(),
+    };
+  }
+
+  factory MedicineHistoryEntry.fromJson(Map<String, dynamic> json) {
+    DateTime parseDate(dynamic val, DateTime fallback) {
+      if (val is Timestamp) return val.toDate();
+      if (val is String) return DateTime.tryParse(val) ?? fallback;
+      return fallback;
+    }
+
+    final now = DateTime.now();
+    final statusStr = json['status'] as String? ?? 'taken';
+    final parsedStatus = DoseStatus.values.firstWhere(
+      (e) => e.name.toLowerCase() == statusStr.toLowerCase(),
+      orElse: () => DoseStatus.taken,
+    );
+
+    return MedicineHistoryEntry(
+      historyId: (json['historyId'] ?? '').toString(),
+      userId: json['userId'] as String?,
+      medicineId: json['medicineId'] as String? ?? '',
+      medicineName: json['medicineName'] as String? ?? '',
+      scheduledDateStr: json['scheduledDateStr'] as String? ?? '',
+      scheduledTime: json['scheduledTime'] as String? ?? '',
+      status: parsedStatus,
+      takenAt: json['takenAt'] != null ? parseDate(json['takenAt'], now) : null,
+      notes: json['notes'] as String? ?? '',
+      iconType: json['iconType'] as String? ?? 'pillBottle',
+      createdAt: parseDate(json['createdAt'], now),
     );
   }
 

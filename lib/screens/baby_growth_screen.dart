@@ -2,12 +2,17 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'home_dashboard_screen.dart';
 import '../models/baby_tracking_models.dart';
+import '../models/epds_assessment.dart';
 import '../models/growth_clinical_alert.dart';
+import '../models/medicine_model.dart';
+import '../repositories/epds_repository.dart';
 import '../services/baby_growth_service.dart';
 import '../services/emergency_sos_service.dart';
+import '../services/medicine_service.dart';
 
 /// Segment enum for unified Tracking screen: Routine (Medicine/Wellness) vs Infant (Baby Growth)
 enum TrackingSegment { routine, infant }
@@ -61,8 +66,18 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   int _hydrationGlasses = 4;
   final int _hydrationGoal = 11;
   double _sleepHours = 7.5;
-  int _selectedCalendarDay = 13; // Selected day in Health Diary (Reference screenshot)
+  DateTime _calendarMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  int _selectedCalendarDay = DateTime.now().day;
   RoutineMetricFocus _routineFocus = RoutineMetricFocus.medication;
+  Map<int, String> _calendarStatus = {};
+  String _selectedDayMood = "Calm";
+  int _selectedDayDosesTaken = 0;
+  int _selectedDayDosesTotal = 0;
+
+  static const List<String> _monthNames = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
 
   void _cycleRoutineFocus() {
     setState(() {
@@ -91,50 +106,167 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     }
   }
 
-  // Medication items
-  final List<_MedicationItem> _medications = [
-    _MedicationItem(
-      id: "med-1",
-      name: "panadol",
-      dosage: "500",
-      time: "5:00 PM",
-      isTaken: false,
-      isSkipped: false,
-    ),
-    _MedicationItem(
-      id: "med-2",
-      name: "Ibuprofen",
-      dosage: "300",
-      time: "2:00 AM",
-      isTaken: false,
-      isSkipped: false,
-    ),
-  ];
+  // Medication items loaded from MedicineService
+  List<_MedicationItem> _medications = [];
 
-  // Calendar days 1 to 31 completion mapping (Full = Pink, Partial = Beige, None = Grey)
-  final Map<int, String> _calendarStatus = {
-    1: "full",
-    3: "partial",
-    4: "full",
-    5: "partial",
-    7: "full",
-    9: "partial",
-    10: "full",
-    11: "partial",
-    13: "full", // Today / Selected
-    15: "partial",
-    16: "full",
-    17: "partial",
-    19: "full",
-    21: "partial",
-    22: "full",
-    23: "partial",
-    25: "full",
-    27: "partial",
-    28: "full",
-    29: "partial",
-    31: "full",
-  };
+  Future<void> _loadMedicationsFromService() async {
+    try {
+      final meds = await MedicineService.instance.getMedicines();
+      final now = DateTime.now();
+      final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      List<MedicineHistoryEntry> history = [];
+      try {
+        history = await MedicineService.instance.getHistoryForDate(todayStr);
+      } catch (_) {}
+
+      final List<_MedicationItem> items = [];
+      for (final m in meds) {
+        final times = m.scheduledTimes.isNotEmpty ? m.scheduledTimes : ["08:00 AM"];
+        for (final t in times) {
+          final isTaken = history.any((h) => h.medicineId == m.medicineId && h.scheduledTime == t && h.isTaken);
+          items.add(_MedicationItem(
+            id: "${m.medicineId}__$t",
+            name: m.name,
+            dosage: m.dosage.isNotEmpty ? "${m.dosage} ${m.unit}".trim() : "Standard dose",
+            time: t,
+            isTaken: isTaken,
+            isSkipped: false,
+          ));
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _medications = items;
+        });
+        await _computeCalendarStatus();
+        await _loadDayDetails(_selectedCalendarDay);
+      }
+    } catch (e) {
+      debugPrint('[BabyGrowthScreen] Error loading medications: $e');
+    }
+  }
+
+  Future<void> _loadRoutineData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now();
+      final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      final savedSleep = prefs.getDouble('nurture_sleep_$todayStr');
+      if (savedSleep != null) _sleepHours = savedSleep;
+      final savedHydration = prefs.getInt('nurture_hydration_$todayStr');
+      if (savedHydration != null) _hydrationGlasses = savedHydration;
+
+      try {
+        final epds = await LocalEpdsRepository().getLatestAssessment();
+        if (epds != null) {
+          switch (epds.riskLevel) {
+            case EpdsRiskLevel.low:
+              _selectedDayMood = "Calm";
+              break;
+            case EpdsRiskLevel.moderate:
+              _selectedDayMood = "Balanced";
+              break;
+            case EpdsRiskLevel.high:
+              _selectedDayMood = "Stressed";
+              break;
+            case EpdsRiskLevel.critical:
+              _selectedDayMood = "Overwhelmed";
+              break;
+          }
+        }
+      } catch (_) {}
+
+      await _computeCalendarStatus();
+      await _loadDayDetails(_selectedCalendarDay);
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint('[BabyGrowthScreen] Error loading routine data: $e');
+    }
+  }
+
+  Future<void> _computeCalendarStatus() async {
+    final now = DateTime.now();
+    final daysInMonth = DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
+    final Map<int, String> newStatus = {};
+
+    for (int day = 1; day <= daysInMonth; day++) {
+      final dayDate = DateTime(_calendarMonth.year, _calendarMonth.month, day);
+      final todayDate = DateTime(now.year, now.month, now.day);
+      if (dayDate.isAfter(todayDate)) {
+        newStatus[day] = "none";
+        continue;
+      }
+      final dateStr = "${_calendarMonth.year}-${_calendarMonth.month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}";
+      if (day == now.day && _calendarMonth.month == now.month && _calendarMonth.year == now.year) {
+        if (_medications.isNotEmpty) {
+          if (_takenMedicationsCount >= _medications.length) {
+            newStatus[day] = "full";
+          } else if (_takenMedicationsCount > 0) {
+            newStatus[day] = "partial";
+          } else {
+            newStatus[day] = "none";
+          }
+        } else {
+          newStatus[day] = "none";
+        }
+      } else {
+        try {
+          final history = await MedicineService.instance.getHistoryForDate(dateStr);
+          final taken = history.where((h) => h.isTaken).length;
+          if (_medications.isNotEmpty) {
+            if (taken >= _medications.length) {
+              newStatus[day] = "full";
+            } else if (taken > 0) {
+              newStatus[day] = "partial";
+            } else {
+              newStatus[day] = "none";
+            }
+          } else {
+            newStatus[day] = "none";
+          }
+        } catch (_) {
+          newStatus[day] = "none";
+        }
+      }
+    }
+    if (mounted) {
+      setState(() {
+        _calendarStatus = newStatus;
+      });
+    }
+  }
+
+  Future<void> _loadDayDetails(int day) async {
+    final now = DateTime.now();
+    final isToday = day == now.day && _calendarMonth.month == now.month && _calendarMonth.year == now.year;
+    if (isToday) {
+      if (mounted) {
+        setState(() {
+          _selectedDayDosesTaken = _takenMedicationsCount;
+          _selectedDayDosesTotal = _medications.length;
+        });
+      }
+      return;
+    }
+    final dateStr = "${_calendarMonth.year}-${_calendarMonth.month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}";
+    try {
+      final history = await MedicineService.instance.getHistoryForDate(dateStr);
+      final taken = history.where((h) => h.isTaken).length;
+      if (mounted) {
+        setState(() {
+          _selectedDayDosesTaken = taken;
+          _selectedDayDosesTotal = _medications.length;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _selectedDayDosesTaken = 0;
+          _selectedDayDosesTotal = _medications.length;
+        });
+      }
+    }
+  }
 
   // ===========================================================================
   // INFANT TRACKING STATE (Matching Reference Screenshots 1, 2, 3)
@@ -159,12 +291,16 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedCalendarDay = DateTime.now().day;
     _selectedSegment = widget.initialSegment;
 
-    // Default fallback initial record for display when collection is empty
-    _realGrowthHistory = WhoGrowthStandards.getInitialGrowthHistory();
+    // Initialize with empty list so no dummy data is displayed
+    _realGrowthHistory = [];
 
     _subscribeToGrowthBackend();
+    _loadGrowthRecordsFromService();
+    _loadMedicationsFromService();
+    _loadRoutineData();
 
     // Reference Image 3 Developmental Milestones
     _milestones = [
@@ -218,11 +354,26 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     super.dispose();
   }
 
+  Future<void> _loadGrowthRecordsFromService() async {
+    try {
+      final records = await BabyGrowthService.instance.getGrowthRecords();
+      final feeds = await BabyGrowthService.instance.getFeedingSessions();
+      if (mounted) {
+        setState(() {
+          _realGrowthHistory = records.where((r) => !BabyGrowthService.isDummyRecord(r)).toList();
+          _feedingSessions = feeds.where((s) => !BabyGrowthService.isDummyFeedingSession(s)).toList();
+        });
+      }
+    } catch (e) {
+      debugPrint('[BabyGrowthScreen] Error loading growth records: $e');
+    }
+  }
+
   void _subscribeToGrowthBackend() {
     _growthSub = BabyGrowthService.instance.streamGrowthRecords().listen((records) {
       if (mounted) {
         setState(() {
-          _realGrowthHistory = records;
+          _realGrowthHistory = records.where((r) => !BabyGrowthService.isDummyRecord(r)).toList();
         });
       }
     }, onError: (e) {
@@ -232,7 +383,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     _feedSub = BabyGrowthService.instance.streamFeedingSessions().listen((sessions) {
       if (mounted) {
         setState(() {
-          _feedingSessions = sessions;
+          _feedingSessions = sessions.where((s) => !BabyGrowthService.isDummyFeedingSession(s)).toList();
         });
       }
     }, onError: (e) {
@@ -240,7 +391,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     });
   }
 
-  List<BabyGrowthRecord> get _growthHistory => _realGrowthHistory;
+  List<BabyGrowthRecord> get _growthHistory => _realGrowthHistory.where((r) => !BabyGrowthService.isDummyRecord(r)).toList();
 
   void _navigateBackToHome() {
     if (Navigator.of(context).canPop()) {
@@ -278,25 +429,61 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
       ? _takenMedicationsCount / _medications.length
       : 0.0;
 
-  void _toggleMedicationTaken(int index) {
+  void _toggleMedicationTaken(int index) async {
+    final item = _medications[index];
     setState(() {
-      _medications[index].isTaken = !_medications[index].isTaken;
-      if (_medications[index].isTaken) {
-        _medications[index].isSkipped = false;
+      item.isTaken = !item.isTaken;
+      if (item.isTaken) {
+        item.isSkipped = false;
       }
     });
+
+    try {
+      final now = DateTime.now();
+      final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      final medId = item.id.contains('__') ? item.id.split('__').first : item.id;
+      await MedicineService.instance.markDoseTaken(
+        medicineId: medId,
+        medicineName: item.name,
+        dateStr: todayStr,
+        timeStr: item.time,
+        isTaken: item.isTaken,
+      );
+      await _computeCalendarStatus();
+      await _loadDayDetails(_selectedCalendarDay);
+    } catch (e) {
+      debugPrint('[BabyGrowthScreen] Error updating dose taken: $e');
+    }
   }
 
-  void _toggleMedicationSkipped(int index) {
+  void _toggleMedicationSkipped(int index) async {
+    final item = _medications[index];
     setState(() {
-      _medications[index].isSkipped = !_medications[index].isSkipped;
-      if (_medications[index].isSkipped) {
-        _medications[index].isTaken = false;
+      item.isSkipped = !item.isSkipped;
+      if (item.isSkipped) {
+        item.isTaken = false;
       }
     });
+
+    try {
+      final now = DateTime.now();
+      final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      final medId = item.id.contains('__') ? item.id.split('__').first : item.id;
+      await MedicineService.instance.markDoseTaken(
+        medicineId: medId,
+        medicineName: item.name,
+        dateStr: todayStr,
+        timeStr: item.time,
+        isTaken: false,
+      );
+      await _computeCalendarStatus();
+      await _loadDayDetails(_selectedCalendarDay);
+    } catch (e) {
+      debugPrint('[BabyGrowthScreen] Error updating dose skipped: $e');
+    }
   }
 
-  void _incrementHydration() {
+  void _incrementHydration() async {
     setState(() {
       if (_hydrationGlasses < _hydrationGoal) {
         _hydrationGlasses++;
@@ -304,12 +491,24 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
         _hydrationGlasses = 0;
       }
     });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now();
+      final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      await prefs.setInt('nurture_hydration_$todayStr', _hydrationGlasses);
+    } catch (_) {}
   }
 
-  void _adjustSleep(double delta) {
+  void _adjustSleep(double delta) async {
     setState(() {
       _sleepHours = (_sleepHours + delta).clamp(0.0, 16.0);
     });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now();
+      final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      await prefs.setDouble('nurture_sleep_$todayStr', _sleepHours);
+    } catch (_) {}
   }
 
   void _toggleMilestone(String id) {
@@ -376,7 +575,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                   TextField(
                     controller: nameCtrl,
                     decoration: InputDecoration(
-                      labelText: "Medication Name (e.g. Panadol, Iron)",
+                      labelText: "Medication Name (e.g. Iron, Vitamin D)",
                       labelStyle: GoogleFonts.plusJakartaSans(color: textMuted),
                       filled: true,
                       fillColor: Colors.white,
@@ -444,19 +643,27 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: () {
-                        if (nameCtrl.text.trim().isEmpty) return;
-                        setState(() {
-                          _medications.add(_MedicationItem(
-                            id: "med-${DateTime.now().millisecondsSinceEpoch}",
-                            name: nameCtrl.text.trim(),
-                            dosage: doseCtrl.text.trim().isNotEmpty
-                                ? doseCtrl.text.trim()
-                                : "Standard dose",
-                            time: selectedTime.format(context),
-                          ));
-                        });
+                      onPressed: () async {
+                        final name = nameCtrl.text.trim();
+                        if (name.isEmpty) return;
+                        final dosage = doseCtrl.text.trim().isNotEmpty
+                            ? doseCtrl.text.trim()
+                            : "1 tablet";
+                        final timeStr = selectedTime.format(context);
                         Navigator.pop(context);
+
+                        try {
+                          await MedicineService.instance.addMedicine(
+                            name: name,
+                            dosage: dosage,
+                            unit: "",
+                            scheduledTimes: [timeStr],
+                            startDate: DateTime.now(),
+                          );
+                          await _loadMedicationsFromService();
+                        } catch (e) {
+                          debugPrint('[BabyGrowthScreen] Error adding medication: $e');
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryPink,
@@ -488,9 +695,9 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // LOG GROWTH MODAL SHEET
   // ===========================================================================
   void _openLogGrowthDialog() {
-    double tempWeight = _currentRecord.weightKg;
-    double tempLength = _currentRecord.lengthCm;
-    double tempHeadCirc = _currentRecord.headCircumferenceCm;
+    double tempWeight = _growthHistory.isNotEmpty ? _currentRecord.weightKg : 3.5;
+    double tempLength = _growthHistory.isNotEmpty ? _currentRecord.lengthCm : 50.0;
+    double tempHeadCirc = _growthHistory.isNotEmpty ? _currentRecord.headCircumferenceCm : 35.0;
 
     showModalBottomSheet(
       context: context,
@@ -626,6 +833,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                               headCircumferenceCm: tempHeadCirc,
                               notes: "Routine Measurement",
                             );
+                            await _loadGrowthRecordsFromService();
                           } catch (e) {
                             debugPrint('Error saving growth measurement: $e');
                           }
@@ -1742,6 +1950,9 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ROUTINE: 2. HEALTH DIARY SECTION (Interactive Monthly Calendar Grid)
   // ===========================================================================
   Widget _buildHealthDiarySection() {
+    final daysInMonth = DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
+    final monthTitle = "${_monthNames[_calendarMonth.month - 1]} ${_calendarMonth.year}";
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1771,13 +1982,52 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    "May 2026",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: textDark,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.chevron_left, size: 20, color: textDark),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: () {
+                          setState(() {
+                            _calendarMonth = DateTime(_calendarMonth.year, _calendarMonth.month - 1, 1);
+                            final daysInNew = DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
+                            if (_selectedCalendarDay > daysInNew) {
+                              _selectedCalendarDay = daysInNew;
+                            }
+                          });
+                          _computeCalendarStatus();
+                          _loadDayDetails(_selectedCalendarDay);
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        monthTitle,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: textDark,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_right, size: 20, color: textDark),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: () {
+                          setState(() {
+                            _calendarMonth = DateTime(_calendarMonth.year, _calendarMonth.month + 1, 1);
+                            final daysInNew = DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
+                            if (_selectedCalendarDay > daysInNew) {
+                              _selectedCalendarDay = daysInNew;
+                            }
+                          });
+                          _computeCalendarStatus();
+                          _loadDayDetails(_selectedCalendarDay);
+                        },
+                      ),
+                    ],
                   ),
                   Row(
                     children: [
@@ -1822,11 +2072,11 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               ),
               const SizedBox(height: 18),
 
-              // Interactive Calendar Grid (Days 1 to 31)
+              // Interactive Calendar Grid
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
-                children: List.generate(31, (index) {
+                children: List.generate(daysInMonth, (index) {
                   final day = index + 1;
                   final status = _calendarStatus[day] ?? "none";
                   final isSelected = day == _selectedCalendarDay;
@@ -1850,6 +2100,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                       setState(() {
                         _selectedCalendarDay = day;
                       });
+                      _loadDayDetails(day);
                     },
                     child: Container(
                       width: 38,
@@ -1891,11 +2142,13 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                   children: [
                     _buildDiarySummaryColumn(
                       "Doses",
-                      "$_takenMedicationsCount/${_medications.length}",
+                      _medications.isEmpty
+                          ? "0/0"
+                          : "$_selectedDayDosesTaken/$_selectedDayDosesTotal",
                     ),
                     Container(
                         width: 1, height: 26, color: const Color(0xFFE5DDD0)),
-                    _buildDiarySummaryColumn("Mood", "Stable"),
+                    _buildDiarySummaryColumn("Mood", _selectedDayMood),
                     Container(
                         width: 1, height: 26, color: const Color(0xFFE5DDD0)),
                     _buildDiarySummaryColumn(
@@ -2053,6 +2306,32 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
         ),
         const SizedBox(height: 12),
 
+        if (_medications.isEmpty)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.32),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.55),
+                width: 1.0,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                "No medications scheduled yet.\nTap '+ Add New Medication' below to set a reminder.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: textMuted,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ),
+
         // Medication Cards
         ..._medications.asMap().entries.map((entry) {
           final idx = entry.key;
@@ -2120,8 +2399,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                 GestureDetector(
                   onTap: () => _toggleMedicationTaken(idx),
                   child: Container(
-                    width: 38,
-                    height: 38,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       color: med.isTaken
                           ? const Color(0xFFE8F5E9)
@@ -2137,14 +2416,14 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
 
                 // Interactive Cross button [ ✕ ]
                 GestureDetector(
                   onTap: () => _toggleMedicationSkipped(idx),
                   child: Container(
-                    width: 38,
-                    height: 38,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       color: med.isSkipped
                           ? const Color(0xFFFFEBEE)
@@ -2156,6 +2435,29 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                       color: med.isSkipped
                           ? primaryPink
                           : const Color(0xFFB0A79E),
+                      size: 18,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+
+                // Delete button [ 🗑 ]
+                GestureDetector(
+                  onTap: () async {
+                    final medId = med.id.contains('__') ? med.id.split('__').first : med.id;
+                    await MedicineService.instance.deleteMedicine(medId);
+                    await _loadMedicationsFromService();
+                  },
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF7F5F0),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Color(0xFFB0A79E),
                       size: 18,
                     ),
                   ),
@@ -2249,30 +2551,41 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // INFANT: 1. DYNAMIC & INTERACTIVE HERO PERCENTILE CARD
   // ===========================================================================
   Widget _buildInteractiveHeroPercentileCard() {
+    final hasData = _growthHistory.isNotEmpty;
     final activeRecord = (_selectedChartPointIndex != null &&
             _selectedChartPointIndex! < _growthHistory.length)
         ? _growthHistory[_selectedChartPointIndex!]
-        : _currentRecord;
+        : (hasData ? _growthHistory.last : null);
 
     String metricName;
     String metricValue;
-    int percentile;
+    String subtitleText;
+    int percentile = 50;
 
     switch (_selectedMetric) {
       case GrowthMetric.weight:
         metricName = "Weight Percentile";
-        metricValue = "${activeRecord.weightKg.toStringAsFixed(1)} kg";
-        percentile = activeRecord.weightPercentile;
+        metricValue = activeRecord != null ? "${activeRecord.weightKg.toStringAsFixed(1)} kg" : "-- kg";
+        percentile = activeRecord?.weightPercentile ?? 50;
+        subtitleText = activeRecord != null
+            ? "Current: $metricValue (${activeRecord.weightPercentile}th Percentile)"
+            : "No measurements logged yet";
         break;
       case GrowthMetric.length:
         metricName = "Length Percentile";
-        metricValue = "${activeRecord.lengthCm.toStringAsFixed(1)} cm";
-        percentile = activeRecord.lengthPercentile;
+        metricValue = activeRecord != null ? "${activeRecord.lengthCm.toStringAsFixed(1)} cm" : "-- cm";
+        percentile = activeRecord?.lengthPercentile ?? 50;
+        subtitleText = activeRecord != null
+            ? "Current: $metricValue (${activeRecord.lengthPercentile}th Percentile)"
+            : "No measurements logged yet";
         break;
       case GrowthMetric.headCircumference:
         metricName = "Head Circ. Percentile";
-        metricValue = "${activeRecord.headCircumferenceCm.toStringAsFixed(1)} cm";
-        percentile = activeRecord.headCircumferencePercentile;
+        metricValue = activeRecord != null ? "${activeRecord.headCircumferenceCm.toStringAsFixed(1)} cm" : "-- cm";
+        percentile = activeRecord?.headCircumferencePercentile ?? 50;
+        subtitleText = activeRecord != null
+            ? "Current: $metricValue (${activeRecord.headCircumferencePercentile}th Percentile)"
+            : "No measurements logged yet";
         break;
     }
 
@@ -2314,7 +2627,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      "Current: $metricValue (${percentile}th Percentile)",
+                      subtitleText,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.plusJakartaSans(
@@ -2348,7 +2661,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
           ),
 
           // Clinical Alert Banner (SRDS §5.6.2)
-          if (percentile < 3 || percentile > 97) ...[
+          if (activeRecord != null && (percentile < 3 || percentile > 97)) ...[
             const SizedBox(height: 8),
             GestureDetector(
               onTap: () {
@@ -2512,7 +2825,32 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        ListView.builder(
+        if (_growthHistory.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.28),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.55),
+                width: 1.0,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                "No growth measurements logged yet.\nTap '+ Log Growth' above to record your baby's weight and length.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF9AA29D),
+                ),
+              ),
+            ),
+          )
+        else
+          ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: _growthHistory.length,

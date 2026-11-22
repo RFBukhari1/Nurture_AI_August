@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import 'home_dashboard_screen.dart';
 import 'companion_screen.dart';
 import '../repositories/initial_questionnaire_repository.dart';
 import '../services/initial_questionnaire_mapping_service.dart';
+import '../services/local_storage_service.dart';
 import '../services/tts_service.dart';
 
 // --- Assessment Option Model ---
@@ -780,7 +782,8 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
     if (!_answers.containsKey(currentQuestionId)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+        width: 340,
+        content: Text(
             _selectedLanguageMode == 'Urdu'
                 ? "آگے جانے کے لیے کوئی ایک جواب چن لیں"
                 : "Please select an option to proceed",
@@ -851,6 +854,12 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
       LocalInitialQuestionnaireRepository().saveResult(result).catchError((e) {
         debugPrint('Error saving initial questionnaire result: $e');
       });
+
+      // Mark initial questionnaire as completed for the current user
+      final currentUid = FirebaseAuth.instance.currentUser?.uid;
+      if (currentUid != null) {
+        LocalStorageService.instance.setInitialQuestionnaireCompleted(currentUid, completed: true);
+      }
     } catch (e) {
       debugPrint('Error evaluating questionnaire responses: $e');
     }
@@ -2192,7 +2201,8 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                     // Simulate phone call action
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text("Simulating Call Hotline to 988...", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+        width: 340,
+        content: Text("Simulating Call Hotline to 988...", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
                         backgroundColor: const Color(0xFF2C3E2D),
                         behavior: SnackBarBehavior.floating,
                       ),

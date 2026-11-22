@@ -1,0 +1,1233 @@
+=== PAGE 1 ===
+ 
+Comsats University Islamabad 
+Wah Campus 
+ 
+Department of Computer Science 
+Software Requirements and Design Specification 
+ 
+NURTURE AI: 
+A Secure, Multi-Modular Maternal Mental Health Support System 
+ 
+Supervised by: 
+ Dr Jamal Hussain Shah 
+ 
+Submitted by:  
+Roomah Fatima Bukhari    SP23-BCS-102 
+Omaima Khalid    SP23-BCS-013 
+
+=== PAGE 2 ===
+ 
+Software Requirements Specification for <Project>    Page i  
+ 
+Contents  
+CONTENTS ............................................................................................................................. ......................................   
+1 Introduction ............................................................................................................................................................................ 1 
+1.1 System Introduction ....................................................................................................................................................... 1 
+1.2 Background of the System ............................................................................................................................................. 1 
+1.3 Objectives of the System ............................................................................................................................................... 1 
+1.4 Significance of the System ............................................................................................................................................ 2 
+2 Overall Description ................................................................................................................................................................ 3 
+2.1 Product Perspective ....................................................................................................................................................... 3 
+2.2 Product Scope ................................................................................................................................................................ 3 
+2.3 Product Functionality .................................................................................................................................................... 4 
+2.4 Users and Characteristics ............................................................................................................................................... 4 
+2.5 Operating Environment ................................................................................................................................................. 4 
+3 Specific Requirements ........................................................................................................................................................... 6 
+3.1 Functional Requirements ............................................................................................................................................... 6 
+3.2 Behaviour Requirements ............................................................................................................................................... 8 
+3.3 External Interface Requirements ................................................................................................................................. 11 
+4 Other Non-functional Requirements .................................................................................................................................. 13 
+4.1 Performance Requirements .......................................................................................................................................... 13 
+4.2 Safety and Security Requirements ............................................................................................................................... 13 
+4.3 Software Quality Attributes ......................................................................................................................................... 14 
+5 Design Description ............................................................................................................................................................... 16 
+5.1 Composite Viewpoint .................................................................................................................................................. 16 
+5.2 Logical Viewpoint ....................................................................................................................................................... 18 
+5.3 Information Viewpoint ................................................................................................................................................. 20 
+5.4 Interaction Viewpoint .................................................................................................................................................. 21 
+5.5 State Dynamics Viewpoint........................................................................................................................................... 28 
+5.6 Algorithm Viewpoint ................................................................................................................................................... 29 
+ 
+  
+=== PAGE 3 ===
+ 
+  
+  
+  
+  
+  
+  
+  
+=== PAGE 4 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 1  
+1 Introduction  
+1.1 System Introduction  
+NurtureAI is a comprehensive, multi-console mobile application engineered to provide holistic 
+psychological and routine support for postpartum mothers in Pakistan and similar low-resource 
+settings. The system architecture decentralizes care across specialized interactive modules, 
+each targeting a distinct clinical or routine need. NurtureAI is driven by classical computer 
+science paradigms combined with a bilingual AI conversational interface that delivers 
+supplementary emotional support in both English and Urdu.  
+  
+The platform integrates a Clinical Assessment Engine that dynamically administers and scores 
+the Edinburgh Postnatal Depression Scale (EPDS); an Algorithmic Coping Toolkit that uses 
+content-based recommendation to surface grounding exercises; an Offline-First Routine Tracker 
+using local SQLite storage and native OS task-runners for medication alerts without internet 
+connectivity; and an anonymous, string-matching-moderated Peer Support Feed. Together these 
+modules form a unified digital ecosystem that bridges the severe gap in maternal mental health 
+services across the region.  
+1.2 Background of the System  
+Postpartum depression (PPD) affects an estimated 10–15% of mothers globally, with prevalence 
+significantly higher in South Asia, where figures approach 28–36% due to compounding 
+socioeconomic stressors. In Pakistan specifically, access to mental health professionals is 
+severely limited with fewer than 500 qualified psychiatrists for a population exceeding 240 million 
+while entrenched social stigma further deters mothers from seeking help.  
+  
+Existing digital health solutions are either fragmented clinical survey tools or generic chatbots 
+that fail to accommodate Urdu-language users, offline use cases, or the layered complexity of 
+postpartum care. Clinical apps such as BabyCenter or What to Expect focus on infant tracking 
+rather than maternal mental health; general mental wellness platforms such as Calm or 
+Headspace do not integrate validated clinical instruments or bilingual support. NurtureAI 
+differentiates itself by combining validated clinical assessment (EPDS), evidence-based coping 
+interventions, offline-capable medication management, a moderated peer community, and an AI 
+conversational interface into a single, cohesive, open-access mobile platform.  
+1.3 Objectives of the System  
+• Administer and dynamically score the Edinburgh Postnatal Depression Scale (EPDS) 
+with validated clinical scoring logic and risk stratification.  
+• Deliver content-based algorithmic coping strategy recommendations personalized to 
+each user’s EPDS score and reported mood.  
+• Implement an offline-first medication and daily routine tracker using SQLite/Hive local 
+storage and native OS push notifications.  
+• Provide a moderated, anonymized peer-support community feed (The Village) using 
+string-matching content filters.  
+=== PAGE 5 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 2  
+• Integrate a bilingual (English/Urdu) AI conversational interface powered by the Groq API 
+for supplementary emotional support.  
+• Deliver a longitudinal progress tracking dashboard visualizing EPDS trends, mood 
+history, and routine adherence.  
+• Include an Infant Health & Growth Tracker for logging feeding, sleep, weight, and 
+developmental milestones with WHO growth chart integration.  
+• Ensure all sensitive health data is protected through encryption in transit (TLS 1.2+) and 
+at rest (AES-256).  
+• Design the application to be accessible via Text-to-Speech (TTS) and language toggle, 
+with a culturally appropriate visual design.  
+• Provide seamless offline-to-online data synchronization with Firebase Firestore on 
+connectivity restoration..  
+  
+1.4 Significance of the System   
+NurtureAI addresses a critical, underserved gap at the intersection of maternal healthcare and 
+digital accessibility. Its significance spans several dimensions:  
+• Public Health Impact: By democratizing access to evidence-based PPD screening and 
+coping tools, NurtureAI can meaningfully reduce the burden of untreated postpartum 
+depression among women in low-resource settings, where clinical services are sparse 
+and stigma is high.  
+• Clinical Value: The dynamic EPDS scoring engine produces structured risk stratification 
+that can triage users toward appropriate levels of care from selfmanagement to 
+professional referral without requiring a clinician at the first touchpoint.  
+• Linguistic Inclusion: Bilingual English/Urdu support makes the system accessible to the 
+broad Urdu-speaking population of Pakistan, an underserved demographic in digital 
+mental health tools.  
+• Offline Resilience: The offline-first architecture ensures that women in rural or 
+lowconnectivity areas receive uninterrupted medication reminders and access to coping 
+content regardless of network status.  
+• Community Support: The anonymous peer network reduces social isolation, a key risk 
+factor for PPD by connecting mothers sharing similar experiences in a safe, moderated 
+space.  
+• Research Utility: Aggregated, de-identified EPDS score trajectories and coping activity 
+engagement data can contribute to academic research on maternal mental health 
+outcomes in South Asia.  
+    
+          
+=== PAGE 6 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 3  
+2 Overall Description  
+2.1 Product Perspective  
+  
+  
+2.2 Product Scope  
+NurtureAI is scoped exclusively to mobile (Android / iOS) postpartum maternal mental health support. 
+The system will provide clinical screening, coping support, medication tracking, peer community, AI 
+conversation, progress visualization, and infant health tracking within a single mobile application.  
+NurtureAI is a new, self 
+ - 
+contained mobile application with no direct predecessor product. It is  
+designed to complement not replace clinical care pathways by serving as a first 
+- 
+line digital support  
+tool. The platform is intended to operate on Android and iOS devices and is built using the Flutter  
+cross 
+- 
+platform framework, ensuring maximum devic 
+e reach with a single codebase. 
+  
+The system interacts with several external components. Firebase Firestore serves as the cloud  
+database for peer community posts and anonymized progress data. SQLite / Hive provides on 
+ - 
+device offline storage for medication schedules, EPDS history, and coping logs. The Groq API  
+powers the bilingual AI conversational interface. Native OS push notification libraries  
+( 
+flutter_local_notifications) deliver medication reminders without internet. The overall system  
+context places NurtureAI at the centre of a mother's digital care journey, with optional touchpoints  
+to clinical professionals via risk 
+- 
+flagged EPDS results. 
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+=== PAGE 7 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 4  
+The system will NOT provide real-time clinical telemedicine, direct prescribing or medication dispensing, 
+integration with hospital electronic health records (EHR), psychotherapy session delivery, or in-app 
+payment functionality. It is not a general-purpose mental health platform and is not intended to replace 
+professional psychiatric care.  
+  
+2.3 Product Functionality   
+• Clinical Assessment Engine (EPDS): Administer, score, and risk-stratify the 10-item Edinburgh 
+Postnatal Depression Scale with dynamic item presentation and score history.  
+• Algorithmic Coping Toolkit: Recommend grounding and self-care exercises.  
+• Offline-First Routine Tracker: Manage medication schedules with local push notifications, 
+functioning fully without internet connectivity.  
+• The Village (Moderated Peer Support Feed): Provide an anonymous community posting and 
+reading interface with automated string-matching moderation.  
+• Bilingual AI Conversational Interface: Deliver English and Urdu emotional support conversations 
+via the Groq API.  
+• Progress Tracking Dashboard: Visualize EPDS score trends, medication adherence, and coping 
+activity engagement over user-defined time windows.  
+• Infant Health & Growth Tracker: Log infant weight, feeding schedules, and developmental 
+milestones for comprehensive mother-infant monitoring.  
+2.4 Users and Characteristics  
+NurtureAI is designed to serve distinct user groups:  
+Primary User: Postpartum Mothers  
+• Demographic: Women aged 18–40 in the first 12 months following childbirth, primarily in 
+Pakistan; varying educational backgrounds.  
+• Technical Expertise: Low to medium; comfortable with smartphone use but not assumed to be 
+technically proficient.  
+• Frequency of Use: Daily — for medication tracking, mood logging, AI conversation; weekly — for 
+EPDS assessment; as-needed — for peer community.  
+• Needs: Emotionally safe interface, privacy, Urdu language support, offline functionality, simple 
+navigation, TTS accessibility.  
+• Importance: Critical — all features are designed primarily for this user group.  
+  
+Secondary User: Healthcare Practitioners (Optional Observer Role)  
+• Technical Expertise: Medium to high; familiar with clinical screening tools.  
+• Frequency of Use: Periodic — reviewing patient EPDS score exports or referral flags.  
+• Needs: Clear risk stratification output, exportable EPDS reports.  
+• Importance: Medium — indirect stakeholder supporting clinical triage  
+2.5 Operating Environment  
+NurtureAI operates in the following environment:  
+• Platform: Mobile (Android 8.0 Oreo and above; iOS 13 and above)  
+• Framework: Flutter (Dart); single codebase compiled to native ARM binaries  
+=== PAGE 8 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 5  
+• Cloud Backend: Firebase Firestore (NoSQL document store) for community feed and 
+synchronized progress data  
+• On-Device Storage: SQLite (via sqflite package) and Hive for fully offline local data  
+• AI Service: Groq API (remote; requires internet connection for conversational module only)  
+• Notifications: flutter_local_notifications for on-device scheduled push alerts  
+• Device Requirements: Minimum 2 GB RAM, 100 MB free storage, Android 8.0+ or iOS 13+  
+• Network: Internet required only for AI conversation module, peer community feed, and cloud 
+sync; all other modules function offline  
+• Text-to-Speech: Native OS TTS engine (flutter_tts package) for accessibility  
+               
+               
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+  
+  
+=== PAGE 9 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 6  
+3 Specific Requirements  
+3.1 Functional Requirements  
+3.1.1 User Authentication and Onboarding  
+• The system shall allow users to register with email/password or anonymously via Firebase 
+Authentication.  
+• The system shall collect optional onboarding information including postpartum week, preferred 
+language (English/Urdu), and notification preferences.  
+• The system shall support secure session persistence so returning users are not required to log 
+in on every launch.  
+• The system shall allow users to delete their account and all associated data at any time.  
+  
+3.1.2 Clinical Assessment Engine (EPDS)  
+• The system shall present the validated 10-item Edinburgh Postnatal Depression Scale to the 
+user in sequential, one-item-per-screen format.  
+• The system shall accept one response per EPDS item from a four-option Likert scale and 
+compute a total score in the range 0–30.  
+• The system shall classify EPDS scores into risk categories: Low Risk (0–9), Moderate Risk (10–
+12), and High Risk (13+) with appropriate in-app guidance.  
+• The system shall flag users scoring 10 or above on item 10 (self-harm ideation) and display a 
+crisis helpline message regardless of total score.  
+• The system shall store all EPDS assessment results with timestamps in local SQLite and 
+optionally sync to Firebase Firestore.  
+• The system shall allow users to view their full EPDS history and score trend visualization on the 
+Progress Dashboard.  
+• The system shall recommend an EPDS reassessment at a user-configurable interval (default: 
+every 2 weeks).  
+  
+3.1.3 Algorithmic Coping Toolkit  
+• The system shall maintain a curated library of grounding and self-care exercises categorized by 
+type (breathing, mindfulness, physical, social).  
+• The system shall apply a content-based recommendation algorithm that ranks exercises by 
+compatibility with the user's current EPDS risk tier and previously completed activities.  
+• The system shall allow users to manually browse all exercises regardless of recommendation 
+ranking.  
+• The system shall track completion of each exercise and log duration and timestamp in local 
+storage.  
+• The system shall support TTS (Text-to-Speech) narration of exercise instructions in both English 
+and Urdu.  
+  
+3.1.4 Offline-First Routine Tracker  
+• The system shall allow users to add, edit, and delete medication entries with configurable name, 
+dosage, and schedule (time and frequency).  
+=== PAGE 10 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 7  
+• The system shall schedule local push notifications for all medication reminders using 
+flutter_local_notifications, functioning without internet connectivity.  
+• The system shall allow users to mark a medication dose as taken, skipped, or snoozed and 
+persist this status in local SQLite.  
+• The system shall calculate and display weekly and monthly medication adherence  
+percentage on the Progress Dashboard.  
+• The system shall survive device restarts and re-schedule pending notifications on app relaunch.  
+  
+3.1.5 The Village (Moderated Peer Support Feed)  
+• The system shall allow authenticated users to post anonymous text messages (maximum 500 
+characters) to a shared community feed stored in Firebase Firestore.  
+• The system shall apply string-matching filters against a predefined list of prohibited terms before 
+publishing any post; posts containing flagged terms shall be blocked and the user notified.  
+• The system shall display the community feed in reverse-chronological order with pull-to-refresh 
+functionality.  
+• The system shall allow users to react to posts with a predefined set of supportive emoji 
+reactions.  
+• The system shall not display any personally identifiable information (PII) alongside community 
+posts.  
+• The system shall provide a report function for users to flag posts that violate community 
+guidelines.  
+  
+3.1.6 Auxiliary AI Conversational Interface  
+• The system shall provide a chat interface connecting to the Groq API for AI-generated 
+conversational emotional support.  
+• The system shall support conversation in both English and Urdu, detecting language from user 
+input and responding in kind.  
+• The system shall prepend a system prompt to all Groq API requests establishing the AI as a 
+compassionate, non-diagnostic mental health support companion.  
+• The system shall display a visible disclaimer that the AI is not a substitute for professional clinical 
+care.  
+• The system shall gracefully handle API failures by displaying a connectivity error message and 
+allowing the user to retry.  
+• The system shall not store the content of AI conversations in any cloud backend; conversations 
+are session-only and cleared on app restart.  
+  
+3.1.7 Progress Tracking Dashboard  
+• The system shall display an EPDS score trend line chart with configurable date range filters (last 
+30 days, 3 months, all time).  
+• The system shall display medication adherence as a percentage bar and calendar heatmap.  
+• The system shall display coping activity frequency as a category bar chart showing completions 
+per exercise type per week.  
+• The system shall allow users to export their progress summary as a PDF for sharing with a 
+healthcare provider.  
+  
+=== PAGE 11 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 8  
+3.1.8 Infant Health and Growth Tracker  
+• The system shall allow users to log infant weight, length, and head circumference with 
+timestamps.  
+• The system shall plot infant weight and length on WHO growth percentile charts.  
+• The system shall allow logging of feeding sessions (breastfeed/bottle) with start time, duration, 
+and side (for breastfeeding).  
+• The system shall provide a developmental milestone checklist aligned with standard WHO/AAP 
+milestone guidance.   
+   
+3.2 Behaviour Requirements  
+This section describes the behavioral requirements of NurtureAI through use cases that illustrate how 
+users interact with the system.  
+  
+System Actors:  
+• Mother (Primary User): Authenticated postpartum mother using all core modules.  
+• Groq API: External service providing bilingual AI conversational responses.  
+• Firebase Firestore: External cloud store for peer community posts and synchronized data.  
+• Native OS: Delivers local push notifications for medication reminders.  
+  
+ 
+  
+
+=== PAGE 12 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 9  
+Use Case 1: Complete EPDS Assessment  
+• Actor: Mother  
+• Description: Mother completes the Edinburgh Postnatal Depression Scale and receives a risk 
+classification and tailored guidance.  
+• Preconditions: User is authenticated; at least 14 days have elapsed since last assessment (or 
+this is first assessment).  
+• Main Flow: User selects 'Assessment' tab; system presents EPDS item 1; user selects Likert 
+response; system advances to next item; after item 10, system computes and stores score; 
+system displays risk tier, guidance message, and recommended coping exercises; if item 10 
+flags self-harm ideation, system additionally displays crisis helpline.  
+• Alternative Flow A1: User exits mid-assessment; system discards partial responses and prompts 
+re-start on next entry.  
+• Postconditions: Score and timestamp recorded in local SQLite; Progress Dashboard updated; 
+coping recommendations refreshed.  
+  
+  
+Use Case 2: Set Up Medication Reminder  
+• Actor: Mother  
+• Description: Mother adds a medication and schedules recurring offline push notifications.  
+• Preconditions: User is on the Routine Tracker screen.  
+• Main Flow: User taps 'Add Medication'; enters name, dosage, and schedule; taps 'Save'; system 
+writes entry to SQLite; system registers local notification via flutter_local_notifications; system 
+confirms setup with a success toast.  
+• Alternative Flow A1: Invalid schedule (past time); system prompts user to select a future time.  
+• Postconditions: Medication entry persisted locally; notifications scheduled to fire at configured 
+times even when app is closed.  
+  
+Use Case 3: Post to Peer Community Feed  
+• Actor: Mother  
+• Description: Mother shares an anonymous message with the community.  
+• Preconditions: User is authenticated; internet connectivity is available.  
+• Main Flow: User navigates to 'The Village'; taps compose button; types message; taps 'Post'; 
+system runs string-matching moderation; if clean, system publishes to Firestore; post appears in 
+feed.  
+• Alternative Flow A1: Post contains prohibited terms; system blocks submission and displays a 
+community guidelines reminder.  
+• Postconditions: Post visible to all community members in reverse-chronological feed.  
+  
+Use Case 4: Engage with AI Conversational Interface  
+• Actor: Mother  
+• Description: Mother has a supportive text conversation with the bilingual AI companion.  
+• Preconditions: Internet connectivity is available.  
+• Main Flow: User opens 'AI Support' tab; types a message in English or Urdu; system sends 
+message with system prompt to Groq API; displays AI response in chat bubble; conversation 
+continues until user exits.  
+• Alternative Flow A1: API unavailable; system displays connectivity error and retry button.  
+• Postconditions: Conversation cleared on session end; no data stored to cloud.  
+=== PAGE 13 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 10  
+ 
+Use Case 5: View Progress Dashboard  
+• Actor: Mother  
+• Description: Mother reviews her EPDS score history, medication adherence, and coping activity 
+engagement.  
+• Preconditions: At least one EPDS assessment or medication dose log exists in local storage.  
+• Main Flow: User opens 'Progress' tab; system retrieves and renders EPDS trend chart, 
+adherence metrics, and activity bar chart; user filters by date range; optionally exports PDF 
+summary.  
+• Postconditions: No data modified; export PDF generated locally if requested.  
+ 
+ Use Case 6: User Authentication & Onboarding  
+• Actor: Mother  
+• Description: Mother registers a new account or logs into the application to access her personalized 
+session and cloud-backed data.  
+• Preconditions: App is installed; internet connectivity is available.  
+• Main Flow: User opens app; selects 'Login/Signup'; enters email and password; system validates 
+format; system authenticates credentials against Firebase Auth; system retrieves user profile 
+(language preference, postpartum week) from Firestore; system redirects user to the personalized 
+Home Dashboard.  
+• Alternative Flow A1: Invalid credentials or network failure; system denies access, displays an error 
+message ("Invalid email/password" or "Network error"), and prompts user to retry or reset 
+password.  
+• Postconditions: User is authenticated; secure session token is stored locally; Home Dashboard is 
+unlocked.  
+  
+Use Case 7: Access Algorithmic Coping Toolkit  
+• Actor: Mother  
+• Description: Mother browses and engages with recommended grounding and breathing exercises 
+tailored to her current clinical risk tier.  
+• Preconditions: User is authenticated; Hive cache containing exercise media is available.  
+• Main Flow: User navigates to 'Coping Toolkit' tab; system queries local SQLite for the most recent 
+EPDS risk tier; system filters the content list to match the risk level (e.g., crisis grounding vs. 
+standard mindfulness); user taps an exercise; system displays instructions/audio; user completes 
+the exercise; system logs completion.  
+• Alternative Flow A1: No prior EPDS score exists; system defaults to showing the "Standard 
+Wellness" toolkit and displays a banner prompting the user to take their first assessment for 
+tailored content.  
+• Postconditions: Exercise completion event is logged in the local database for the Progress 
+Dashboard; user remains on the Toolkit screen.  
+  
+Use Case 8: Log Infant Growth Metrics  
+• Actor: Mother  
+• Description: Mother enters her baby's physical metrics and views growth trends compared 
+against standard pediatric percentiles.  
+• Preconditions: User is navigated to the 'Infant Tracking' screen.  
+=== PAGE 14 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 11  
+• Main Flow: User taps 'Add Growth Entry'; inputs infant's weight, length, and age in weeks; taps 
+'Save'; system validates numeric input; system writes the record to the local SQLite database; 
+system calculates the percentiles using WHO standard logic; system updates and renders the 
+historical growth curve chart.  
+• Alternative Flow A1: Growth metric falls below the 3rd percentile or above the 97th percentile; 
+system successfully saves the data but immediately displays a clinical alert advising the mother 
+to consult a pediatrician.  
+• Postconditions: Infant metrics are persisted locally; growth chart is visually refreshed to include 
+the new data point.  
+ 
+3.3 External Interface Requirements  
+3.3.1 User Interfaces  
+NurtureAI presents a warm, calming, and accessible mobile interface designed for emotional safety. 
+The following screens form the primary user interface:  
+• Onboarding & Authentication Screen: Registration / login form, language selector, and 
+optional anonymous mode entry.  
+• Home Dashboard: Overview cards for current EPDS risk tier, next medication reminder, and 
+bottom navigation bar for all modules.  
+• EPDS Assessment Screen: Full-screen single question with four Likert response buttons; 
+progress indicator showing 1–10 of 10; animated score reveal screen post-completion.  
+• Coping Toolkit Screen: Horizontally scrollable exercise cards with category filter chips; detail 
+view with illustrated instructions and TTS play button.  
+• Routine Tracker Screen: List of active medications with adherence streaks; FAB to add new 
+medication; calendar heat map of dose history.  
+• The Village Screen: Infinite-scroll anonymous feed; bottom sheet compose area; reaction 
+emoji row on each post.  
+• AI Support Screen: Chat-style bubble interface with language toggle; disclaimer banner; 
+typing indicator for API latency.  
+• Infant Tracker Screen: Growth chart display with WHO percentile bands; feeding log list; 
+milestone checklist.  
+• Settings Screen: Language preference, notification schedule, account data export, account 
+deletion.  
+  
+3.3.2 Hardware Interface  
+NurtureAI is a software-only mobile application and does not interface with any specialized 
+external hardware. It interacts with standard smartphone hardware components through the 
+Flutter framework and native OS APIs:  
+• Touch Input: All user interaction is via touchscreen; standard Flutter gesture detectors 
+handle taps, swipes, and long-presses.  
+• Local Storage: On-device flash storage accessed through the sqflite (SQLite) and Hive 
+packages for offline data persistence.  
+• Speaker / TTS Output: Device speaker used for Text-to-Speech narration of exercise 
+instructions via the flutter_tts package and native OS TTS engine.  
+=== PAGE 15 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 12  
+• Notification Hardware: Device vibrator and notification LED (where present) used by the 
+OS when delivering flutter_local_notifications push alerts.  
+  
+3.3.3 Software Interfaces  
+• Firebase Firestore: NoSQL cloud database for peer community feed posts and optional 
+progress data sync. Authentication via Firebase Auth SDK. Dart Firebase packages: 
+cloud_firestore, firebase_auth.  
+• SQLite (sqflite): On-device relational database for medication schedules, EPDS history,  
+coping logs, and infant records. No external server; all queries are local.  
+• Hive: Lightweight Dart-native NoSQL store used for user preferences and session state.  
+• Groq API: REST API accessed via HTTPS at 
+https://api.groq.com/openai/v1/chat/completions. Authenticated with Bearer API key. 
+Request/response format: JSON (OpenAI-compatible schema). Used exclusively by the 
+AI Conversational Interface module.  
+• flutter_local_notifications: Dart plugin that interfaces with the Android AlarmManager and 
+iOS UNUserNotificationCenter to schedule and deliver on-device push notifications 
+without a server.  
+• flutter_tts: Dart plugin wrapping the Android TextToSpeech API and iOS 
+AVSpeechSynthesizer for in-app TTS narration.  
+• Operating System: Android (API 26+) and iOS (13+). The Flutter framework generates 
+platform-specific binaries; no direct native code is written by the project team.  
+  
+3.3.4 Communication Interfaces  
+All network communications between NurtureAI and external services are conducted over 
+HTTPS with TLS 1.2 or higher, ensuring all data is encrypted in transit. The application 
+implements no custom communication protocols. Firebase Firestore uses the gRPC protocol 
+over HTTPS for realtime data streaming, managed by the FlutterFire SDK with automatic 
+reconnection logic. The Groq API integration uses standard RESTful HTTPS with JSON-
+formatted request and response payloads; API key authentication is transmitted as a Bearer 
+token in the Authorization header and is never embedded in client-side source code.  
+Data transfer rates are not prescribed as fixed requirements; however, the system is designed to 
+function correctly on 3G-speed connections (minimum 1 Mbps) for all cloud-connected features. 
+All Firestore queries use pagination to minimize data transfer volume, and the synchronization 
+service performs batch writes to minimize round-trip.
+=== PAGE 16 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 13  
+ 
+4 Other Non-functional Requirements  
+4.1 Performance Requirements  
+The performance of NurtureAI is critical to ensuring a frictionless user experience, particularly 
+for postpartum mothers who may be experiencing high cognitive load or distress. The system 
+is engineered to perform efficiently under varying network conditions, specifically targeting the 
+intermittent connectivity common in low-resource settings.  
+  
+1. Local Database Response: All local Read/Write operations querying SQLite or Hive 
+databases must execute and render on the UI within 200 milliseconds. Rationale: 
+Ensures the "Offline-First" experience feels as responsive as an online application.  
+2. AI Chat Latency: The system shall process and display responses from the Groq API 
+within 5 seconds under standard 3G/4G network conditions. Rationale: Maintains a 
+natural conversational flow in the auxiliary emotional support module.  
+3. Sync Resource Consumption:  The background synchronization process must run 
+asynchronously and consume no more than 5% of the device's CPU resources. 
+Rationale: Prevents UI thread blocking, "jank," or excessive battery drain while batch-
+writing local records to Firebase Firestore.  
+4. Feed Pagination Efficiency: The community feed must load 20 posts per page via 
+cursorbased pagination, rendering the initial batch in under 2 seconds upon module 
+initialization. Rationale: Minimizes wait times for users seeking immediate peer support 
+in "The Village."  
+5. Application Startup Time: The application must achieve a cold start and render the 
+primary Home Dashboard within 3 seconds on devices meeting the minimum specified 
+hardware requirements (2 GB RAM). Rationale: Facilitates quick, frictionless access 
+to medication reminders and emergency help features.  
+  
+4.2 Safety and Security Requirements  
+Given that NurtureAI handles highly sensitive maternal health data and clinical screening 
+results, the system requires a robust security framework. The primary security expectation is 
+to protect user privacy from unauthorized access, ensure absolute anonym ity in social 
+modules to prevent stigma, and implement strict clinical safety nets to prevent harm.  
+The major safety and security requirements for the system are as follows:  
+1. Data Encryption at Rest: All sensitive health data, including temporal EPDS scores 
+and infant health logs, must be secured using AES -256 encryption standards at rest 
+within the Firebase infrastructure.  
+2. Secure Network Transit: All communications between the Flutter mobile client, 
+Firebase Firestore, and the external Groq API must be transmitted over standard 
+HTTPS utilizing TLS 1.2 or higher protocols to ensure data is strictly encrypted in 
+transit.  
+3. Identity Anonymization: To protect users from social stigma and ensure privacy, "The 
+Village" community feed must strictly prohibit the display of real names or Personally 
+=== PAGE 17 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 14  
+Identifiable Information (PII). The system shall dynamically generate and display only 
+opaque, anonymous identifiers for all community interactions.  
+4. Clinical Boundary Safeguards:  The Auxiliary AI Conversational Interface must 
+persistently display a clear disclaimer stating that the AI tool provides supplementary 
+emotional support only and does not replace professional clinical diagnosis or 
+emergency psychiatric care.  
+5. Emergency Intervention Triggers: If a user selects a positive response indicating 
+selfharm ideation (Item 10 on the EPDS), the system must immediately override the 
+standard UI flow to prominently display crisis helpline information and emergency 
+contact options, regardless of their overall calculated assessment score.  
+6. Authentication and Access Control: Access to core application modules is restricted 
+to authenticated users. The system enforces secure session management via 
+Firebase Authentication, requiring a minimum password strength of 8 characters, 
+including at least one uppercase letter and one digit.  
+7. Right to Erasure / Data Deletion:  Users must be provided with a dedicated, 
+accessible option within the settings menu to permanently delete their account. 
+Triggering this action must cascade and immediately delete all associated local data 
+(SQLite/Hive) and remote cloud data (Firebase Firestore).  
+4.3 Software Quality Attributes  
+To ensure NurtureAI meets the needs of its users and remains sustainable for future 
+development, the system is designed around the following specific software quality attributes.  
+  
+4.3.1 Availability (Offline-First Architecture)  
+High availability is critical since the target demographic may reside in low-resource settings 
+with intermittent internet connectivity. This is achieved by architecting the core modules 
+(Routine Tracker, Coping Toolkit, and EPDS Assessment) to be entirely decoupled from 
+network  
+dependency. The system utilizes local data persistence via SQLite and Hive, combined with 
+native OS task-runners, to ensure that critical functions like scheduled medication alerts and 
+offline grounding exercises are accessible 100% of the time, regardless of network state.  
+  
+4.3.2 Usability and Accessibility  
+ Given that postpartum mothers may experience high cognitive load, and considering varying 
+literacy levels in the target region, ease of use is prioritized over feature density. This is 
+achieved through an integrated accessibility layer. The system implements instant bilingual 
+toggling (English/Urdu) across all UI elements and integrates Text-to-Speech (TTS) via the 
+flutter_tts package to read text aloud. Furthermore, all interactive touch targets are designed 
+to a minimum of 48x48 dp to prevent accidental misclicks and ensure frictionless navigation.  
+  
+4.3.3 Portability   
+The application must reach the widest possible audience across different device ecosystems 
+without the overhead of maintaining two separate native codebases. This is achieved by 
+=== PAGE 18 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 15  
+leveraging the Flutter (Dart) framework. The system compiles a single codebase into native 
+executables, ensuring identical functionality and UI consistency across both Android (API 
+21+) and iOS (iOS 12+) operating systems.  
+  
+4.3.4 Maintainability and Design for Change  
+ The software is explicitly designed to accommodate future module additions (e.g., adding a 
+telemedicine booking feature) or external service swaps (e.g., changing the AI provider). 
+This is achieved through a strictly compartmentalized Model-View-ViewModel (MVVM) 
+architecture. Business logic engines (like the EPDS Scoring Engine) are completely 
+decoupled from the UI layer. Furthermore, external communications (like the Groq API 
+integration) are abstracted behind service interfaces, meaning the underlying API can be 
+changed in the future without requiring a rewrite of the chat user interface.  
+  
+4.3.5 Reliability  
+ The system must not crash or leave the user in an ambiguous state when external 
+dependencies fail. This is achieved through proactive error handling and local queuing. For 
+example, if a user attempts to post to the Community Feed while offline, the system 
+intercepts the failure, saves the data locally, and uses a background SyncService to 
+automatically retry the batch write once network connectivity is restored. Similarly, Groq API 
+timeouts are caught and presented as userfriendly "Retry" buttons rather than application-
+terminating exceptions.  
+   
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+=== PAGE 19 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 16  
+  
+5 Design Description  
+5.1 Composite Viewpoint  
+5.1.1 Packages Diagram  
+The Package Diagram illustrates the logical grouping of NurtureAI’s structural constituents 
+into three primary tiers, demonstrating a clean separation of concerns across the system 
+architecture:  
+  
+1. User Presentation Layer: This package serves as the front-end entry point for the 
+postpartum mother. It encapsulates the User Interface component, which handles all 
+direct screen interactions, input captures, touch events, and visual rendering via the 
+Flutter framework. It binds directly to the core application logic to reflect state changes in 
+real time.  
+2. Application Layer: This is the core functional tier of the software. It houses the central 
+NurtureAI Mobile Application orchestrator, which delegates responsibilities to seven 
+distinct, modular sub-components:  
+• Dash: Manages the aggregation of temporal data to render the Progress Dashboards.  
+• Clinical: Handles the internal logic, reverse-scoring, and risk stratification for the EPDS 
+Assessment.  
+• Support: Manages "The Village" peer community feed, including local string-matching 
+moderation.  
+• AI: Encapsulates the contextual prompt-packaging for the bilingual Conversational Chat.  
+• Routine: Controls the offline Medication Tracker and interacts with the OS for push 
+notifications.  
+• Toolkit: Houses the recommendation algorithm that filters and sorts Coping Exercises.  
+• Auth: Manages secure user registration, login operations, and session state.  
+3. Database & External Layer: This package abstracts all data persistence and third-party 
+communications away from the core application logic, ensuring high maintainability. It is 
+divided into two distinct sub-packages:  
+• Data Storage: Contains the Firestore Database component for secure cloud 
+synchronization of community and backup data, alongside the SQLite & Hive component, 
+which acts as the local repository ensuring the system's offline-first capabilities.  
+• External APIs: Contains the secure connection module for the Groq API, which acts as the 
+external Large Language Model (LLM) service powering the asynchronous AI 
+conversational module.  
+  
+  
+  
+  
+  
+  
+  
+  
+=== PAGE 20 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 17  
+  
+ 
+Packages Diagram  
+  
+5.1.2 Deployment Diagram  
+The Deployment Diagram illustrates the physical execution environments of the NurtureAI 
+system and how its software components are distributed across different hardware nodes and 
+cloud environments. NurtureAI utilizes a serverless, decoupled architecture, meaning the 
+mobile client communicates directly with managed cloud services rather than routing through a 
+custom middleware server.  
+  
+1. User Mobile Device Node: This represents the physical smartphone (Android or iOS) 
+running the NurtureAI application. It acts as the primary computational hub for the user.  
+• NurtureAI Mobile App: The compiled Flutter executable running on the device.  
+• SQLite & Hive Databases: Embedded on-device storage systems. They ensure the 
+system maintains full offline functionality (medication tracking, EPDS assessments, 
+coping toolkits) when network connectivity drops.  
+2. Firebase Server Environment Node: This represents the managed Google Cloud 
+infrastructure that handles the system's global state and security.  
+• Firebase Authentication: Handles secure user registration and issues verified session 
+tokens.  
+• Firestore Cloud Database: The NoSQL cloud repository where community posts (The 
+Village) are stored, and where local user data is backed up when the background 
+synchronization service detects an active internet connection.  
+3. External API Infrastructure Node: This represents the third-party infrastructure required 
+to process natural language.  
+• Groq API: The external Large Language Model (LLM) server. The mobile app sends 
+stateless prompt payloads to this node to generate bilingual conversational responses.  
+• Communication Protocols: All remote communication between the Mobile Device  
+Node and the Cloud/External Nodes is executed over secure, encrypted HTTPS 
+(TLS 1.2+) connections to ensure the safety of sensitive maternal health data in 
+transit.  
+  
+  
+  
+  
+ 
+
+=== PAGE 21 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 18  
+  
+ 
+ 
+Deployment Diagram  
+  
+5.2 Logical Viewpoint  
+The Logical Viewpoint elaborates on the designed types and their implementations as 
+classes, detailing their static structures, attributes, methods, and relationships. For 
+NurtureAI, the class architecture is designed around the central Mother entity, whic h 
+interacts with various modular subsystems handling clinical assessments, routine 
+tracking, community engagement, and infant care.  
+The domain logic encapsulates the core rules of the application, such as reverse -
+scoring the EPDS assessment, scheduling local push notifications for medications, 
+and executing automated string-matching moderation for community posts. 
+
+=== PAGE 22 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 19  
+  
+Class Diagram  
+
+=== PAGE 23 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 20  
+5.3 Information Viewpoint  
+  
+Entity Relationship Diagram  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+=== PAGE 24 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 21  
+5.4 Interaction Viewpoint  
+5.4.1 User Authentication Module  
+ 
+  
+
+=== PAGE 25 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 22  
+5.4.2 Clinical Screening (EPDS) Interaction  
+ 
+ 
+ 
+   
+
+=== PAGE 26 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 23  
+5.4.3 Algorithmic Coping Toolkit (Recommendations)    
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+=== PAGE 27 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 24  
+5.4.4 AI Companion Interaction 
+ 
+ 
+   
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+=== PAGE 28 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 25  
+ 
+5.4.5 Peer Community Interaction  
+   
+ 
+ 
+
+=== PAGE 29 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 26  
+5.4.6 Medication & Routine Tracking  
+ 
+   
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+    
+
+=== PAGE 30 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 27  
+5.4.7 Progress Visualization (Analytics)  
+   
+ 
+ 
+ 
+
+=== PAGE 31 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 28  
+5.4.8 Infant Growth Tracking  
+  
+ 
+ 
+5.5 State Dynamics Viewpoint  
+  
+  
+  
+  
+
+=== PAGE 32 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 29  
+ 
+  
+  
+5.6 Algorithm Viewpoint  
+5.6.1 Decision Table: EPDS Risk Prediction  
+This table defines the logic for the clinical risk assessment. It ensures that any sign of self-
+harm (Item 10) or a high total score triggers the correct system action.  
+  
+
+=== PAGE 33 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 30  
+  
+  
+Rule  
+  
+Total EPDS 
+Score  
+  
+Item 10  
+(Self-Harm)  
+  
+Risk  
+Prediction  
+  
+  
+System Action  
+  
+1  
+  
+Any  
+  
+Yes (Positive)  
+  
+Critical Risk  
+  
+Immediate Crisis SOS Alert  
+  
+2  
+  
+>= 13  
+  
+No  
+  
+High Risk  
+  
+Clinical Referral Suggested  
+  
+3  
+  
+10 - 12  
+  
+No  
+  
+Moderate Risk  
+  
+Suggest Grounding Toolkit  
+  
+4  
+  
+< 10  
+  
+No  
+  
+Low Risk  
+  
+Standard Wellness Tracking  
+  
+  
+5.6.2 Decision Table: Infant Health/Growth Prediction  
+  
+  
+  
+Rule  
+    
+ Metric  Growth  
+(Weight/Length)  Trend  
+  
+Risk  
+Prediction  
+  
+  
+System Action  
+  
+1  
+  
+Below 3rd Percentile  
+  
+Dropping  
+  
+High Risk  
+  
+Immediate Pediatric Alert  
+  
+2  Below 3rd Percentile  
+  
+Stable  
+  
+Moderate Risk  
+  
+Monitor Closely / Log Daily  
+  
+3  Within 3rd–97th  
+  
+Upward/Stable  
+  
+Low Risk  
+  
+Normal Growth Displayed  
+  
+4  
+  
+Above 97th  
+Percentile  
+  
+Sharp Rise  
+  
+Moderate Risk  
+  
+Pediatric Consultation  
+Advised  
+  
+5.6.3 Pseudo-Code  
+BEGIN NurtureAI_System  
+// --- GLOBAL VARIABLES ---   
+Users_Database = []   
+=== PAGE 34 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 31  
+EPDS_History_Database = []   
+Community_Posts_Database = []   
+Infant_Logs_Database = []  
+// --- 1. USER AUTHENTICATION MODULE ---  
+FUNCTION Main_Menu():  
+ DISPLAY "Welcome to NurtureAI: Your Maternal Health Companion"   
+DISPLAY "1. Login"  
+ DISPLAY "2. Register"  
+INPUT Choice  
+  
+IF Choice == 1 THEN  
+    CALL Login()  
+ELSE IF Choice == 2 THEN  
+    CALL Register()  
+ELSE  
+    DISPLAY "Invalid Choice"  
+    CALL Main_Menu()  
+ENDIF  
+END FUNCTION  
+FUNCTION Register():   
+INPUT Email, Password, Name, Postpartum_Week  
+// Initial Safety Check  
+DISPLAY "Setting up your personalized profile..."  
+STATUS = "Active"  
+  
+SAVE User to Users_Database  
+DISPLAY "Registration Successful"  
+CALL Login()  
+END FUNCTION  
+FUNCTION Login():   
+INPUT Email, Password USER = FIND   
+User in Users_Database WHERE Email matches AND Password matches  
+IF USER exists THEN  
+    CALL Dashboard(USER)  
+ELSE  
+    DISPLAY "Invalid Credentials"  
+    CALL Main_Menu()  
+ENDIF  
+END FUNCTION  
+// --- 2. CLINICAL MODULE (EPDS) ---  
+FUNCTION Dashboard(USER):   
+DISPLAY "Welcome, " + USER.Name   
+DISPLAY "1. Take Mental Health Assessment (EPDS)"   
+DISPLAY "2. Chat with AI Companion"   
+DISPLAY "3. Visit The Village (Community)"   
+DISPLAY "4. Track Infant Growth"  
+=== PAGE 35 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 32  
+  
+INPUT Choice  
+  
+IF Choice == 1 THEN  
+    CALL EPDS_Assessment(USER)  
+ELSE IF Choice == 2 THEN  
+    CALL AI_Chat_Session(USER)  
+ELSE IF Choice == 3 THEN  
+    CALL Community_Feed(USER)  
+ELSE IF Choice == 4 THEN  
+    CALL Infant_Tracking(USER)  
+ENDIF  
+END FUNCTION  
+FUNCTION EPDS_Assessment(USER):   
+DISPLAY "Please answer the following 10 questions honestly."   
+INPUT Responses[1...10]  
+// Scoring Logic  
+TOTAL_SCORE = CALL Calculate_Score(Responses)  
+ITEM_10_STATUS = Responses[10] // Self-harm check  
+  
+IF ITEM_10_STATUS > 0 OR TOTAL_SCORE >= 13 THEN  
+    TIER = "High Risk"  
+    DISPLAY "Urgent: We recommend contacting a healthcare provider."  
+    NOTIFY_Emergency_Contact(USER)  
+ELSE IF TOTAL_SCORE >= 10 THEN  
+    TIER = "Moderate Risk"  
+    DISPLAY "You're doing great, but some self-care might help."  
+ELSE  
+    TIER = "Low Risk"  
+    DISPLAY "Your scores indicate a stable emotional state."  
+ENDIF  
+  
+SAVE {USER.ID, TOTAL_SCORE, TIER, Date} to EPDS_History_Database  
+DISPLAY "Assessment Logged."  
+END FUNCTION  
+FUNCTION Calculate_Score(Responses):   
+SCORE = 0   
+REVERSE_ITEMS = [1, 2, 
+4] FOR EACH i FROM 1 
+TO 10:  
+    IF i in REVERSE_ITEMS THEN  
+        SCORE = SCORE + (3 - Responses[i])  
+    ELSE  
+        SCORE = SCORE + Responses[i]  
+    ENDIF  
+ENDFOR  
+=== PAGE 36 ===
+Software Requirements Specification & Design Description for <NurtureAI>  Page 33  
+RETURN SCORE  
+END FUNCTION  
+// --- 3. AI COMPANION MODULE ---  
+FUNCTION AI_Chat_Session(USER):   
+INPUT Message   
+LATEST_RISK = FIND Latest TIER in EPDS_History_Database WHERE UserID == USER.ID  
+// AI Integration Step  
+RESPONSE = CALL Groq_LLM_API(Message, LATEST_RISK, USER.Preferred_Language)  
+  
+DISPLAY "AI: " + RESPONSE  
+SAVE Chat_History  
+END FUNCTION  
+// --- 4. COMMUNITY MODULE (THE VILLAGE) ---  
+FUNCTION Community_Feed(USER):   
+DISPLAY "1. View Feed"   
+DISPLAY "2. Post Anonymously"  
+INPUT Choice  
+IF Choice == 2 THEN  
+    INPUT Post_Content  
+    CLEAN_TEXT = CALL Content_Filter(Post_Content)  
+      
+    IF CLEAN_TEXT == "Approved" THEN  
+        SAVE {Post_Content, "Anonymous"} to Community_Posts_Database  
+        DISPLAY "Post Published."  
+    ELSE  
+        DISPLAY "Post contains sensitive content and was flagged."  
+    ENDIF  
+ENDIF  
+END FUNCTION  
+// --- 5. INFANT TRACKING MODULE ---  
+FUNCTION Infant_Tracking(USER):   
+INPUT Weight, Length, Age_Weeks   
+SAVE {USER.ID, Weight, Length} to Infant_Logs_Database  
+// AI Integration / Calculation Step  
+PERCENTILE = CALL WHO_Growth_Calc(Weight, Age_Weeks)  
+IF PERCENTILE < 3 THEN  
+    DISPLAY "Alert: Infant weight is below typical range. Consult a pediatrician."  
+ELSE  
+    DISPLAY "Growth logged successfully."  
+ENDIF  
+END FUNCTION  
+END NurtureAI_System  
+  

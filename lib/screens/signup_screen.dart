@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../services/auth_service.dart';
 import 'home_dashboard_screen.dart';
+import 'initial_questionnaire_screen.dart';
 import 'login_screen.dart';
 import 'otp_verification_screen.dart';
 
@@ -77,7 +78,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFDC6A73),
+        width: 340,
+        backgroundColor: const Color(0xFFDC6A73),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           content: Text(
@@ -92,7 +94,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (!_agreeToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFDC6A73),
+        width: 340,
+        backgroundColor: const Color(0xFFDC6A73),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           content: Text(
@@ -117,7 +120,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (phoneNumber.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFDC6A73),
+        width: 340,
+        backgroundColor: const Color(0xFFDC6A73),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           content: Text(
@@ -166,7 +170,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           if (mounted) {
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
-                builder: (context) => const HomeDashboardScreen(),
+                builder: (context) => const InitialQuestionnaireScreen(),
               ),
             );
           }
@@ -179,7 +183,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFFDC6A73),
+        width: 340,
+        backgroundColor: const Color(0xFFDC6A73),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16)),
@@ -202,7 +207,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFDC6A73),
+        width: 340,
+        backgroundColor: const Color(0xFFDC6A73),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           content: Text(
@@ -217,7 +223,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFDC6A73),
+        width: 340,
+        backgroundColor: const Color(0xFFDC6A73),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           content: Text(
@@ -232,7 +239,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (password.length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFDC6A73),
+        width: 340,
+        backgroundColor: const Color(0xFFDC6A73),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           content: Text(
@@ -247,7 +255,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (confirmPassword.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFDC6A73),
+        width: 340,
+        backgroundColor: const Color(0xFFDC6A73),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           content: Text(
@@ -262,7 +271,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (password != confirmPassword) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFDC6A73),
+        width: 340,
+        backgroundColor: const Color(0xFFDC6A73),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           content: Text(
@@ -289,7 +299,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF2C3E2D),
+        width: 340,
+        backgroundColor: const Color(0xFF2C3E2D),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           content: Text(
@@ -303,7 +314,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       );
 
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (context) => const HomeDashboardScreen()),
+        MaterialPageRoute(builder: (context) => const InitialQuestionnaireScreen()),
         (route) => false,
       );
     } catch (e) {
@@ -313,7 +324,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFDC6A73),
+        width: 340,
+        backgroundColor: const Color(0xFFDC6A73),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           content: Text(
