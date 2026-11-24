@@ -8,6 +8,10 @@ import '../data/activity_catalogue.dart';
 import '../models/activity.dart';
 import '../models/epds_assessment.dart';
 import '../models/initial_questionnaire_result.dart';
+import '../repositories/activity_repository.dart';
+import '../repositories/epds_repository.dart';
+import '../repositories/initial_questionnaire_repository.dart';
+import 'epds_service.dart';
 
 /// Clinical PDF Export Service for NurtureAI Progress Dashboard.
 ///
@@ -365,16 +369,56 @@ class ProgressPdfService {
     required List<EpdsAssessment> epdsHistory,
     InitialQuestionnaireResult? questionnaireResult,
     required List<ActivityCompletion> activityCompletions,
+    String? patientId,
   }) async {
     final pdfBytes = await generateClinicalReportBytes(
       epdsHistory: epdsHistory,
       questionnaireResult: questionnaireResult,
       activityCompletions: activityCompletions,
+      patientId: patientId,
     );
 
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdfBytes,
       name: "NurtureAI_Clinical_Summary_${DateTime.now().millisecondsSinceEpoch}.pdf",
+    );
+  }
+
+  /// Automatically aggregates on-device & cloud records and generates the printable A4 PDF clinical report
+  Future<void> exportFullClinicalSummary(
+    BuildContext context, {
+    String? patientId,
+  }) async {
+    List<EpdsAssessment> epdsHistory = [];
+    try {
+      epdsHistory = await EpdsService.instance.getAssessmentHistory();
+    } catch (_) {}
+
+    if (epdsHistory.isEmpty) {
+      try {
+        final epdsRepo = LocalEpdsRepository();
+        epdsHistory = await epdsRepo.getAssessmentHistory();
+      } catch (_) {}
+    }
+
+    InitialQuestionnaireResult? questionnaireResult;
+    try {
+      final qRepo = LocalInitialQuestionnaireRepository();
+      questionnaireResult = await qRepo.getLatestResult();
+    } catch (_) {}
+
+    List<ActivityCompletion> activityCompletions = [];
+    try {
+      final actRepo = LocalActivityRepository();
+      activityCompletions = await actRepo.getCompletionHistory(limit: 100);
+    } catch (_) {}
+
+    await exportAndPrintReport(
+      context,
+      epdsHistory: epdsHistory,
+      questionnaireResult: questionnaireResult,
+      activityCompletions: activityCompletions,
+      patientId: patientId,
     );
   }
 

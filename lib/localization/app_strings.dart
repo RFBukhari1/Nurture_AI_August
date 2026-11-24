@@ -177,13 +177,21 @@ class AppStrings {
       'en': 'Privacy & Security',
       'ur': 'رازداری اور تحفظ',
     },
+    'export_clinical_summary': {
+      'en': 'Export Clinical Summary',
+      'ur': 'طبی خلاصہ برآمد کریں',
+    },
     'right_to_erasure': {
       'en': 'Right to Erasure (SRDS §4.2.7)',
       'ur': 'ڈیٹا مٹانے کا حق (SRDS §4.2.7)',
     },
     'delete_all_data': {
-      'en': 'Delete All Stored Data',
-      'ur': 'تمام محفوظ ڈیٹا مٹائیں',
+      'en': 'Erase All Data',
+      'ur': 'تمام ڈیٹا مٹائیں',
+    },
+    'erase_all_data': {
+      'en': 'Erase All Data',
+      'ur': 'تمام ڈیٹا مٹائیں',
     },
     'confirm_erasure_title': {
       'en': 'Permanently Erase All Data?',

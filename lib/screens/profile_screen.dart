@@ -9,6 +9,7 @@ import '../services/data_erasure_service.dart';
 import '../localization/app_strings.dart';
 import '../models/notification_preferences.dart';
 import '../services/notification_service.dart';
+import '../services/progress_pdf_service.dart';
 
 /// Screen 20: Profile & Settings ("my profile")
 /// Recreates Reference Image 20 UI with 100% precision:
@@ -129,7 +130,68 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  bool _isExportingPdf = false;
+
+  Future<void> _exportClinicalSummary() async {
+    if (_isExportingPdf) return;
+    setState(() => _isExportingPdf = true);
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          width: 340,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          backgroundColor: const Color(0xFF2C3E2D),
+          content: Row(
+            children: [
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Generating printable A4 Clinical Summary...',
+                  style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
+
+    try {
+      await ProgressPdfService.instance.exportFullClinicalSummary(context);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            width: 340,
+            content: Text("Error generating PDF: $e"),
+            backgroundColor: const Color(0xFFDC6A73),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingPdf = false);
+      }
+    }
+  }
+
   void _onSelectOption(_ProfileOptionItem item) {
+    if (item.id == 'export_clinical_summary') {
+      _exportClinicalSummary();
+      return;
+    }
+
     if (item.id == 'privacy_security') {
       showModalBottomSheet(
         context: context,
@@ -167,6 +229,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         id: 'personal_info',
         title: 'Personal Info',
         icon: Icons.person_outline_rounded,
+      ),
+      const _ProfileOptionItem(
+        id: 'export_clinical_summary',
+        title: 'Export Clinical Summary',
+        icon: Icons.picture_as_pdf_outlined,
       ),
       const _ProfileOptionItem(
         id: 'notifications_reminders',
@@ -1089,6 +1156,77 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
               const SizedBox(height: 8),
               _buildMetricTile('Infant Feeding Sessions', feedingCount, Icons.local_cafe_rounded, const Color(0xFF8C9C7B)),
               const SizedBox(height: 24),
+
+              // Export Clinical Summary (A4 PDF for Doctor) Card
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3F7F3),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFD3E0D5)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.picture_as_pdf_rounded,
+                          color: Color(0xFF2C3E2D),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Export Clinical Summary',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF2C3E2D),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Generate a printable A4 PDF report for your doctor with EPDS trajectories, risk scores, and intake profile before erasure.',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        color: const Color(0xFF4A554D),
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          Navigator.pop(context);
+                          await ProgressPdfService.instance.exportFullClinicalSummary(context);
+                        },
+                        icon: const Icon(Icons.print_rounded, size: 20),
+                        label: Text(
+                          'Export Clinical Summary',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2C3E2D),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
 
               // Right to Erasure / Delete All Stored Data Action Card
               Container(
