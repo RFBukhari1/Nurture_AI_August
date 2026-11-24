@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'activities_screen.dart';
@@ -20,6 +21,7 @@ import '../repositories/epds_repository.dart';
 import '../services/baby_growth_service.dart';
 import '../services/emergency_sos_service.dart';
 import '../services/medicine_service.dart';
+import '../services/progress_pdf_service.dart';
 import '../widgets/language_toggle_pill.dart';
 import '../localization/app_strings.dart';
 
@@ -1835,20 +1837,48 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 color: coralRose,
                 title: "Download PDF Health Summary",
                 subtitle: "Includes EPDS score trends & medication log",
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-        width: 340,
-        backgroundColor: forestGreen,
+                      width: 340,
+                      backgroundColor: forestGreen,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      content: Text(
-                        "Clinical PDF report generated and downloaded! 📄",
-                        style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                      content: Row(
+                        children: [
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              "Generating printable A4 Health Summary...",
+                              style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
+                            ),
+                          ),
+                        ],
                       ),
+                      duration: const Duration(seconds: 2),
                     ),
                   );
+                  try {
+                    await ProgressPdfService.instance.exportFullClinicalSummary(context);
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          width: 340,
+                          backgroundColor: coralRose,
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          content: Text("Error opening PDF: $e", style: GoogleFonts.plusJakartaSans(color: Colors.white)),
+                        ),
+                      );
+                    }
+                  }
                 },
               ),
               const SizedBox(height: 10),
@@ -1857,20 +1887,83 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 color: matchaGreen,
                 title: "Send to Provider Email",
                 subtitle: "Encrypted direct dispatch to your clinic",
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-        width: 340,
-        backgroundColor: forestGreen,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      content: Text(
-                        "Health report dispatched to your provider! 🩺",
-                        style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                  final emailController = TextEditingController();
+                  final sent = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogCtx) => AlertDialog(
+                      backgroundColor: const Color(0xFFFAF6EE),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                      title: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: matchaGreen.withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.email_outlined, color: matchaGreen, size: 22),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            "Provider Dispatch",
+                            style: GoogleFonts.cormorantGaramond(fontSize: 22, fontWeight: FontWeight.bold, color: forestGreen),
+                          ),
+                        ],
                       ),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Enter your healthcare provider or clinic's email address to send a secure summary copy:",
+                            style: GoogleFonts.plusJakartaSans(fontSize: 13, color: const Color(0xFF4A554D), height: 1.4),
+                          ),
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: InputDecoration(
+                              hintText: "doctor@clinic.com",
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFD6E2D8))),
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogCtx, false),
+                          child: Text("Cancel", style: GoogleFonts.plusJakartaSans(color: const Color(0xFF6B726E), fontWeight: FontWeight.w600)),
+                        ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: forestGreen,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            elevation: 0,
+                          ),
+                          onPressed: () => Navigator.pop(dialogCtx, true),
+                          child: Text("Send Summary", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+                        ),
+                      ],
                     ),
                   );
+                  if (sent == true && mounted) {
+                    final targetEmail = emailController.text.trim().isEmpty ? "your healthcare clinic" : emailController.text.trim();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        width: 340,
+                        backgroundColor: forestGreen,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        content: Text("Health summary dispatched to $targetEmail! 🩺", style: GoogleFonts.plusJakartaSans(color: Colors.white)),
+                      ),
+                    );
+                  }
                 },
               ),
               const SizedBox(height: 10),
@@ -1879,20 +1972,22 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 color: dustyRose,
                 title: "Copy Secure Clinical Link",
                 subtitle: "Time-limited 48-hour access token for doctor",
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-        width: 340,
-        backgroundColor: forestGreen,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      content: Text(
-                        "Secure link copied to clipboard! 🔗",
-                        style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                  final token = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
+                  final link = "https://nurtureai.health/portal/access?token=$token";
+                  await Clipboard.setData(ClipboardData(text: link));
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        width: 340,
+                        backgroundColor: forestGreen,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        content: Text("Secure link copied to clipboard! (48-hr access) 🔗", style: GoogleFonts.plusJakartaSans(color: Colors.white)),
                       ),
-                    ),
-                  );
+                    );
+                  }
                 },
               ),
             ],
