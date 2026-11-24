@@ -2236,9 +2236,9 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                       MaterialPageRoute(builder: (context) => const CompanionScreen()),
                     );
                   },
-                  icon: const Icon(Icons.local_hospital_outlined, color: Colors.white),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white),
                   label: Text(
-                    "Talk to Therapist",
+                    "Talk to Companion",
                     style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
