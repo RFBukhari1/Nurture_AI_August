@@ -848,15 +848,16 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
 
   void _saveAssessmentResult() {
     try {
+      final currentUid = FirebaseAuth.instance.currentUser?.uid;
       final result = InitialQuestionnaireMappingService.evaluateResponses(
         rawResponses: Map<int, int>.from(_answers),
+        userId: currentUid,
       );
       LocalInitialQuestionnaireRepository().saveResult(result).catchError((e) {
         debugPrint('Error saving initial questionnaire result: $e');
       });
 
       // Mark initial questionnaire as completed for the current user
-      final currentUid = FirebaseAuth.instance.currentUser?.uid;
       if (currentUid != null) {
         LocalStorageService.instance.setInitialQuestionnaireCompleted(currentUid, completed: true);
       }

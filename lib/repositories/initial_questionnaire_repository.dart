@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/initial_questionnaire_result.dart';
@@ -109,75 +111,146 @@ class SqliteInitialQuestionnaireRepository implements InitialQuestionnaireReposi
     );
   }
 
+  static const String _prefsLatestKey = 'nurture_ai_initial_questionnaire_latest';
+  static const String _prefsUserPrefix = 'nurture_ai_initial_questionnaire_';
+
   @override
   Future<void> saveResult(InitialQuestionnaireResult result) async {
-    final db = await _dbHelper.database;
-    await db.insert(
-      DatabaseHelper.tableInitialQuestionnaire,
-      _toMap(result),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    try {
+      final db = await _dbHelper.database;
+      await db.insert(
+        DatabaseHelper.tableInitialQuestionnaire,
+        _toMap(result),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (e) {
+      debugPrint('[InitialQuestionnaireRepository] SQLite insert error: $e');
+    }
+
+    // Always mirror to SharedPreferences for Web reliability & immediate availability
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonStr = jsonEncode(_toMap(result));
+      await prefs.setString(_prefsLatestKey, jsonStr);
+      if (result.userId != null && result.userId!.isNotEmpty) {
+        await prefs.setString('$_prefsUserPrefix${result.userId}', jsonStr);
+      }
+    } catch (e) {
+      debugPrint('[InitialQuestionnaireRepository] SharedPreferences mirror error: $e');
+    }
   }
 
   @override
   Future<InitialQuestionnaireResult?> getLatestResult({String? userId}) async {
-    final db = await _dbHelper.database;
-    final List<Map<String, dynamic>> results;
+    // 1. Try SQLite
+    try {
+      final db = await _dbHelper.database;
+      final List<Map<String, dynamic>> results;
 
-    if (userId != null && userId.isNotEmpty) {
-      results = await db.query(
-        DatabaseHelper.tableInitialQuestionnaire,
-        where: '${DatabaseHelper.colIqrUserId} = ?',
-        whereArgs: [userId],
-        orderBy: '${DatabaseHelper.colIqrCompletedAt} DESC',
-        limit: 1,
-      );
-    } else {
-      results = await db.query(
-        DatabaseHelper.tableInitialQuestionnaire,
-        orderBy: '${DatabaseHelper.colIqrCompletedAt} DESC',
-        limit: 1,
-      );
+      if (userId != null && userId.isNotEmpty) {
+        results = await db.query(
+          DatabaseHelper.tableInitialQuestionnaire,
+          where: '${DatabaseHelper.colIqrUserId} = ?',
+          whereArgs: [userId],
+          orderBy: '${DatabaseHelper.colIqrCompletedAt} DESC',
+          limit: 1,
+        );
+      } else {
+        results = await db.query(
+          DatabaseHelper.tableInitialQuestionnaire,
+          orderBy: '${DatabaseHelper.colIqrCompletedAt} DESC',
+          limit: 1,
+        );
+      }
+
+      if (results.isNotEmpty) {
+        return _fromMap(results.first);
+      }
+    } catch (e) {
+      debugPrint('[InitialQuestionnaireRepository] SQLite query error: $e');
     }
 
-    if (results.isEmpty) return null;
-    return _fromMap(results.first);
+    // 2. Fallback to SharedPreferences (vital for web reloads)
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      String? rawJson;
+      if (userId != null && userId.isNotEmpty) {
+        rawJson = prefs.getString('$_prefsUserPrefix$userId');
+      }
+      rawJson ??= prefs.getString(_prefsLatestKey);
+
+      if (rawJson != null && rawJson.isNotEmpty) {
+        final map = jsonDecode(rawJson) as Map<String, dynamic>;
+        return _fromMap(map);
+      }
+    } catch (e) {
+      debugPrint('[InitialQuestionnaireRepository] SharedPreferences fallback error: $e');
+    }
+
+    return null;
   }
 
   @override
   Future<List<InitialQuestionnaireResult>> getHistory({String? userId}) async {
-    final db = await _dbHelper.database;
-    final List<Map<String, dynamic>> results;
+    final List<InitialQuestionnaireResult> history = [];
 
-    if (userId != null && userId.isNotEmpty) {
-      results = await db.query(
-        DatabaseHelper.tableInitialQuestionnaire,
-        where: '${DatabaseHelper.colIqrUserId} = ?',
-        whereArgs: [userId],
-        orderBy: '${DatabaseHelper.colIqrCompletedAt} DESC',
-      );
-    } else {
-      results = await db.query(
-        DatabaseHelper.tableInitialQuestionnaire,
-        orderBy: '${DatabaseHelper.colIqrCompletedAt} DESC',
-      );
+    try {
+      final db = await _dbHelper.database;
+      final List<Map<String, dynamic>> results;
+
+      if (userId != null && userId.isNotEmpty) {
+        results = await db.query(
+          DatabaseHelper.tableInitialQuestionnaire,
+          where: '${DatabaseHelper.colIqrUserId} = ?',
+          whereArgs: [userId],
+          orderBy: '${DatabaseHelper.colIqrCompletedAt} DESC',
+        );
+      } else {
+        results = await db.query(
+          DatabaseHelper.tableInitialQuestionnaire,
+          orderBy: '${DatabaseHelper.colIqrCompletedAt} DESC',
+        );
+      }
+
+      history.addAll(results.map(_fromMap));
+    } catch (e) {
+      debugPrint('[InitialQuestionnaireRepository] SQLite getHistory error: $e');
     }
 
-    return results.map(_fromMap).toList();
+    if (history.isEmpty) {
+      final latest = await getLatestResult(userId: userId);
+      if (latest != null) {
+        history.add(latest);
+      }
+    }
+
+    return history;
   }
 
   @override
   Future<void> clearHistory({String? userId}) async {
-    final db = await _dbHelper.database;
-    if (userId != null && userId.isNotEmpty) {
-      await db.delete(
-        DatabaseHelper.tableInitialQuestionnaire,
-        where: '${DatabaseHelper.colIqrUserId} = ?',
-        whereArgs: [userId],
-      );
-    } else {
-      await db.delete(DatabaseHelper.tableInitialQuestionnaire);
+    try {
+      final db = await _dbHelper.database;
+      if (userId != null && userId.isNotEmpty) {
+        await db.delete(
+          DatabaseHelper.tableInitialQuestionnaire,
+          where: '${DatabaseHelper.colIqrUserId} = ?',
+          whereArgs: [userId],
+        );
+      } else {
+        await db.delete(DatabaseHelper.tableInitialQuestionnaire);
+      }
+    } catch (e) {
+      debugPrint('[InitialQuestionnaireRepository] SQLite delete error: $e');
     }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (userId != null && userId.isNotEmpty) {
+        await prefs.remove('$_prefsUserPrefix$userId');
+      }
+      await prefs.remove(_prefsLatestKey);
+    } catch (_) {}
   }
 }
 
