@@ -77,7 +77,7 @@ class GrowthAlertEvaluator {
         message:
             "Your infant's weight of ${weightKg.toStringAsFixed(1)} kg is below the 3rd percentile for Month $month.",
         clinicalAction:
-            'SRDS §5.6.2 Clinical Protocol: Consult your pediatrician or pediatric health worker for an assessment of nutritional intake and weight gain velocity.',
+            'Clinical Protocol: Consult your pediatrician or pediatric health worker for an assessment of nutritional intake and weight gain velocity.',
       ));
     } else if (weightKg > wP[4] || weightPct > 97) {
       alerts.add(GrowthClinicalAlert(
@@ -92,7 +92,7 @@ class GrowthAlertEvaluator {
         message:
             "Your infant's weight of ${weightKg.toStringAsFixed(1)} kg is above the 97th percentile for Month $month.",
         clinicalAction:
-            'SRDS §5.6.2 Clinical Protocol: Discuss growth trajectory and feeding volume with your pediatrician.',
+            'Clinical Protocol: Discuss growth trajectory and feeding volume with your pediatrician.',
       ));
     }
 
@@ -112,7 +112,7 @@ class GrowthAlertEvaluator {
         message:
             "Your infant's length of ${lengthCm.toStringAsFixed(1)} cm is below the 3rd percentile for Month $month.",
         clinicalAction:
-            'SRDS §5.6.2 Clinical Protocol: Consult your pediatrician to review skeletal and linear growth velocity.',
+            'Clinical Protocol: Consult your pediatrician to review skeletal and linear growth velocity.',
       ));
     } else if (lengthCm > lP[4] || lengthPct > 97) {
       alerts.add(GrowthClinicalAlert(
@@ -127,7 +127,7 @@ class GrowthAlertEvaluator {
         message:
             "Your infant's length of ${lengthCm.toStringAsFixed(1)} cm is above the 97th percentile for Month $month.",
         clinicalAction:
-            'SRDS §5.6.2 Clinical Protocol: Review linear developmental milestones with your pediatrician.',
+            'Clinical Protocol: Review linear developmental milestones with your pediatrician.',
       ));
     }
 
@@ -147,7 +147,7 @@ class GrowthAlertEvaluator {
         message:
             "Your infant's head circumference (${headCircumferenceCm.toStringAsFixed(1)} cm) is below the 3rd percentile for Month $month.",
         clinicalAction:
-            'SRDS §5.6.2 Clinical Protocol: Early pediatric head circumference evaluation recommended.',
+            'Clinical Protocol: Early pediatric head circumference evaluation recommended.',
       ));
     } else if (headPct > 97) {
       alerts.add(GrowthClinicalAlert(
@@ -162,7 +162,7 @@ class GrowthAlertEvaluator {
         message:
             "Your infant's head circumference (${headCircumferenceCm.toStringAsFixed(1)} cm) is above the 97th percentile for Month $month.",
         clinicalAction:
-            'SRDS §5.6.2 Clinical Protocol: Pediatric evaluation recommended to assess cranial development.',
+            'Clinical Protocol: Pediatric evaluation recommended to assess cranial development.',
       ));
     }
 

@@ -138,8 +138,8 @@ class AppStrings {
       'ur': 'طبی فیصلہ الرٹ',
     },
     'pediatric_advisory_subtitle': {
-      'en': 'SRDS §5.6.2 Pediatric Advisory',
-      'ur': 'SRDS §5.6.2 ماہر اطفال کی رہنمائی',
+      'en': 'Pediatric Clinical Advisory',
+      'ur': 'ماہر اطفال کی رہنمائی',
     },
     'helpline_1166': {
       'en': 'Helpline (1166)',
@@ -172,7 +172,7 @@ class AppStrings {
       'ur': 'بند کریں',
     },
 
-    // Privacy & Right to Erasure (SRDS §4.2.7)
+    // Privacy & Right to Erasure
     'privacy_security': {
       'en': 'Privacy & Security',
       'ur': 'رازداری اور تحفظ',
@@ -182,8 +182,8 @@ class AppStrings {
       'ur': 'طبی خلاصہ برآمد کریں',
     },
     'right_to_erasure': {
-      'en': 'Right to Erasure (SRDS §4.2.7)',
-      'ur': 'ڈیٹا مٹانے کا حق (SRDS §4.2.7)',
+      'en': 'Right to Erasure & Data Privacy',
+      'ur': 'ڈیٹا مٹانے اور رازداری کا حق',
     },
     'delete_all_data': {
       'en': 'Erase All Data',

@@ -927,7 +927,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                       ),
                     ),
                     Text(
-                      "SRDS §5.6.2 Pediatric Advisory",
+                      "Pediatric Clinical Advisory",
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,

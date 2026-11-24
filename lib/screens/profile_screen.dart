@@ -1070,7 +1070,7 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'On-Device Storage • SRDS §4.2.7',
+                          'On-Device Storage • Privacy Protected',
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
