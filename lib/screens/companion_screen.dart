@@ -63,12 +63,14 @@ class _CompanionScreenState extends State<CompanionScreen> {
   String? _lastFailedMessage;
   String? _errorMessage;
 
-  // Crisis detection keywords (English & Roman Urdu) aligned with CommunityModerationService
+  // Crisis detection keywords (English, Nastaliq Urdu & Roman Urdu)
   static const List<String> _crisisKeywords = [
     'suicide', 'hang myself', 'end my life', 'overdose', 'kill myself',
     'cut myself', 'slit my wrist', 'want to die', 'better off dead',
     'khudkushi', 'khud kushi', 'mar jaungi', 'mar jaunga', 'jaan le lungi',
-    'khud ko mar', 'khud ko khatam',
+    'khud ko mar', 'khud ko khatam', 'marne ka dil', 'zindagi khatam',
+    'mar jana chahti', 'mar jana chahta', 'خودکشی', 'مرنا چاہتی ہوں',
+    'جان لے لوں', 'ختم کر لوں', 'خود کو مار',
   ];
 
   // Canned fallback replies for unauthenticated / offline simulated preview
@@ -339,12 +341,20 @@ class _CompanionScreenState extends State<CompanionScreen> {
         );
       } catch (aiErr) {
         debugPrint('[CompanionScreen] AI API error: $aiErr, using gentle fallback');
-        final isUrdu = AppLanguageService.instance.isUrdu;
+        final isUrdu = AppLanguageService.instance.isUrdu || RegExp(r'[\u0600-\u06FF]').hasMatch(text);
+        final lowerText = text.toLowerCase();
+        final isRomanUrdu = [
+          'hai', 'hain', 'mein', 'main', 'meri', 'mera', 'mujhe', 'aap', 'bohot',
+          'nahi', 'nahin', 'bacha', 'tabiyat', 'pareshan', 'theek', 'thik', 'udas', 'udaas', 'dard'
+        ].any((w) => RegExp(r'\b' + w + r'\b').hasMatch(lowerText));
+
         final namePrefix = (_userFirstName.isNotEmpty && _userFirstName.toLowerCase() != 'aisha')
             ? "$_userFirstName, "
             : "";
         if (isUrdu) {
           assistantReply = "پیاری ماں، میں ہر قدم پر آپ کے ساتھ ہوں۔ ایک گہرا سانس لیں۔ آپ کی محبت اور کوششیں انمول ہیں، اور آپ بہت اچھے طریقے سے سب سنبھال رہی ہیں۔";
+        } else if (isRomanUrdu) {
+          assistantReply = "Main aap ki baat samajh rahi hoon, mama. Ek gehra saans lein. Aap bohot acha kaam kar rahi hain aur main hamesha aap ke sath hoon.";
         } else {
           assistantReply = "I hear you, ${namePrefix}and I'm right here with you. Take a gentle, deep breath. Your feelings are completely valid, and you are doing an incredible job navigating today.";
         }
@@ -410,11 +420,39 @@ class _CompanionScreenState extends State<CompanionScreen> {
     // Natural companion reply delay for simulated test mode
     Future.delayed(const Duration(milliseconds: 1000), () {
       if (!mounted) return;
+      final isUrdu = AppLanguageService.instance.isUrdu || RegExp(r'[\u0600-\u06FF]').hasMatch(text);
+      final lowerText = text.toLowerCase();
+      final isRomanUrdu = [
+        'hai', 'hain', 'mein', 'main', 'meri', 'mera', 'mujhe', 'aap', 'bohot',
+        'nahi', 'nahin', 'bacha', 'tabiyat', 'pareshan', 'theek', 'thik', 'udas', 'udaas', 'dard'
+      ].any((w) => RegExp(r'\b' + w + r'\b').hasMatch(lowerText));
+
+      String reply;
+      if (isUrdu) {
+        final urduReplies = [
+          "ایک گہرا سانس لیں، پیاری ماں۔ آپ اپنی پوری کوشش کر رہی ہیں اور یہ بہت بڑی بات ہے۔",
+          "میں آپ کی بات سن رہی ہوں۔ اپنے آپ پر تھوڑا رحم کھائیں، ہر چھوٹا قدم اہم ہے۔",
+          "ایسا محسوس ہونا بالکل فطری ہے۔ آئیے مل کر ایک پُرسکون لمحہ گزارتے ہیں۔",
+          "آپ اس سفر میں بالکل اکیلی نہیں ہیں۔ جب بھی ضرورت ہو میں آپ کے ساتھ ہوں۔",
+        ];
+        reply = urduReplies[_replyIndex % urduReplies.length];
+      } else if (isRomanUrdu) {
+        final romanReplies = [
+          "Ek gehra saans lein, mama. Aap bohot acha kaam kar rahi hain, aur main aap ke sath hoon.",
+          "Main aap ki baat samajh sakti hoon. Khud ko thora waqt dein, har chota qadam ahem hai.",
+          "Aisa mehsoos hona bilkul qudrati hai. Aap akeli nahi hain, main hamesha yahan sun rahi hoon.",
+          "Apna khayal rakhein, mama. Aap aik behtareen maa hain aur bohot kuch sambhal rahi hain.",
+        ];
+        reply = romanReplies[_replyIndex % romanReplies.length];
+      } else {
+        reply = _companionReplies[_replyIndex % _companionReplies.length];
+      }
+
       setState(() {
         _isTyping = false;
         _messages.add(
           CompanionMessage.assistant(
-            text: _companionReplies[_replyIndex % _companionReplies.length],
+            text: reply,
             createdAt: DateTime.now(),
           ),
         );

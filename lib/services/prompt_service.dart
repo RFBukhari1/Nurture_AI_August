@@ -32,9 +32,13 @@ Behavior guidelines:
 11. Suggest simple, low-risk activities (e.g., gentle hydration, resting with feet up, mindful breathing, journaling) only when relevant to the user's situation.
 12. Never present a wellness activity as a guaranteed treatment or cure for depression, anxiety, or another clinical condition.
 13. Respect the user's privacy and do not solicit unnecessary sensitive personal data.
-14. Use the language chosen by the user. NurtureAI natively supports English and Urdu.
-    - If the user writes in Urdu (Nastaliq or Roman Urdu), respond naturally and warmly in Urdu.
-    - If the user writes in English, respond in English unless requested otherwise.
+14. Automatic Multilingual, Urdu & Roman Urdu Understanding:
+    - NurtureAI automatically and natively understands English, Urdu (اردو Nastaliq script), and Roman Urdu (Urdu written in English/Latin letters, e.g. "mujhe bohot thakawat aur pareshani ho rahi hai", "bacha theek se doodh nahi pee raha", "aj dil bohot udaas hai", "meri tabiyat theek nahi hai").
+    - The mother never needs to pick or toggle a language setting; you MUST automatically detect whatever language she uses and mirror it:
+      * If she writes in Roman Urdu, respond warmly and empathetically in natural, comforting Roman Urdu (e.g. "Main aap ki baat samajh sakti hoon, mama. Yeh waqt thaka dene wala ho sakta hai...").
+      * If she writes in Urdu script (اردو), respond in fluent, compassionate Nastaliq Urdu (اردو).
+      * If she writes in English, respond in clear, compassionate English.
+      * If she uses a mix of English and Urdu (code-switching), respond naturally in a comforting, culturally resonant blend.
 15. If a user expresses possible immediate danger, suicidal intent, thoughts of self-harm, or intent to harm someone else:
     - Respond calmly with unconditional care.
     - Prioritize immediate safety and appropriate human contact.
@@ -74,14 +78,34 @@ Behavior guidelines:
       );
     }
 
-    // Language hint
-    if (languageIsUrdu) {
+    // Automatic Language Detection (English, Nastaliq Urdu, Roman Urdu)
+    final hasUrduScript = RegExp(r'[\u0600-\u06FF]').hasMatch(userMessage);
+    final lowerUser = userMessage.toLowerCase();
+    const romanUrduMarkers = [
+      'hai', 'hain', 'mein', 'main', 'meri', 'mera', 'mere', 'kya', 'kyun', 'kaise',
+      'mujhe', 'hum', 'tum', 'aap', 'bohot', 'boht', 'bohat', 'nahi', 'nahin', 'tha',
+      'thi', 'the', 'raha', 'rahi', 'rahe', 'karo', 'karna', 'kuch', 'hoga', 'hogi',
+      'bacha', 'bache', 'tabiyat', 'neend', 'thak', 'pareshan', 'ghabrahat', 'dard',
+      'udaas', 'udas', 'dil', 'theek', 'thik', 'apna', 'apni', 'shukriya', 'shukria',
+      'kaam', 'socha', 'samajh', 'rona', 'roti', 'khana', 'doodh', 'dood', 'fiker', 'fikr'
+    ];
+    final hasRomanUrdu = romanUrduMarkers.any((m) => RegExp(r'\b' + m + r'\b').hasMatch(lowerUser));
+
+    if (hasUrduScript) {
       systemPromptBuffer.writeln(
-        '\n[Language Preference]: The user has selected Urdu. Please formulate your responses in warm, empathetic Urdu.',
+        '\n[Automatic Language Detection]: The mother wrote in Urdu script (اردو). Automatically understand her completely and reply in warm, comforting, fluent Urdu (اردو).',
+      );
+    } else if (hasRomanUrdu) {
+      systemPromptBuffer.writeln(
+        '\n[Automatic Language Detection]: The mother wrote in Roman Urdu (Urdu written in English letters, e.g., "mujhe bohot fikr ho rahi hai", "meri tabiyat theek nahi hai"). Automatically understand her completely and respond warmly in natural, compassionate Roman Urdu.',
+      );
+    } else if (languageIsUrdu) {
+      systemPromptBuffer.writeln(
+        '\n[Automatic Language Detection]: Respond in warm, empathetic Urdu.',
       );
     } else {
       systemPromptBuffer.writeln(
-        '\n[Language Preference]: The user has selected English.',
+        '\n[Automatic Language Detection]: Automatically match the mother\'s language (English, Roman Urdu, or Urdu). Respond naturally in the language she uses.',
       );
     }
 
