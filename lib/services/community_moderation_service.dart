@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /// Categorized moderation decision according to NurtureAI Community safety requirements.
 enum ModerationDecision {
   safe,
@@ -11,20 +12,29 @@ enum ModerationDecision {
 }
 
 /// Backwards-compatible violation types according to SRDS specifications
+=======
+/// Categorized violation types according to SRDS specifications
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 enum ModerationViolationType {
   none,
   toxicity,
   selfHarmCrisis,
   identifyingPii,
   lengthExceeded,
+<<<<<<< HEAD
   needsReview,
   targetedThreat,
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 }
 
 /// Result of content moderation
 class ModerationResult {
   final bool isApproved;
+<<<<<<< HEAD
   final ModerationDecision decision;
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
   final ModerationViolationType violationType;
   final List<String> flaggedWords;
   final String? reason;
@@ -32,13 +42,17 @@ class ModerationResult {
 
   const ModerationResult({
     required this.isApproved,
+<<<<<<< HEAD
     this.decision = ModerationDecision.safe,
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     this.violationType = ModerationViolationType.none,
     this.flaggedWords = const [],
     this.reason,
     this.isCrisisRelated = false,
   });
 
+<<<<<<< HEAD
   static const ModerationResult approved = ModerationResult(
     isApproved: true,
     decision: ModerationDecision.safe,
@@ -59,6 +73,18 @@ class ModerationResult {
 /// - Holds ambiguous or borderline messages for review.
 /// - Connects users in acute personal distress to supportive crisis care with dignity.
 /// - Strictly guards user anonymity by blocking PII (phone numbers, emails, social handles).
+=======
+  static const ModerationResult approved = ModerationResult(isApproved: true);
+}
+
+/// Automated string-matching moderation engine for "The Village" community feed.
+/// 
+/// Complies with:
+/// - SRDS §3.1.5: Predefined list of prohibited terms before publishing.
+/// - SRDS §4.2.3: Identity Anonymization (strict prohibition of PII / personal identifying info).
+/// - SRDS §5.4.5: Pattern matching for Toxic & Identifying terms.
+/// - Bilingual support: English and Roman Urdu cultural terms.
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 class CommunityModerationService {
   CommunityModerationService._();
   static final CommunityModerationService instance = CommunityModerationService._();
@@ -69,6 +95,10 @@ class CommunityModerationService {
     caseSensitive: false,
   );
 
+<<<<<<< HEAD
+=======
+  // Pakistan & International phone numbers (03xx-xxxxxxx, +92xxxxxxxxxx, standard xxx-xxx-xxxx, 10-12 digit sequences)
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
   static final RegExp _phoneRegex = RegExp(
     r'(\+?92[-\s]?|0)3\d{2}[-\s]?\d{7}\b|(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b|\b\d{10,12}\b',
   );
@@ -77,6 +107,7 @@ class CommunityModerationService {
     r'@[a-zA-Z0-9_]{3,}',
   );
 
+<<<<<<< HEAD
   // --- 2. Harmful Directive Encouragement / Self-Harm Instruction Patterns ---
   // Content directing, pressuring, or instructing another person to kill or hurt themselves
   static final List<RegExp> _harmfulEncouragementPatterns = [
@@ -177,22 +208,62 @@ class CommunityModerationService {
       return const ModerationResult(
         isApproved: false,
         decision: ModerationDecision.emptyContent,
+=======
+  // --- 2. Crisis & Self-Harm Patterns (English & Roman Urdu) ---
+  static final List<String> _crisisKeywords = [
+    'suicide', 'hang myself', 'end my life', 'overdose', 'kill myself',
+    'cut myself', 'slit my wrist', 'want to die', 'better off dead',
+    // Roman Urdu
+    'khudkushi', 'khud kushi', 'mar jaungi', 'mar jaunga', 'jaan le lungi',
+    'khud ko mar', 'khud ko khatam',
+  ];
+
+  // --- 3. Toxicity, Harassment, & Abusive Terms (English & Roman Urdu) ---
+  static final List<String> _toxicKeywords = [
+    // English harassment & maternal shaming
+    'hate', 'ugly', 'stupid', 'idiot', 'shut up', 'loser', 'kill yourself',
+    'worthless', 'disgusting', 'awful mother', 'bad mother', 'terrible mom',
+    'failure as a mother', 'horrible mom', 'unfit mother', 'trash',
+    'bitch', 'asshole', 'bastard', 'crap', 'shit', 'fuck', 'whore', 'slut',
+
+    // Roman Urdu toxicity
+    'bakwas', 'pagal', 'jahil', 'kutti', 'kamina', 'kaminey', 'kanjar',
+    'sharam karo', 'buri maa', 'gandi aurat', 'lanat', 'mar jao',
+  ];
+
+  /// Checks if the provided text adheres to community safety and anonymization rules.
+  ModerationResult evaluate(String content, {int maxLength = 2000}) {
+    final trimmed = content.trim();
+    if (trimmed.isEmpty) {
+      return const ModerationResult(
+        isApproved: false,
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         violationType: ModerationViolationType.toxicity,
         reason: 'Post content cannot be empty.',
       );
     }
 
+<<<<<<< HEAD
     // Step 2: Length check
     if (trimmed.length > maxLength) {
       return ModerationResult(
         isApproved: false,
         decision: ModerationDecision.lengthExceeded,
+=======
+    if (trimmed.length > maxLength) {
+      return ModerationResult(
+        isApproved: false,
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         violationType: ModerationViolationType.lengthExceeded,
         reason: 'Content exceeds the maximum limit of $maxLength characters.',
       );
     }
 
+<<<<<<< HEAD
     // Step 3: PII Anonymity Check (SRDS 4.2.3 & 5.4.5)
+=======
+    // Step 1: Scan for Personally Identifiable Information (PII) per SRDS 4.2.3 & 5.4.5
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     final List<String> foundPii = [];
     if (_emailRegex.hasMatch(trimmed)) {
       foundPii.add('Email Address');
@@ -207,7 +278,10 @@ class CommunityModerationService {
     if (foundPii.isNotEmpty) {
       return ModerationResult(
         isApproved: false,
+<<<<<<< HEAD
         decision: ModerationDecision.identifyingPii,
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         violationType: ModerationViolationType.identifyingPii,
         flaggedWords: foundPii,
         reason: 'To protect your privacy and maintain strict anonymity in The Village, personal contact details (phone numbers, emails, handles) cannot be shared.',
@@ -216,6 +290,7 @@ class CommunityModerationService {
 
     final lower = trimmed.toLowerCase();
 
+<<<<<<< HEAD
     // Step 4: Harmful Directive Encouragement / Self-Harm Instruction Check (HIGH PRIORITY)
     for (final pattern in _harmfulEncouragementPatterns) {
       if (pattern.hasMatch(lower)) {
@@ -267,10 +342,38 @@ class CommunityModerationService {
             isCrisisRelated: true,
             reason: 'Your safety is our priority. If you are experiencing overwhelming thoughts of self-harm or need immediate support, please reach out to our emergency crisis helpline or a trusted healthcare professional.',
           );
+=======
+    // Step 2: Scan for Crisis & Self-Harm Indicators
+    final List<String> foundCrisis = [];
+    for (final word in _crisisKeywords) {
+      if (lower.contains(word)) {
+        foundCrisis.add(word);
+      }
+    }
+
+    if (foundCrisis.isNotEmpty) {
+      return ModerationResult(
+        isApproved: false,
+        violationType: ModerationViolationType.selfHarmCrisis,
+        isCrisisRelated: true,
+        flaggedWords: foundCrisis,
+        reason: 'Your post mentions thoughts of self-harm. We care about your safety—please reach out to our emergency crisis support.',
+      );
+    }
+
+    // Step 3: Scan for Toxic / Harassing / Prohibited Terms (English & Roman Urdu)
+    final List<String> foundToxic = [];
+    for (final word in _toxicKeywords) {
+      final pattern = RegExp(r'\b' + RegExp.escape(word) + r'\b', caseSensitive: false);
+      if (pattern.hasMatch(lower) || lower.contains(word)) {
+        if (!foundToxic.contains(word)) {
+          foundToxic.add(word);
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         }
       }
     }
 
+<<<<<<< HEAD
     // Step 8: Severe Profane Slurs Check
     final List<String> foundSlurs = [];
     for (final slur in _severeAbuseSlurs) {
@@ -290,6 +393,17 @@ class CommunityModerationService {
     }
 
     // Step 9: Content is SAFE (including expressions of sadness, pain, hurt, depression, venting)
+=======
+    if (foundToxic.isNotEmpty) {
+      return ModerationResult(
+        isApproved: false,
+        violationType: ModerationViolationType.toxicity,
+        flaggedWords: foundToxic,
+        reason: 'Your post contains terms that may violate community safety and respect guidelines.',
+      );
+    }
+
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     return ModerationResult.approved;
   }
 }

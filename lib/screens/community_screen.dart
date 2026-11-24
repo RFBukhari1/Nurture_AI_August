@@ -138,6 +138,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         } else if (result.violationType == ModerationViolationType.identifyingPii) {
           title = "Privacy Protection 🔒";
           icon = "🛡️ ";
+<<<<<<< HEAD
         } else if (result.decision == ModerationDecision.needsReview) {
           title = "Needs More Context 💬";
           icon = "💬 ";
@@ -145,6 +146,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
             result.decision == ModerationDecision.targetedThreat) {
           title = "Safety & Support 🛡️";
           icon = "🛡️ ";
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         }
 
         return AlertDialog(
@@ -170,15 +173,23 @@ class _CommunityScreenState extends State<CommunityScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
+<<<<<<< HEAD
                 result.reason ?? "Your message could not be published.",
+=======
+                result.reason ?? "Your post could not be published.",
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 13.5,
                   color: const Color(0xFF2C3E2D),
                   height: 1.4,
                 ),
               ),
+<<<<<<< HEAD
               if (result.flaggedWords.isNotEmpty &&
                   result.violationType == ModerationViolationType.identifyingPii) ...[
+=======
+              if (result.flaggedWords.isNotEmpty) ...[
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -188,7 +199,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     border: Border.all(color: const Color(0xFFDC6A73).withValues(alpha: 0.35)),
                   ),
                   child: Text(
+<<<<<<< HEAD
                     "Detected personal details: ${result.flaggedWords.join(', ')}",
+=======
+                    result.violationType == ModerationViolationType.identifyingPii
+                        ? "Detected personal details: ${result.flaggedWords.join(', ')}"
+                        : "Flagged terms: ${result.flaggedWords.join(', ')}",
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12.5,
                       fontWeight: FontWeight.bold,
@@ -203,9 +220,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     ? "If you or your baby are in danger or feeling overwhelmed, please know you are never alone. Professional, confidential support is available 24/7."
                     : (result.violationType == ModerationViolationType.identifyingPii
                         ? "To maintain absolute safety from social stigma and protect your confidentiality, The Village never displays phone numbers, emails, or personal identifiers."
+<<<<<<< HEAD
                         : (result.decision == ModerationDecision.needsReview
                             ? "Please review your message or request moderation if you feel this was flagged in error."
                             : "The Village is an emotionally supportive space for all mothers. We encourage open discussions of difficult feelings while keeping everyone safe.")),
+=======
+                        : "The Village is an emotionally safe space for all mothers. Please rephrase your thoughts to adhere to our supportive community guidelines."),
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 12,
                   fontStyle: FontStyle.italic,
@@ -256,6 +277,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   void _showReportDialog(CommunityPost post) {
     final messenger = ScaffoldMessenger.of(context);
+<<<<<<< HEAD
     String selectedReason = "Encouragement of self-harm or suicide";
     final reasons = [
       "Encouragement of self-harm or suicide",
@@ -265,6 +287,15 @@ class _CommunityScreenState extends State<CommunityScreen> {
       "Sharing personal contact details (PII)",
       "Harmful or unsafe medical advice",
       "Other harmful behavior",
+=======
+    String selectedReason = "Harassment or disrespect";
+    final reasons = [
+      "Harassment or disrespect",
+      "Harmful or unsafe medical advice",
+      "Inappropriate or abusive language",
+      "Self-harm or crisis concern",
+      "Spam or unwanted advertising",
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     ];
 
     showDialog(
@@ -359,9 +390,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   ),
                   onPressed: () async {
                     Navigator.pop(ctx);
+<<<<<<< HEAD
                     await CommunityService.instance.reportContent(
                       targetType: 'post',
                       targetId: post.id,
+=======
+                    await CommunityService.instance.reportPost(
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                       postId: post.id,
                       reason: selectedReason,
                     );
@@ -370,8 +405,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     }
                     messenger.showSnackBar(
                       SnackBar(
+<<<<<<< HEAD
                         width: 340,
                         backgroundColor: const Color(0xFF2C3E2D),
+=======
+        width: 340,
+        backgroundColor: const Color(0xFF2C3E2D),
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                         behavior: SnackBarBehavior.floating,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -402,6 +442,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
+<<<<<<< HEAD
   void _showReportCommentDialog(CommunityPost post, CommunityComment comment) {
     final messenger = ScaffoldMessenger.of(context);
     String selectedReason = "Encouragement of self-harm or suicide";
@@ -701,6 +742,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
   void _showEditPostDialog(CommunityPost post) {
     final controller = TextEditingController(text: post.content);
     showDialog(
@@ -2299,6 +2342,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                             child: Text("Delete", style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFFDC6A73))),
                                           ),
                                         ],
+<<<<<<< HEAD
                                       )
                                     else
                                       PopupMenuButton<String>(
@@ -2325,6 +2369,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                             ),
                                           ),
                                         ],
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                       ),
                                   ],
                                 ),
@@ -2446,6 +2492,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                                                   child: Text("Delete", style: GoogleFonts.plusJakartaSans(fontSize: 11, color: const Color(0xFFDC6A73))),
                                                                 ),
                                                               ],
+<<<<<<< HEAD
                                                             )
                                                           else
                                                             PopupMenuButton<String>(
@@ -2472,6 +2519,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                                                   ),
                                                                 ),
                                                               ],
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                                             ),
                                                         ],
                                                       ),

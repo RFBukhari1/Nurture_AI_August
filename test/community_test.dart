@@ -210,6 +210,7 @@ void main() {
       expect(result.isApproved, isFalse);
       expect(result.violationType, ModerationViolationType.toxicity);
     });
+<<<<<<< HEAD
 
     test('Verification Matrix: Allows emotionally difficult and support posts without keyword censorship', () {
       final allowedMessages = [
@@ -398,5 +399,7 @@ void main() {
       expect(restoredFromCache.commentCount, 1);
       expect(restoredFromCache.comments.first.authorId, accountBUid);
     });
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
   });
 }
