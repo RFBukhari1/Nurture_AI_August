@@ -1,0 +1,178 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: check authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // ==========================================
+    // PHONE ACCOUNTS — BACKEND-ONLY (NO CLIENT ACCESS)
+    // ==========================================
+    // This collection stores phone/password credential mappings.
+    // It MUST never be readable or writable by Flutter clients.
+    // Only Firebase Admin SDK (Cloud Functions) can access it.
+    match /phone_accounts/{phone} {
+      allow read, write: if false;
+    }
+
+    // ==========================================
+    // USER PROFILES & PRIVATE DATA — users/{userId}
+    // ==========================================
+    // Only the authenticated user can read/write their own profile and private subcollections.
+    match /users/{userId} {
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+
+      match /{document=**} {
+        allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      }
+    }
+
+    // ==========================================
+    // COMMUNITY POSTS, LIKES, COMMENTS & REPLIES
+    // ==========================================
+
+    match /posts/{postId} {
+      // All authenticated users can read shared Community posts
+      allow read: if isAuthenticated();
+
+      // Only authenticated users can create posts with their own UID, zero initial counts, and valid content length
+      allow create: if isAuthenticated()
+                    && request.resource.data.authorId == request.auth.uid
+                    && request.resource.data.content is string
+                    && request.resource.data.content.size() > 0
+                    && request.resource.data.content.size() <= 2000
+                    && request.resource.data.likeCount == 0
+                    && request.resource.data.commentCount == 0
+                    && request.resource.data.isEdited == false;
+
+      // Update rules:
+      // 1. Author can update content (authorId cannot be changed / impersonated).
+      // 2. Other authenticated users can only update engagement counters (likeCount, commentCount, reaction counts).
+      allow update: if isAuthenticated() && (
+        (resource.data.authorId == request.auth.uid
+         && request.resource.data.authorId == request.auth.uid
+         && request.resource.data.content is string
+         && request.resource.data.content.size() > 0
+         && request.resource.data.content.size() <= 2000)
+        || (request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['likeCount', 'commentCount', 'supportCount', 'congratsCount', 'sameCount'])
+            && request.resource.data.authorId == resource.data.authorId
+            && request.resource.data.content == resource.data.content)
+      );
+
+      // Only the author can delete their own post
+      allow delete: if isAuthenticated() && resource.data.authorId == request.auth.uid;
+
+      // Subcollection: likes/{userId}
+      match /likes/{userId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated()
+                      && request.auth.uid == userId
+                      && request.resource.data.userId == userId;
+        allow delete: if isAuthenticated() && request.auth.uid == userId;
+        allow update: if false;
+      }
+
+      // Subcollection: comments/{commentId}
+      match /comments/{commentId} {
+        allow read: if isAuthenticated();
+
+        allow create: if isAuthenticated()
+                      && request.resource.data.authorId == request.auth.uid
+                      && request.resource.data.content is string
+                      && request.resource.data.content.size() > 0
+                      && request.resource.data.content.size() <= 1000
+                      && request.resource.data.replyCount == 0
+                      && request.resource.data.isEdited == false;
+
+        allow update: if isAuthenticated() && (
+          (resource.data.authorId == request.auth.uid
+           && request.resource.data.authorId == request.auth.uid
+           && request.resource.data.content is string
+           && request.resource.data.content.size() > 0
+           && request.resource.data.content.size() <= 1000)
+          || (request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['replyCount'])
+              && request.resource.data.authorId == resource.data.authorId
+              && request.resource.data.content == resource.data.content)
+        );
+
+        allow delete: if isAuthenticated() && (
+          resource.data.authorId == request.auth.uid
+          || get(/databases/$(database)/documents/posts/$(postId)).data.authorId == request.auth.uid
+        );
+
+        // Subcollection: replies/{replyId}
+        match /replies/{replyId} {
+          allow read: if isAuthenticated();
+
+          allow create: if isAuthenticated()
+                        && request.resource.data.authorId == request.auth.uid
+                        && request.resource.data.content is string
+                        && request.resource.data.content.size() > 0
+                        && request.resource.data.content.size() <= 1000
+                        && request.resource.data.isEdited == false;
+
+          allow update: if isAuthenticated()
+                        && resource.data.authorId == request.auth.uid
+                        && request.resource.data.authorId == request.auth.uid
+                        && request.resource.data.content is string
+                        && request.resource.data.content.size() > 0
+                        && request.resource.data.content.size() <= 1000;
+
+          allow delete: if isAuthenticated() && (
+            resource.data.authorId == request.auth.uid
+            || get(/databases/$(database)/documents/posts/$(postId)/comments/$(commentId)).data.authorId == request.auth.uid
+            || get(/databases/$(database)/documents/posts/$(postId)).data.authorId == request.auth.uid
+          );
+        }
+      }
+    }
+
+    // Collection Group query for user's own comments across all posts
+    match /{path=**}/comments/{commentId} {
+      allow read: if isAuthenticated();
+    }
+
+    // ==========================================
+    // COMMUNITY CONTENT REPORTS
+    // ==========================================
+    match /reports/{reportId} {
+      // Ordinary users can only read their own reports
+      allow read: if isAuthenticated() && resource.data.reporterUid == request.auth.uid;
+
+      // Authenticated users can submit a report with their own UID as reporterUid
+      allow create: if isAuthenticated()
+                    && request.resource.data.reporterUid == request.auth.uid
+                    && request.resource.data.targetId is string
+                    && request.resource.data.targetType in ['post', 'comment', 'reply']
+                    && request.resource.data.reason is string;
+
+      // Users cannot edit or delete submitted reports
+      allow update, delete: if false;
+    }
+
+    // ==========================================
+    // JOURNAL ENTRIES — journal_entries/{userId}/...
+    // ==========================================
+    // Only the authenticated user can read/write their own journal entries.
+    match /journal_entries/{userId}/{document=**} {
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // ==========================================
+    // PERSONAL CONTACTS — personal_contacts/{userId}/...
+    // ==========================================
+    match /personal_contacts/{userId}/{document=**} {
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Default fallback: Disallow anything not explicitly permitted
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

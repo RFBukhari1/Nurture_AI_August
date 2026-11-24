@@ -1,0 +1,739 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'home_dashboard_screen.dart';
+import 'epds_quiz_screen.dart';
+import 'activities_screen.dart';
+import 'crisis_contacts_screen.dart';
+import '../models/epds_assessment.dart';
+import '../services/epds_scoring_service.dart';
+
+/// Screen showing the results of the EPDS quiz.
+/// Conforms to the 430x932 constraint layout of the project, using a warm
+/// botanical theme, custom animated gauge, and actionable next steps.
+class EpdsResultScreen extends StatefulWidget {
+  final EpdsAssessment? assessment;
+  final int totalScore;
+  final int anxietyScore;
+  final int q10Score;
+
+  const EpdsResultScreen({
+    super.key,
+    this.assessment,
+    required this.totalScore,
+    required this.anxietyScore,
+    required this.q10Score,
+  });
+
+  @override
+  State<EpdsResultScreen> createState() => _EpdsResultScreenState();
+}
+
+class _EpdsResultScreenState extends State<EpdsResultScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _animController;
+  late Animation<double> _scoreAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      duration: const Duration(milliseconds: 1500),
+      vsync: this,
+    );
+
+    _scoreAnimation = Tween<double>(
+      begin: 0,
+      end: widget.totalScore.toDouble(),
+    ).animate(CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeOutBack,
+    ));
+
+    _animController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  void _restartQuiz() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (context) => const EpdsQuizScreen(),
+      ),
+    );
+  }
+
+  void _goToDashboard() {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (context) => const HomeDashboardScreen(),
+        ),
+        (route) => false,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const backgroundColor = Color(0xFFFAF6EE);
+
+    // Determine score & clinical risk classification from assessment or props
+    final int score = widget.assessment?.totalScore ?? widget.totalScore;
+    final int q10 = widget.assessment?.item10Score ?? widget.q10Score;
+    final EpdsRiskLevel riskLevel = widget.assessment?.riskLevel ??
+        EpdsScoringService.classifyRisk(totalScore: score, item10Score: q10);
+    final bool hasQ10Flag = q10 > 0 || riskLevel == EpdsRiskLevel.critical;
+
+    String categoryTitle;
+    String description;
+    Color alertBgColor;
+    Color alertTextColor;
+    Color themeColor;
+
+    switch (riskLevel) {
+      case EpdsRiskLevel.critical:
+        categoryTitle = "Critical Risk";
+        description =
+            "Your responses indicate thoughts of self-harm. Please know that your life and safety are deeply valued, and you do not have to carry this alone. Immediate, compassionate support is available.";
+        alertBgColor = const Color(0xFFFFF0F1);
+        alertTextColor = const Color(0xFFB32631);
+        themeColor = const Color(0xFFB32631);
+        break;
+      case EpdsRiskLevel.high:
+        categoryTitle = "High Risk";
+        description =
+            "Your score indicates significant feelings of distress or depression. You are not alone, mama. We strongly encourage speaking with a healthcare professional, OB/GYN, or therapist who can provide caring support.";
+        alertBgColor = const Color(0xFFFDF1F2);
+        alertTextColor = const Color(0xFFB32631);
+        themeColor = const Color(0xFFDC6A73);
+        break;
+      case EpdsRiskLevel.moderate:
+        categoryTitle = "Moderate Risk";
+        description =
+            "Your score indicates mild to moderate symptoms of distress. Feeling overwhelmed is very common postpartum. Sharing your feelings with a trusted partner, friend, or provider is a healthy and brave step.";
+        alertBgColor = const Color(0xFFFEF7E5);
+        alertTextColor = const Color(0xFF825D00);
+        themeColor = const Color(0xFFDCB765);
+        break;
+      case EpdsRiskLevel.low:
+        categoryTitle = "Low Risk";
+        description =
+            "Your responses suggest low symptoms of distress or depression. You are doing a wonderful job, mama! Continue taking regular moments for your self-care and rest.";
+        alertBgColor = const Color(0xFFE8F3E5);
+        alertTextColor = const Color(0xFF386330);
+        themeColor = const Color(0xFF5A7258);
+        break;
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFECE7DF),
+      body: Center(
+        child: Container(
+          constraints: const BoxConstraints(
+            maxWidth: 430,
+            maxHeight: 932,
+          ),
+          width: double.infinity,
+          height: double.infinity,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 25,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              // BACKGROUND DECORATIONS
+              // Left side blob
+              Positioned(
+                top: -30,
+                left: -30,
+                width: 320,
+                height: 320,
+                child: Opacity(
+                  opacity: 0.35,
+                  child: IgnorePointer(
+                    child: Image.asset(
+                      'assets/images/organic_blobs.png',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.topLeft,
+                    ),
+                  ),
+                ),
+              ),
+              // Top Right botanical leaves
+              Positioned(
+                top: 20,
+                right: -10,
+                height: 230,
+                child: IgnorePointer(
+                  child: Image.asset(
+                    'assets/images/botanical_leaves.png',
+                    fit: BoxFit.contain,
+                    alignment: Alignment.topRight,
+                  ),
+                ),
+              ),
+              // Bottom Right blob
+              Positioned(
+                bottom: -40,
+                right: -40,
+                width: 300,
+                height: 300,
+                child: Opacity(
+                  opacity: 0.25,
+                  child: IgnorePointer(
+                    child: Image.asset(
+                      'assets/images/organic_blobs.png',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomRight,
+                    ),
+                  ),
+                ),
+              ),
+
+              // MAIN CONTAINER FOR CONTENT
+              SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Top Bar with back button
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                      child: GestureDetector(
+                        onTap: _goToDashboard,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              color: Color(0xFF2C302E),
+                              size: 17,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Title
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "assessment",
+                            style: GoogleFonts.cormorantGaramond(
+                              fontSize: 34,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF2C302E),
+                              height: 1.05,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          Text(
+                            "results",
+                            style: GoogleFonts.cormorantGaramond(
+                              fontSize: 34,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF2C302E),
+                              height: 1.05,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Scrollable area for Results Content
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10),
+                        child: Column(
+                          children: [
+                            // GAUGE CARD
+                            Container(
+                              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(28),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                children: [
+                                  // Custom Animated Score Gauge
+                                  AnimatedBuilder(
+                                    animation: _scoreAnimation,
+                                    builder: (context, child) {
+                                      return SizedBox(
+                                        width: 190,
+                                        height: 140,
+                                        child: CustomPaint(
+                                          painter: _EpdsScoreGaugePainter(
+                                            score: _scoreAnimation.value,
+                                            themeColor: themeColor,
+                                          ),
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.end,
+                                            children: [
+                                              Text(
+                                                _scoreAnimation.value.toStringAsFixed(0),
+                                                style: GoogleFonts.cormorantGaramond(
+                                                  fontSize: 48,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: const Color(0xFF2C302E),
+                                                  height: 0.9,
+                                                ),
+                                              ),
+                                              Text(
+                                                "out of 30",
+                                                style: GoogleFonts.plusJakartaSans(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: const Color(0xFF8F9490),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 14),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+
+                                  // Category Tag
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: alertBgColor,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: alertTextColor.withValues(alpha: 0.15),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      categoryTitle,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: alertTextColor,
+                                      ),
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 16),
+
+                                  // Tailored description
+                                  Text(
+                                    description,
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 13.5,
+                                      height: 1.45,
+                                      color: const Color(0xFF555C57),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            // URGENT SAFETY ALERT (Flagged Q10 > 0)
+                            if (hasQ10Flag) ...[
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.all(18),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF0F1),
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: const Color(0xFFFDBEC3),
+                                    width: 1.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFFDC6A73).withValues(alpha: 0.08),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.info_outline_rounded,
+                                          color: Color(0xFFB32631),
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          "Immediate Support Available",
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.bold,
+                                            color: const Color(0xFFB32631),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      "We noticed you indicated experiencing thoughts of harming yourself. Please know that your life and safety are incredibly important. You do not have to walk through this alone.",
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 12.5,
+                                        height: 1.4,
+                                        color: const Color(0xFF5A1A20),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: GestureDetector(
+                                            onTap: () {
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (context) => const CrisisContactsScreen(),
+                                                ),
+                                              );
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(vertical: 10),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFB32631),
+                                                borderRadius: BorderRadius.circular(18),
+                                              ),
+                                              child: Center(
+                                                child: Text(
+                                                  "Get Immediate Help",
+                                                  style: GoogleFonts.plusJakartaSans(
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: GestureDetector(
+                                            onTap: () {
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (context) => const CrisisContactsScreen(),
+                                                ),
+                                              );
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(vertical: 10),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius: BorderRadius.circular(18),
+                                                border: Border.all(
+                                                  color: const Color(0xFFB32631),
+                                                  width: 1.2,
+                                                ),
+                                              ),
+                                              child: Center(
+                                                child: Text(
+                                                  "Talk to Expert",
+                                                  style: GoogleFonts.plusJakartaSans(
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: const Color(0xFFB32631),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+
+                            const SizedBox(height: 18),
+
+                            // RECOMMENDED ACTIVITIES BUTTON
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (context) => const ActivitiesScreen(),
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(18),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF5A7258),
+                                  borderRadius: BorderRadius.circular(24),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF5A7258).withValues(alpha: 0.22),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.18),
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: const Icon(
+                                        Icons.spa_rounded,
+                                        color: Colors.white,
+                                        size: 26,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "Recommended Activities",
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            "Calming exercises & mindfulness for you",
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 12,
+                                              color: Colors.white.withValues(alpha: 0.88),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      color: Colors.white,
+                                      size: 16,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 18),
+
+                            // Subtle 1-line disclaimer
+                            Center(
+                              child: Text(
+                                "Note: EPDS is an emotional screening tool, not a clinical diagnosis.",
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11,
+                                  color: const Color(0xFF8F9490),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 20),
+
+                            // BOTTOM BUTTONS ROW
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: _restartQuiz,
+                                    style: OutlinedButton.styleFrom(
+                                      side: const BorderSide(color: Color(0xFF5A7258), width: 1.5),
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(24),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      "Retake Assessment",
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFF5A7258),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: ElevatedButton(
+                                    onPressed: _goToDashboard,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF5A7258),
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(24),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      "Done",
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Custom painter for rendering the circular/arc EPDS gauge dial with a tick track.
+class _EpdsScoreGaugePainter extends CustomPainter {
+  final double score;
+  final Color themeColor;
+
+  const _EpdsScoreGaugePainter({
+    required this.score,
+    required this.themeColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height - 20);
+    final radius = size.width * 0.44;
+
+    // Angle configs:
+    // Gauge starts on the bottom-left at 140 degrees, and sweeps to bottom-right (260 degrees total sweep).
+    const startAngle = 140.0 * math.pi / 180.0;
+    const sweepAngle = 260.0 * math.pi / 180.0;
+
+    // 1. Draw Background Track (Muted Greyish/Sage)
+    final bgPaint = Paint()
+      ..color = const Color(0xFFECE7DF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 14
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      sweepAngle,
+      false,
+      bgPaint,
+    );
+
+    // 2. Draw Active Score Arc
+    // Calculate fraction of score
+    final double fraction = (score / 30.0).clamp(0.0, 1.0);
+    final double activeSweep = sweepAngle * fraction;
+
+    if (activeSweep > 0.0) {
+      final activePaint = Paint()
+        ..color = themeColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 14
+        ..strokeCap = StrokeCap.round;
+
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        startAngle,
+        activeSweep,
+        false,
+        activePaint,
+      );
+
+      // Draw a subtle highlighted glowing node at the tip of the swept arc
+      final tipAngle = startAngle + activeSweep;
+      final tipX = center.dx + radius * math.cos(tipAngle);
+      final tipY = center.dy + radius * math.sin(tipAngle);
+
+      final nodePaint = Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.fill;
+
+      canvas.drawCircle(Offset(tipX, tipY), 5, nodePaint);
+    }
+
+    // 3. Draw tick scale marks along the arc for detail styling
+    final tickPaint = Paint()
+      ..color = const Color(0xFF8F9490).withValues(alpha: 0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    const totalTicks = 7; // every 5 points (0, 5, 10, 15, 20, 25, 30)
+    for (int i = 0; i < totalTicks; i++) {
+      final tickAngle = startAngle + (sweepAngle * (i / (totalTicks - 1)));
+      // Outer tick point
+      final oX = center.dx + (radius + 12) * math.cos(tickAngle);
+      final oY = center.dy + (radius + 12) * math.sin(tickAngle);
+      // Inner tick point
+      final iX = center.dx + (radius + 6) * math.cos(tickAngle);
+      final iY = center.dy + (radius + 6) * math.sin(tickAngle);
+
+      canvas.drawLine(Offset(iX, iY), Offset(oX, oY), tickPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _EpdsScoreGaugePainter oldDelegate) {
+    return oldDelegate.score != score || oldDelegate.themeColor != themeColor;
+  }
+}
