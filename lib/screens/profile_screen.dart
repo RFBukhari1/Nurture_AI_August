@@ -53,12 +53,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         PageRouteBuilder(
           pageBuilder: (context, animation, secondaryAnimation) =>
               const HomeDashboardScreen(),
-<<<<<<< HEAD
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-=======
           transitionsBuilder:
               (context, animation, secondaryAnimation, child) {
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
             return FadeTransition(opacity: animation, child: child);
           },
           transitionDuration: const Duration(milliseconds: 200),
@@ -72,13 +68,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFFFAF6EE),
-<<<<<<< HEAD
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-=======
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(28),
         ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         title: Text(
           'log out?',
           style: GoogleFonts.cormorantGaramond(
@@ -111,13 +103,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (context.mounted) {
                 Navigator.pop(context);
                 Navigator.of(context).pushAndRemoveUntil(
-<<<<<<< HEAD
-                  MaterialPageRoute(builder: (context) => const SplashScreen()),
-=======
                   MaterialPageRoute(
                     builder: (context) => const SplashScreen(),
                   ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                   (route) => false,
                 );
               }
@@ -132,13 +120,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             child: Text(
               'Log Out',
-<<<<<<< HEAD
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
-=======
               style: GoogleFonts.plusJakartaSans(
                 fontWeight: FontWeight.bold,
               ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
             ),
           ),
         ],
@@ -157,13 +141,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         SnackBar(
           width: 340,
           behavior: SnackBarBehavior.floating,
-<<<<<<< HEAD
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-=======
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
           backgroundColor: const Color(0xFF2C3E2D),
           content: Row(
             children: [
@@ -179,14 +157,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Expanded(
                 child: Text(
                   'Generating printable A4 Clinical Summary...',
-<<<<<<< HEAD
-                  style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white,
-                    fontSize: 13,
-                  ),
-=======
                   style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 ),
               ),
             ],
@@ -290,14 +261,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: const Color(0xFFECE7DF),
       body: Center(
         child: Container(
-<<<<<<< HEAD
-          constraints: const BoxConstraints(maxWidth: 430, maxHeight: 932),
-=======
           constraints: const BoxConstraints(
             maxWidth: 430,
             maxHeight: 932,
           ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
           width: double.infinity,
           height: double.infinity,
           clipBehavior: Clip.antiAlias,
@@ -370,14 +337,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               // LAYER 3: Foreground Content & Interactive Navigation
               SafeArea(
                 child: Padding(
-<<<<<<< HEAD
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 28.0,
-                    vertical: 16.0,
-                  ),
-=======
                   padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 16.0),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -453,13 +413,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           borderRadius: BorderRadius.circular(28),
                           boxShadow: [
                             BoxShadow(
-<<<<<<< HEAD
-                              color: const Color(
-                                0xFFE07A7F,
-                              ).withValues(alpha: 0.35),
-=======
                               color: const Color(0xFFE07A7F).withValues(alpha: 0.35),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                               blurRadius: 12,
                               offset: const Offset(0, 4),
                             ),
@@ -504,14 +458,10 @@ class _ProfileOptionTile extends StatefulWidget {
   final _ProfileOptionItem item;
   final VoidCallback onTap;
 
-<<<<<<< HEAD
-  const _ProfileOptionTile({required this.item, required this.onTap});
-=======
   const _ProfileOptionTile({
     required this.item,
     required this.onTap,
   });
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 
   @override
   State<_ProfileOptionTile> createState() => _ProfileOptionTileState();
@@ -541,14 +491,10 @@ class _ProfileOptionTileState extends State<_ProfileOptionTile> {
                 ? Colors.white
                 : const Color(0x66FFFFFF), // Warm translucent cream
             borderRadius: BorderRadius.circular(22.0),
-<<<<<<< HEAD
-            border: Border.all(color: const Color(0x1F233B27), width: 1.0),
-=======
             border: Border.all(
               color: const Color(0x1F233B27),
               width: 1.0,
             ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: _isPressed ? 0.05 : 0.02),
@@ -559,15 +505,11 @@ class _ProfileOptionTileState extends State<_ProfileOptionTile> {
           ),
           child: Row(
             children: [
-<<<<<<< HEAD
-              Icon(widget.item.icon, color: const Color(0xFF233B27), size: 24),
-=======
               Icon(
                 widget.item.icon,
                 color: const Color(0xFF233B27),
                 size: 24,
               ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
               const SizedBox(width: 16),
               Expanded(
                 child: Text(
@@ -605,14 +547,10 @@ class _ProfileAvatarWidget extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFFAF6EE),
         shape: BoxShape.circle,
-<<<<<<< HEAD
-        border: Border.all(color: const Color(0xFFE4DCD0), width: 1.5),
-=======
         border: Border.all(
           color: const Color(0xFFE4DCD0),
           width: 1.5,
         ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -676,10 +614,7 @@ class _LandscapeAvatarPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-<<<<<<< HEAD
-=======
 
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 /// Bottom Sheet for Profile Option Details
 class _ProfileOptionDetailSheet extends StatelessWidget {
   final _ProfileOptionItem item;
@@ -764,13 +699,7 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.7),
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-<<<<<<< HEAD
-                          color: const Color(
-                            0xFF829474,
-                          ).withValues(alpha: 0.25),
-=======
                           color: const Color(0xFF829474).withValues(alpha: 0.25),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                         ),
                       ),
                       child: Column(
@@ -818,10 +747,7 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
               const SizedBox(height: 24),
             ],
 
-<<<<<<< HEAD
-=======
 
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
             SizedBox(
               width: double.infinity,
               height: 50,
@@ -876,10 +802,7 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
       ),
     );
   }
-<<<<<<< HEAD
-=======
 
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 }
 
 /// Comprehensive Privacy, Security & Right to Erasure Modal Sheet (Clinical Protocol)
@@ -887,19 +810,10 @@ class _PrivacySecurityDetailSheet extends StatefulWidget {
   const _PrivacySecurityDetailSheet();
 
   @override
-<<<<<<< HEAD
-  State<_PrivacySecurityDetailSheet> createState() =>
-      _PrivacySecurityDetailSheetState();
-}
-
-class _PrivacySecurityDetailSheetState
-    extends State<_PrivacySecurityDetailSheet> {
-=======
   State<_PrivacySecurityDetailSheet> createState() => _PrivacySecurityDetailSheetState();
 }
 
 class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet> {
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
   Map<String, int>? _summary;
   bool _isLoading = true;
   bool _isErasing = false;
@@ -925,13 +839,9 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
       context: context,
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: const Color(0xFFFAF6EE),
-<<<<<<< HEAD
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-=======
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(28),
         ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         title: Row(
           children: [
             Container(
@@ -967,14 +877,7 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
             height: 1.4,
           ),
         ),
-<<<<<<< HEAD
-        actionsPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 16,
-        ),
-=======
         actionsPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, false),
@@ -998,13 +901,9 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
             ),
             child: Text(
               dialogCtx.tr('delete_all_data'),
-<<<<<<< HEAD
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
-=======
               style: GoogleFonts.plusJakartaSans(
                 fontWeight: FontWeight.bold,
               ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
             ),
           ),
         ],
@@ -1019,25 +918,14 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-<<<<<<< HEAD
-              width: 340,
-              content: Text(
-=======
         width: 340,
         content: Text(
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 context.tr('erased_success'),
                 style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
               ),
               backgroundColor: const Color(0xFF3B6040),
               behavior: SnackBarBehavior.floating,
-<<<<<<< HEAD
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-=======
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
             ),
           );
         }
@@ -1045,13 +933,8 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-<<<<<<< HEAD
-              width: 340,
-              content: Text('Failed to erase data: $e'),
-=======
         width: 340,
         content: Text('Failed to erase data: $e'),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
               backgroundColor: Colors.redAccent,
             ),
           );
@@ -1249,14 +1132,7 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
                     const SizedBox(
                       width: 16,
                       height: 16,
-<<<<<<< HEAD
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Color(0xFF3B6040),
-                      ),
-=======
                       child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF3B6040)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                     )
                   else
                     Text(
@@ -1272,35 +1148,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
               const SizedBox(height: 12),
 
               // Record Tiles
-<<<<<<< HEAD
-              _buildMetricTile(
-                'EPDS Screening Assessments',
-                epdsCount,
-                Icons.psychology_rounded,
-                const Color(0xFF4A7250),
-              ),
-              const SizedBox(height: 8),
-              _buildMetricTile(
-                'Medication & Adherence Logs',
-                medsCount,
-                Icons.medication_rounded,
-                const Color(0xFF3B6040),
-              ),
-              const SizedBox(height: 8),
-              _buildMetricTile(
-                'Infant Growth Measurements',
-                growthCount,
-                Icons.child_care_rounded,
-                const Color(0xFFDC6A73),
-              ),
-              const SizedBox(height: 8),
-              _buildMetricTile(
-                'Infant Feeding Sessions',
-                feedingCount,
-                Icons.local_cafe_rounded,
-                const Color(0xFF8C9C7B),
-              ),
-=======
               _buildMetricTile('EPDS Screening Assessments', epdsCount, Icons.psychology_rounded, const Color(0xFF4A7250)),
               const SizedBox(height: 8),
               _buildMetricTile('Medication & Adherence Logs', medsCount, Icons.medication_rounded, const Color(0xFF3B6040)),
@@ -1308,7 +1155,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
               _buildMetricTile('Infant Growth Measurements', growthCount, Icons.child_care_rounded, const Color(0xFFDC6A73)),
               const SizedBox(height: 8),
               _buildMetricTile('Infant Feeding Sessions', feedingCount, Icons.local_cafe_rounded, const Color(0xFF8C9C7B)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
               const SizedBox(height: 24),
 
               // Export Clinical Summary (A4 PDF for Doctor) Card
@@ -1356,12 +1202,7 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
                       child: ElevatedButton.icon(
                         onPressed: () async {
                           Navigator.pop(context);
-<<<<<<< HEAD
-                          await ProgressPdfService.instance
-                              .exportFullClinicalSummary(context);
-=======
                           await ProgressPdfService.instance.exportFullClinicalSummary(context);
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                         },
                         icon: const Icon(Icons.print_rounded, size: 20),
                         label: Text(
@@ -1440,20 +1281,9 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
                                   color: Colors.white,
                                 ),
                               )
-<<<<<<< HEAD
-                            : const Icon(
-                                Icons.delete_forever_rounded,
-                                size: 20,
-                              ),
-                        label: Text(
-                          _isErasing
-                              ? 'Erasing...'
-                              : context.tr('delete_all_data'),
-=======
                             : const Icon(Icons.delete_forever_rounded, size: 20),
                         label: Text(
                           _isErasing ? 'Erasing...' : context.tr('delete_all_data'),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
@@ -1580,29 +1410,16 @@ class _NotificationPreferencesSheetState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-<<<<<<< HEAD
-            width: 340,
-            backgroundColor: const Color(0xFF233B27),
-=======
         width: 340,
         backgroundColor: const Color(0xFF233B27),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
             content: Row(
               children: [
-<<<<<<< HEAD
-                const Icon(
-                  Icons.check_circle_outline_rounded,
-                  color: Color(0xFFC7D4B6),
-                  size: 20,
-                ),
-=======
                 const Icon(Icons.check_circle_outline_rounded,
                     color: Color(0xFFC7D4B6), size: 20),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -1623,13 +1440,8 @@ class _NotificationPreferencesSheetState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-<<<<<<< HEAD
-            width: 340,
-            backgroundColor: const Color(0xFFDC6A73),
-=======
         width: 340,
         backgroundColor: const Color(0xFFDC6A73),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
             content: Text('Failed to trigger test reminder: $e'),
           ),
         );
@@ -1670,13 +1482,9 @@ class _NotificationPreferencesSheetState
             ? const SizedBox(
                 height: 300,
                 child: Center(
-<<<<<<< HEAD
-                  child: CircularProgressIndicator(color: Color(0xFF829474)),
-=======
                   child: CircularProgressIndicator(
                     color: Color(0xFF829474),
                   ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 ),
               )
             : SingleChildScrollView(
@@ -1703,13 +1511,7 @@ class _NotificationPreferencesSheetState
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-<<<<<<< HEAD
-                            color: const Color(
-                              0xFF829474,
-                            ).withValues(alpha: 0.15),
-=======
                             color: const Color(0xFF829474).withValues(alpha: 0.15),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: const Icon(
@@ -1757,19 +1559,10 @@ class _NotificationPreferencesSheetState
                       child: SwitchListTile(
                         value: _prefs!.notificationsEnabled,
                         onChanged: (val) {
-<<<<<<< HEAD
-                          _update(
-                            _prefs!.copyWith(
-                              notificationsEnabled: val,
-                              updatedAt: DateTime.now(),
-                            ),
-                          );
-=======
                           _update(_prefs!.copyWith(
                             notificationsEnabled: val,
                             updatedAt: DateTime.now(),
                           ));
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                         },
                         title: Text(
                           'Allow All Notifications',
@@ -1786,11 +1579,7 @@ class _NotificationPreferencesSheetState
                             color: const Color(0xFF6B726E),
                           ),
                         ),
-<<<<<<< HEAD
-                        activeThumbColor: const Color(0xFF829474),
-=======
                         activeColor: const Color(0xFF829474),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -1808,32 +1597,17 @@ class _NotificationPreferencesSheetState
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(
-<<<<<<< HEAD
-                                color: const Color(
-                                  0xFF829474,
-                                ).withValues(alpha: 0.2),
-=======
                                 color: const Color(0xFF829474).withValues(alpha: 0.2),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                               ),
                             ),
                             child: SwitchListTile(
                               value: _prefs!.medicineRemindersEnabled,
                               onChanged: _prefs!.notificationsEnabled
                                   ? (val) {
-<<<<<<< HEAD
-                                      _update(
-                                        _prefs!.copyWith(
-                                          medicineRemindersEnabled: val,
-                                          updatedAt: DateTime.now(),
-                                        ),
-                                      );
-=======
                                       _update(_prefs!.copyWith(
                                         medicineRemindersEnabled: val,
                                         updatedAt: DateTime.now(),
                                       ));
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                     }
                                   : null,
                               secondary: const Icon(
@@ -1855,36 +1629,19 @@ class _NotificationPreferencesSheetState
                                   color: const Color(0xFF6B726E),
                                 ),
                               ),
-<<<<<<< HEAD
-                              activeThumbColor: const Color(0xFF829474),
-=======
                               activeColor: const Color(0xFF829474),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                             ),
                           ),
                           const SizedBox(height: 12),
 
                           // 2. Snooze Interval Picker
                           Container(
-<<<<<<< HEAD
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-=======
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(
-<<<<<<< HEAD
-                                color: const Color(
-                                  0xFF829474,
-                                ).withValues(alpha: 0.2),
-=======
                                 color: const Color(0xFF829474).withValues(alpha: 0.2),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                               ),
                             ),
                             child: Column(
@@ -1892,16 +1649,8 @@ class _NotificationPreferencesSheetState
                               children: [
                                 Row(
                                   children: [
-<<<<<<< HEAD
-                                    const Icon(
-                                      Icons.snooze_rounded,
-                                      size: 20,
-                                      color: Color(0xFF829474),
-                                    ),
-=======
                                     const Icon(Icons.snooze_rounded,
                                         size: 20, color: Color(0xFF829474)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                     const SizedBox(width: 8),
                                     Text(
                                       'Remind Me Later Duration',
@@ -1915,12 +1664,7 @@ class _NotificationPreferencesSheetState
                                 ),
                                 const SizedBox(height: 10),
                                 Row(
-<<<<<<< HEAD
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceAround,
-=======
                                   mainAxisAlignment: MainAxisAlignment.spaceAround,
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                   children: [10, 15, 30].map((mins) {
                                     final isSelected =
                                         _prefs!.snoozeIntervalMinutes == mins;
@@ -1935,18 +1679,6 @@ class _NotificationPreferencesSheetState
                                             ? Colors.white
                                             : const Color(0xFF233B27),
                                       ),
-<<<<<<< HEAD
-                                      backgroundColor: const Color(0xFFFAF6EE),
-                                      onSelected: _prefs!.notificationsEnabled
-                                          ? (selected) {
-                                              if (selected) {
-                                                _update(
-                                                  _prefs!.copyWith(
-                                                    snoozeIntervalMinutes: mins,
-                                                    updatedAt: DateTime.now(),
-                                                  ),
-                                                );
-=======
                                       backgroundColor:
                                           const Color(0xFFFAF6EE),
                                       onSelected: _prefs!.notificationsEnabled
@@ -1956,7 +1688,6 @@ class _NotificationPreferencesSheetState
                                                   snoozeIntervalMinutes: mins,
                                                   updatedAt: DateTime.now(),
                                                 ));
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                               }
                                             }
                                           : null,
@@ -1974,13 +1705,7 @@ class _NotificationPreferencesSheetState
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(
-<<<<<<< HEAD
-                                color: const Color(
-                                  0xFF829474,
-                                ).withValues(alpha: 0.2),
-=======
                                 color: const Color(0xFF829474).withValues(alpha: 0.2),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                               ),
                             ),
                             child: Column(
@@ -1989,19 +1714,10 @@ class _NotificationPreferencesSheetState
                                   value: _prefs!.epdsReminderEnabled,
                                   onChanged: _prefs!.notificationsEnabled
                                       ? (val) {
-<<<<<<< HEAD
-                                          _update(
-                                            _prefs!.copyWith(
-                                              epdsReminderEnabled: val,
-                                              updatedAt: DateTime.now(),
-                                            ),
-                                          );
-=======
                                           _update(_prefs!.copyWith(
                                             epdsReminderEnabled: val,
                                             updatedAt: DateTime.now(),
                                           ));
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                         }
                                       : null,
                                   secondary: const Icon(
@@ -2023,21 +1739,10 @@ class _NotificationPreferencesSheetState
                                       color: const Color(0xFF6B726E),
                                     ),
                                   ),
-<<<<<<< HEAD
-                                  activeThumbColor: const Color(0xFFDC6A73),
-                                ),
-                                if (_prefs!.epdsReminderEnabled) ...[
-                                  const Divider(
-                                    height: 1,
-                                    indent: 16,
-                                    endIndent: 16,
-                                  ),
-=======
                                   activeColor: const Color(0xFFDC6A73),
                                 ),
                                 if (_prefs!.epdsReminderEnabled) ...[
                                   const Divider(height: 1, indent: 16, endIndent: 16),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                   ListTile(
                                     onTap: _prefs!.notificationsEnabled
                                         ? _pickEpdsTime
@@ -2057,20 +1762,10 @@ class _NotificationPreferencesSheetState
                                     ),
                                     trailing: Container(
                                       padding: const EdgeInsets.symmetric(
-<<<<<<< HEAD
-                                        horizontal: 12,
-                                        vertical: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(
-                                          0xFF829474,
-                                        ).withValues(alpha: 0.15),
-=======
                                           horizontal: 12, vertical: 6),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFF829474)
                                             .withValues(alpha: 0.15),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(
@@ -2120,13 +1815,7 @@ class _NotificationPreferencesSheetState
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: const Color(0xFF829474),
                                 side: const BorderSide(
-<<<<<<< HEAD
-                                  color: Color(0xFF829474),
-                                  width: 1.5,
-                                ),
-=======
                                     color: Color(0xFF829474), width: 1.5),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
                                 ),
@@ -2147,16 +1836,8 @@ class _NotificationPreferencesSheetState
                       ),
                       child: Row(
                         children: [
-<<<<<<< HEAD
-                          const Icon(
-                            Icons.cloud_off_rounded,
-                            size: 18,
-                            color: Color(0xFF829474),
-                          ),
-=======
                           const Icon(Icons.cloud_off_rounded,
                               size: 18, color: Color(0xFF829474)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -2198,7 +1879,4 @@ class _NotificationPreferencesSheetState
     );
   }
 }
-<<<<<<< HEAD
-=======
 
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616

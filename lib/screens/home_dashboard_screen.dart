@@ -1,9 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-<<<<<<< HEAD
-=======
 import 'package:flutter/services.dart';
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 import 'package:google_fonts/google_fonts.dart';
 
 import 'activities_screen.dart';
@@ -79,13 +76,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     final clean = raw.trim();
     if (clean.isEmpty) return null;
 
-<<<<<<< HEAD
-    final match12 = RegExp(
-      r'^(\d{1,2}):(\d{2})\s*([aApP][mM])$',
-    ).firstMatch(clean);
-=======
     final match12 = RegExp(r'^(\d{1,2}):(\d{2})\s*([aApP][mM])$').firstMatch(clean);
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     if (match12 != null) {
       int hour = int.parse(match12.group(1)!);
       final minute = int.parse(match12.group(2)!);
@@ -131,27 +122,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   Future<void> _loadBabyVitals() async {
     try {
       final growth = await BabyGrowthService.instance.getLatestGrowthRecord();
-<<<<<<< HEAD
-      final feeding = await BabyGrowthService.instance
-          .getLatestFeedingSession();
-      if (mounted) {
-        setState(() {
-          _latestGrowthRecord =
-              (growth != null && !BabyGrowthService.isDummyRecord(growth))
-              ? growth
-              : null;
-          _latestFeedingSession =
-              (feeding != null &&
-                  !BabyGrowthService.isDummyFeedingSession(feeding))
-              ? feeding
-              : null;
-=======
       final feeding = await BabyGrowthService.instance.getLatestFeedingSession();
       if (mounted) {
         setState(() {
           _latestGrowthRecord = (growth != null && !BabyGrowthService.isDummyRecord(growth)) ? growth : null;
           _latestFeedingSession = (feeding != null && !BabyGrowthService.isDummyFeedingSession(feeding)) ? feeding : null;
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         });
       }
     } catch (e) {
@@ -176,12 +151,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       }
 
       final now = DateTime.now();
-<<<<<<< HEAD
-      final todayStr =
-          "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
-=======
       final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
       final currentMinutes = now.hour * 60 + now.minute;
 
       List<MedicineHistoryEntry> history = [];
@@ -192,27 +162,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       // Collect all candidate doses
       final List<_ScheduledDoseCandidate> allDoses = [];
       for (final med in meds) {
-<<<<<<< HEAD
-        final times = med.scheduledTimes.isNotEmpty
-            ? med.scheduledTimes
-            : ["08:00 AM"];
-        for (final t in times) {
-          final mins = _parseTimeToMinutes(t) ?? 480;
-          final isTaken = history.any(
-            (h) =>
-                h.medicineId == med.medicineId &&
-                h.scheduledTime == t &&
-                h.isTaken,
-          );
-          allDoses.add(
-            _ScheduledDoseCandidate(
-              medicine: med,
-              timeStr: t,
-              totalMinutes: mins,
-              isTaken: isTaken,
-            ),
-          );
-=======
         final times = med.scheduledTimes.isNotEmpty ? med.scheduledTimes : ["08:00 AM"];
         for (final t in times) {
           final mins = _parseTimeToMinutes(t) ?? 480;
@@ -225,7 +174,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             totalMinutes: mins,
             isTaken: isTaken,
           ));
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         }
       }
 
@@ -254,13 +202,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
         // If there is an upcoming untaken dose, take the earliest.
         // Otherwise, take the earliest untaken dose from earlier today (pending/due).
-<<<<<<< HEAD
-        final nextDose = upcomingUntaken.isNotEmpty
-            ? upcomingUntaken.first
-            : untakenToday.first;
-=======
         final nextDose = upcomingUntaken.isNotEmpty ? upcomingUntaken.first : untakenToday.first;
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 
         if (mounted) {
           setState(() {
@@ -309,22 +251,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   }
 
   // Harmonious Pink & Green Palette
-<<<<<<< HEAD
-  static const Color headerGreen = Color(
-    0xFF4A7250,
-  ); // Softer, lush botanical green
-  static const Color forestGreen = Color(0xFF2C3E2D); // Deep forest green
-  static const Color matchaGreen = Color(0xFF638466); // Mid sage / matcha
-  static const Color toolkitPink = Color(0xFFEE8E98); // Richer, warm rose pink
-  static const Color dustyRose = Color(0xFFCE757C); // Elegant dusty rose
-  static const Color coralRose = Color(0xFFDC6A73); // Brand coral rose
-  static const Color roseMist = Color(0xFFFDF1F2); // Delicate status card mist
-  static const Color petalLinen = Color(0xFFF7EFE8); // Warm nature neutral
-  static const Color navBeige = Color(
-    0xFFF7EEDB,
-  ); // Soft luminous botanical beige highlight
-  static const Color pageCanvas = Color(0xFFFAF6EE); // Warm ivory canvas
-=======
   static const Color headerGreen = Color(0xFF4A7250); // Softer, lush botanical green
   static const Color forestGreen = Color(0xFF2C3E2D); // Deep forest green
   static const Color matchaGreen = Color(0xFF638466); // Mid sage / matcha
@@ -335,7 +261,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   static const Color petalLinen = Color(0xFFF7EFE8);  // Warm nature neutral
   static const Color navBeige = Color(0xFFF7EEDB);    // Soft luminous botanical beige highlight
   static const Color pageCanvas = Color(0xFFFAF6EE);  // Warm ivory canvas
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
   static const Color outerCanvas = Color(0xFFECE7DF); // Soft outer canvas
 
   String _formatRisk(EpdsRiskLevel level) {
@@ -398,24 +323,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   }
 
   String _formatShortDate(DateTime dt) {
-<<<<<<< HEAD
-    const months = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ];
-=======
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     return "${months[dt.month - 1]} ${dt.day}";
   }
 
@@ -469,14 +377,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       ),
                     ),
                     child: Center(
-<<<<<<< HEAD
-                      child: Text(emoji, style: const TextStyle(fontSize: 22)),
-=======
                       child: Text(
                         emoji,
                         style: const TextStyle(fontSize: 22),
                       ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -521,14 +425,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
               // Elevated Card in App Colors: Forest Green
               Container(
-<<<<<<< HEAD
-                padding: const EdgeInsets.symmetric(
-                  vertical: 20,
-                  horizontal: 24,
-                ),
-=======
                 padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 decoration: BoxDecoration(
                   color: forestGreen,
                   borderRadius: BorderRadius.circular(20),
@@ -681,18 +578,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: forestGreen,
                   foregroundColor: Colors.white,
-<<<<<<< HEAD
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-=======
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 ),
               ),
             ],
@@ -770,23 +657,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   onPressed: () {
                     Navigator.pop(context);
                     if (_latestEpdsAssessment != null) {
-<<<<<<< HEAD
-                      _navigateTo(
-                        EpdsResultScreen(
-                          assessment: _latestEpdsAssessment,
-                          totalScore: _latestEpdsAssessment!.totalScore,
-                          anxietyScore: 0,
-                          q10Score: _latestEpdsAssessment!.item10Score,
-                        ),
-                      );
-                    }
-                  },
-                  icon: const Icon(
-                    Icons.insights_rounded,
-                    size: 18,
-                    color: forestGreen,
-                  ),
-=======
                       _navigateTo(EpdsResultScreen(
                         assessment: _latestEpdsAssessment,
                         totalScore: _latestEpdsAssessment!.totalScore,
@@ -796,7 +666,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     }
                   },
                   icon: const Icon(Icons.insights_rounded, size: 18, color: forestGreen),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                   label: Text(
                     "View Latest Result (${_latestEpdsAssessment?.totalScore ?? 0}/30)",
                     style: GoogleFonts.plusJakartaSans(
@@ -828,15 +697,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       await Future.delayed(const Duration(milliseconds: 180));
     }
     if (!mounted) return;
-<<<<<<< HEAD
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (context) => screen));
-=======
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => screen),
     );
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     // When returning back to Home Dashboard, refresh EPDS status, medication, baby vitals, and highlight Home tab
     if (mounted) {
       _loadLatestEpds();
@@ -891,15 +754,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     }
 
     if (targetScreen != null) {
-<<<<<<< HEAD
-      await Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (context) => targetScreen!));
-=======
       await Navigator.of(context).push(
         MaterialPageRoute(builder: (context) => targetScreen!),
       );
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
       // 4. Whenever the user clicks back, highlight the Home tab in the menu and refresh
       if (mounted) {
         _loadLatestEpds();
@@ -918,14 +775,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       backgroundColor: outerCanvas,
       body: Center(
         child: Container(
-<<<<<<< HEAD
-          constraints: const BoxConstraints(maxWidth: 430, maxHeight: 932),
-=======
           constraints: const BoxConstraints(
             maxWidth: 430,
             maxHeight: 932,
           ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
           width: double.infinity,
           height: double.infinity,
           clipBehavior: Clip.antiAlias,
@@ -980,14 +833,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                       ),
                                     ),
                                     const SizedBox(width: 5),
-<<<<<<< HEAD
-                                    const Text(
-                                      "🌿",
-                                      style: TextStyle(fontSize: 16),
-                                    ),
-=======
                                     const Text("🌿", style: TextStyle(fontSize: 16)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                   ],
                                 ),
 
@@ -996,13 +842,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     // Bilingual Language Toggle Pill (EN / اردو)
-<<<<<<< HEAD
-                                    const LanguageTogglePill(
-                                      isDarkHeader: true,
-                                    ),
-=======
                                     const LanguageTogglePill(isDarkHeader: true),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                     const SizedBox(width: 8),
 
                                     // 1-Tap Emergency SOS Quick Action Pill
@@ -1021,7 +861,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                           boxShadow: [
                                             BoxShadow(
                                               color: coralRose.withValues(alpha: 0.4),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                               blurRadius: 8,
                                               offset: const Offset(0, 2),
                                             ),
@@ -1038,22 +877,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                             const SizedBox(width: 4),
                                             Text(
                                               context.tr('sos_button'),
-<<<<<<< HEAD
-                                              style:
-                                                  GoogleFonts.plusJakartaSans(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: Colors.white,
-                                                    letterSpacing: 0.4,
-                                                  ),
-=======
                                               style: GoogleFonts.plusJakartaSans(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w800,
                                                 color: Colors.white,
                                                 letterSpacing: 0.4,
                                               ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                             ),
                                           ],
                                         ),
@@ -1063,12 +892,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
                                     // Profile Icon Button
                                     GestureDetector(
-<<<<<<< HEAD
-                                      onTap: () =>
-                                          _navigateTo(const ProfileScreen()),
-=======
                                       onTap: () => _navigateTo(const ProfileScreen()),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                       behavior: HitTestBehavior.opaque,
                                       child: Container(
                                         width: 40,
@@ -1107,14 +931,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 5),
-<<<<<<< HEAD
-                                const Text(
-                                  "🌸",
-                                  style: TextStyle(fontSize: 14),
-                                ),
-=======
                                 const Text("🌸", style: TextStyle(fontSize: 14)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                               ],
                             ),
                             const SizedBox(height: 4),
@@ -1148,14 +965,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                               }
                             },
                             child: Container(
-<<<<<<< HEAD
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 18,
-                              ),
-=======
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                               decoration: BoxDecoration(
                                 color: roseMist,
                                 borderRadius: BorderRadius.circular(22),
@@ -1172,21 +982,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                 ],
                               ),
                               child: Row(
-<<<<<<< HEAD
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-=======
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                       children: [
                                         Text(
                                           "Current EPDS Status",
@@ -1200,13 +1000,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                         Text(
                                           _latestEpdsAssessment == null
                                               ? "Not Assessed"
-<<<<<<< HEAD
-                                              : _latestEpdsAssessment!
-                                                    .riskLevel
-                                                    .displayName,
-=======
                                               : _latestEpdsAssessment!.riskLevel.displayName,
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                           style: GoogleFonts.plusJakartaSans(
                                             fontSize: 21,
                                             fontWeight: FontWeight.w800,
@@ -1226,40 +1020,19 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                         ),
                                         const SizedBox(height: 8),
                                         Container(
-<<<<<<< HEAD
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 9,
-                                            vertical: 4,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
-                                            border: Border.all(
-                                              color: coralRose.withValues(
-                                                alpha: 0.35,
-                                              ),
-=======
                                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                           decoration: BoxDecoration(
                                             color: Colors.white,
                                             borderRadius: BorderRadius.circular(12),
                                             border: Border.all(
                                               color: coralRose.withValues(alpha: 0.35),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                             ),
                                           ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               const Icon(
-<<<<<<< HEAD
-                                                Icons
-                                                    .notifications_active_rounded,
-=======
                                                 Icons.notifications_active_rounded,
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                                 color: coralRose,
                                                 size: 13,
                                               ),
@@ -1268,21 +1041,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                                 _latestEpdsAssessment == null
                                                     ? "Initial Check Available"
                                                     : "Assessment Available",
-<<<<<<< HEAD
-                                                style:
-                                                    GoogleFonts.plusJakartaSans(
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: coralRose,
-                                                    ),
-=======
                                                 style: GoogleFonts.plusJakartaSans(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
                                                   color: coralRose,
                                                 ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                               ),
                                             ],
                                           ),
@@ -1302,26 +1065,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-<<<<<<< HEAD
-                                          color: coralRose.withValues(
-                                            alpha: 0.12,
-                                          ),
-=======
                                           color: coralRose.withValues(alpha: 0.12),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                           blurRadius: 8,
                                           offset: const Offset(0, 2),
                                         ),
                                       ],
                                     ),
                                     child: Icon(
-<<<<<<< HEAD
-                                      _latestEpdsAssessment == null
-                                          ? Icons.arrow_forward_rounded
-                                          : Icons.check_rounded,
-=======
                                       _latestEpdsAssessment == null ? Icons.arrow_forward_rounded : Icons.check_rounded,
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                       color: coralRose,
                                       size: 26,
                                     ),
@@ -1387,14 +1138,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 right: 16,
                 bottom: 12,
                 child: Container(
-<<<<<<< HEAD
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 8,
-                  ),
-=======
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                   decoration: BoxDecoration(
                     color: headerGreen,
                     borderRadius: BorderRadius.circular(30),
@@ -1554,12 +1298,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
               try {
                 final now = DateTime.now();
-<<<<<<< HEAD
-                final todayStr =
-                    "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
-=======
                 final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 await MedicineService.instance.markDoseTaken(
                   medicineId: med.medicineId,
                   medicineName: med.name,
@@ -1597,25 +1336,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 color: !hasMed
                     ? coralRose.withValues(alpha: 0.85)
                     : (_isUpcomingForTomorrow
-<<<<<<< HEAD
-                          ? const Color(0xFF3E6F47)
-                          : coralRose),
-=======
                         ? const Color(0xFF3E6F47)
                         : coralRose),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: !hasMed
                       ? coralRose
                       : (_isUpcomingForTomorrow
-<<<<<<< HEAD
-                            ? const Color(0xFF67A972)
-                            : coralRose),
-=======
                           ? const Color(0xFF67A972)
                           : coralRose),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 ),
               ),
               child: Row(
@@ -1625,13 +1354,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     !hasMed
                         ? Icons.add_rounded
                         : (_isUpcomingForTomorrow
-<<<<<<< HEAD
-                              ? Icons.check_circle_rounded
-                              : Icons.check_rounded),
-=======
                             ? Icons.check_circle_rounded
                             : Icons.check_rounded),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                     color: Colors.white,
                     size: 14,
                   ),
@@ -1639,13 +1363,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   Text(
                     !hasMed
                         ? "Add Medication"
-<<<<<<< HEAD
-                        : (_isUpcomingForTomorrow
-                              ? "All Done Today"
-                              : "Mark as Taken"),
-=======
                         : (_isUpcomingForTomorrow ? "All Done Today" : "Mark as Taken"),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -1742,13 +1460,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 });
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-<<<<<<< HEAD
-                    width: 340,
-                    backgroundColor: forestGreen,
-=======
         width: 340,
         backgroundColor: forestGreen,
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -1766,25 +1479,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 width: double.infinity,
-<<<<<<< HEAD
-                padding: const EdgeInsets.symmetric(
-                  vertical: 8,
-                  horizontal: 10,
-                ),
-=======
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 decoration: BoxDecoration(
                   color: _isToolkitDone ? forestGreen : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-<<<<<<< HEAD
-                    color: _isToolkitDone
-                        ? forestGreen
-                        : const Color(0xFFE27B86),
-=======
                     color: _isToolkitDone ? forestGreen : const Color(0xFFE27B86),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -1798,13 +1498,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-<<<<<<< HEAD
-                      _isToolkitDone
-                          ? Icons.check_circle_rounded
-                          : Icons.check_rounded,
-=======
                       _isToolkitDone ? Icons.check_circle_rounded : Icons.check_rounded,
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                       color: _isToolkitDone ? Colors.white : forestGreen,
                       size: 14,
                     ),
@@ -1856,12 +1550,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     }
 
     return GestureDetector(
-<<<<<<< HEAD
-      onTap: () =>
-          _navigateTo(const ProgressDashboardScreen(), highlightIndex: 4),
-=======
       onTap: () => _navigateTo(const ProgressDashboardScreen(), highlightIndex: 4),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -1905,13 +1594,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               height: 48,
               width: double.infinity,
               child: TweenAnimationBuilder<double>(
-<<<<<<< HEAD
-                key: ValueKey(
-                  'mini_chart_${scores.length}_${scores.isNotEmpty ? scores.first : 0}',
-                ),
-=======
                 key: ValueKey('mini_chart_${scores.length}_${scores.isNotEmpty ? scores.first : 0}'),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 tween: Tween<double>(begin: 0.0, end: 1.0),
                 duration: const Duration(milliseconds: 900),
                 curve: Curves.easeInOutCubic,
@@ -1929,15 +1612,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
             Row(
               children: [
-<<<<<<< HEAD
-                Icon(trendIcon, color: const Color(0xFFFDECEE), size: 15),
-=======
                 Icon(
                   trendIcon,
                   color: const Color(0xFFFDECEE),
                   size: 15,
                 ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -1970,41 +1649,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       final diff = DateTime.now().difference(feed.startTime);
       final feedTime = diff.inMinutes < 60
           ? "${diff.inMinutes}m ago"
-<<<<<<< HEAD
-          : (diff.inHours < 24
-                ? "${diff.inHours}h ago"
-                : "${diff.inDays}d ago");
-      final bottleExtra =
-          feed.type == FeedingType.bottle && feed.bottleAmountMl != null
-=======
           : (diff.inHours < 24 ? "${diff.inHours}h ago" : "${diff.inDays}d ago");
       final bottleExtra = feed.type == FeedingType.bottle && feed.bottleAmountMl != null
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
           ? " (${feed.bottleAmountMl!.toInt()} ml)"
           : "";
       feedingText = "Feeding: $feedTime$bottleExtra";
     }
 
     // 2. Growth / Milestone description
-<<<<<<< HEAD
-    final weightStr = rec != null
-        ? "${rec.weightKg.toStringAsFixed(1)} kg"
-        : "Not logged yet";
-    final lengthStr = rec != null && rec.lengthCm > 0
-        ? " • ${rec.lengthCm.toStringAsFixed(0)} cm"
-        : "";
-    final percentileStr = rec != null && rec.weightPercentile > 0
-        ? " (${rec.weightPercentile}th)"
-        : "";
-    final milestoneText = rec != null
-        ? "Milestones: Month ${rec.month}"
-        : "Milestones: Tap to track";
-
-    return GestureDetector(
-      onTap: () => _navigateTo(
-        const BabyGrowthScreen(initialSegment: TrackingSegment.infant),
-      ),
-=======
     final weightStr = rec != null ? "${rec.weightKg.toStringAsFixed(1)} kg" : "Not logged yet";
     final lengthStr = rec != null && rec.lengthCm > 0 ? " • ${rec.lengthCm.toStringAsFixed(0)} cm" : "";
     final percentileStr = rec != null && rec.weightPercentile > 0 ? " (${rec.weightPercentile}th)" : "";
@@ -2012,7 +1664,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
     return GestureDetector(
       onTap: () => _navigateTo(const BabyGrowthScreen(initialSegment: TrackingSegment.infant)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -2093,15 +1744,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             const SizedBox(height: 6),
             Row(
               children: [
-<<<<<<< HEAD
-                const Icon(Icons.flag_outlined, color: dustyRose, size: 13),
-=======
                 const Icon(
                   Icons.flag_outlined,
                   color: dustyRose,
                   size: 13,
                 ),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -2202,39 +1849,19 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       width: 340,
                       backgroundColor: forestGreen,
                       behavior: SnackBarBehavior.floating,
-<<<<<<< HEAD
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-=======
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                       content: Row(
                         children: [
                           const SizedBox(
                             width: 18,
                             height: 18,
-<<<<<<< HEAD
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-=======
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               "Generating printable A4 Health Summary...",
-<<<<<<< HEAD
-                              style: GoogleFonts.plusJakartaSans(
-                                color: Colors.white,
-                                fontSize: 13,
-                              ),
-=======
                               style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                             ),
                           ),
                         ],
@@ -2243,13 +1870,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     ),
                   );
                   try {
-<<<<<<< HEAD
-                    await ProgressPdfService.instance.exportFullClinicalSummary(
-                      context,
-                    );
-=======
                     await ProgressPdfService.instance.exportFullClinicalSummary(context);
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                   } catch (e) {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -2257,20 +1878,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                           width: 340,
                           backgroundColor: coralRose,
                           behavior: SnackBarBehavior.floating,
-<<<<<<< HEAD
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          content: Text(
-                            "Error opening PDF: $e",
-                            style: GoogleFonts.plusJakartaSans(
-                              color: Colors.white,
-                            ),
-                          ),
-=======
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           content: Text("Error opening PDF: $e", style: GoogleFonts.plusJakartaSans(color: Colors.white)),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                         ),
                       );
                     }
@@ -2399,14 +2008,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         ? _epdsHistory.sublist(0, 7).reversed.toList()
         : _epdsHistory.reversed.toList();
 
-<<<<<<< HEAD
-    final EpdsAssessment? latestAssessment = _epdsHistory.isNotEmpty
-        ? _epdsHistory.first
-        : null;
-=======
     final EpdsAssessment? latestAssessment =
         _epdsHistory.isNotEmpty ? _epdsHistory.first : null;
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 
     final String moodBadgeText = latestAssessment != null
         ? _getMoodLabel(latestAssessment.riskLevel)
@@ -2449,14 +2052,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   }
                 },
                 child: Container(
-<<<<<<< HEAD
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-=======
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                   decoration: BoxDecoration(
                     color: roseMist,
                     borderRadius: BorderRadius.circular(12),
@@ -2529,23 +2125,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   // Map X to nearest assessment
                   const double leftMargin = 32.0;
                   final double rightMargin = chartWidth - 12.0;
-<<<<<<< HEAD
-                  final double step =
-                      (rightMargin - leftMargin) /
-                      (chartAssessments.length - 1);
-                  final double x = details.localPosition.dx.clamp(
-                    leftMargin,
-                    rightMargin,
-                  );
-                  final int idx = ((x - leftMargin) / step).round().clamp(
-                    0,
-                    chartAssessments.length - 1,
-                  );
-=======
                   final double step = (rightMargin - leftMargin) / (chartAssessments.length - 1);
                   final double x = details.localPosition.dx.clamp(leftMargin, rightMargin);
                   final int idx = ((x - leftMargin) / step).round().clamp(0, chartAssessments.length - 1);
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                   setState(() {
                     _selectedMoodAssessmentIndex = idx;
                   });
@@ -2555,13 +2137,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   height: 125,
                   width: double.infinity,
                   child: TweenAnimationBuilder<double>(
-<<<<<<< HEAD
-                    key: ValueKey(
-                      'mood_spline_${chartAssessments.length}_${latestAssessment?.totalScore ?? 0}_${latestAssessment?.assessmentId ?? ""}',
-                    ),
-=======
                     key: ValueKey('mood_spline_${chartAssessments.length}_${latestAssessment?.totalScore ?? 0}_${latestAssessment?.assessmentId ?? ""}'),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                     tween: Tween<double>(begin: 0.0, end: 1.0),
                     duration: const Duration(milliseconds: 1000),
                     curve: Curves.easeInOutCubic,
@@ -2585,21 +2161,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           if (chartAssessments.isEmpty)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-<<<<<<< HEAD
-              children: const ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
-                  .map((d) {
-                    return Text(
-                      d,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5,
-                        color: const Color(0xFFB5BFB6),
-                      ),
-                    );
-                  })
-                  .toList(),
-=======
               children: const ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((d) {
                 return Text(
                   d,
@@ -2611,7 +2172,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   ),
                 );
               }).toList(),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
             )
           else if (chartAssessments.length == 1)
             Center(
@@ -2623,14 +2183,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   _showMoodAssessmentStatsModal(chartAssessments.first);
                 },
                 child: Container(
-<<<<<<< HEAD
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-=======
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                   decoration: BoxDecoration(
                     color: const Color(0xFFFAF6EE),
                     borderRadius: BorderRadius.circular(10),
@@ -2662,14 +2215,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     _showMoodAssessmentStatsModal(a);
                   },
                   child: Padding(
-<<<<<<< HEAD
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 2,
-                      vertical: 2,
-                    ),
-=======
                     padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                     child: Text(
                       _formatWeekday(a.completedAt),
                       style: GoogleFonts.plusJakartaSans(
@@ -2802,14 +2348,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               // Scrollable feature list
               Flexible(
                 child: ListView(
-<<<<<<< HEAD
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 12,
-                  ),
-=======
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                   shrinkWrap: true,
                   children: [
                     _buildMoreSheetTile(
@@ -2817,16 +2356,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       icon: Icons.child_care_rounded,
                       color: coralRose,
                       title: "Baby Growth & Milestones",
-<<<<<<< HEAD
-                      subtitle:
-                          "WHO weight & height curves with percentile alerts",
-                      target: const BabyGrowthScreen(
-                        initialSegment: TrackingSegment.infant,
-                      ),
-=======
                       subtitle: "WHO weight & height curves with percentile alerts",
                       target: const BabyGrowthScreen(initialSegment: TrackingSegment.infant),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                     ),
                     _buildMoreSheetTile(
                       ctx: ctx,
@@ -2834,13 +2365,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       color: forestGreen,
                       title: "Medications & Daily Routine",
                       subtitle: "Medicine schedule, hydration & sleep tracking",
-<<<<<<< HEAD
-                      target: const BabyGrowthScreen(
-                        initialSegment: TrackingSegment.routine,
-                      ),
-=======
                       target: const BabyGrowthScreen(initialSegment: TrackingSegment.routine),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                     ),
                     _buildMoreSheetTile(
                       ctx: ctx,
@@ -2855,12 +2380,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       icon: Icons.auto_stories_outlined,
                       color: forestGreen,
                       title: "Daily Journal",
-<<<<<<< HEAD
-                      subtitle:
-                          "Private, comforting space for maternal thoughts",
-=======
                       subtitle: "Private, comforting space for maternal thoughts",
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                       target: const JournalScreen(),
                     ),
                     _buildMoreSheetTile(
@@ -2884,12 +2404,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       icon: Icons.person_outline_rounded,
                       color: forestGreen,
                       title: "Profile & Settings",
-<<<<<<< HEAD
-                      subtitle:
-                          "Language (English/Urdu), account & notifications",
-=======
                       subtitle: "Language (English/Urdu), account & notifications",
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                       target: const ProfileScreen(),
                     ),
                     _buildMoreSheetTile(
@@ -2972,15 +2487,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         ),
         onTap: () async {
           Navigator.pop(ctx);
-<<<<<<< HEAD
-          await Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => target));
-=======
           await Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => target),
           );
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
           if (mounted) {
             _loadLatestEpds();
             _loadUpcomingMedication();
@@ -2997,14 +2506,10 @@ class _ProgressMiniChartPainter extends CustomPainter {
   final List<int> scores;
   final double progress;
 
-<<<<<<< HEAD
-  _ProgressMiniChartPainter({this.scores = const [], this.progress = 1.0});
-=======
   _ProgressMiniChartPainter({
     this.scores = const [],
     this.progress = 1.0,
   });
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -3117,13 +2622,7 @@ class _ProgressMiniChartPainter extends CustomPainter {
     final totalWidth = points.last.dx - points.first.dx;
     for (int i = 0; i < points.length; i++) {
       final p = points[i];
-<<<<<<< HEAD
-      final pointProgress = totalWidth == 0
-          ? 0.0
-          : (p.dx - points.first.dx) / totalWidth;
-=======
       final pointProgress = totalWidth == 0 ? 0.0 : (p.dx - points.first.dx) / totalWidth;
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
       if (progress >= pointProgress && progress > 0.05) {
         canvas.drawCircle(p, 5.0, dotGlowPaint);
         canvas.drawCircle(p, 2.8, dotPaint);
@@ -3175,13 +2674,9 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
       ..color = const Color(0xFF638466).withValues(alpha: 0.35)
       ..strokeWidth = 1.2;
 
-<<<<<<< HEAD
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
-=======
     final textPainter = TextPainter(
       textDirection: TextDirection.ltr,
     );
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 
     void drawYLabel(String text, double y, Color color) {
       textPainter.text = TextSpan(
@@ -3203,40 +2698,16 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
 
     // 13 (High threshold)
     final y13 = scoreToY(13);
-<<<<<<< HEAD
-    canvas.drawLine(
-      Offset(24, y13),
-      Offset(size.width, y13),
-      highThresholdPaint,
-    );
-=======
     canvas.drawLine(Offset(24, y13), Offset(size.width, y13), highThresholdPaint);
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     drawYLabel("13", y13, const Color(0xFFDC6A73));
 
     // 10 (Moderate threshold)
     final y10 = scoreToY(10);
-<<<<<<< HEAD
-    canvas.drawLine(
-      Offset(24, y10),
-      Offset(size.width, y10),
-      modThresholdPaint,
-    );
-    drawYLabel("10", y10, const Color(0xFF638466));
-
-    // 0 (Bottom)
-    canvas.drawLine(
-      Offset(24, bottomY),
-      Offset(size.width, bottomY),
-      gridLinePaint,
-    );
-=======
     canvas.drawLine(Offset(24, y10), Offset(size.width, y10), modThresholdPaint);
     drawYLabel("10", y10, const Color(0xFF638466));
 
     // 0 (Bottom)
     canvas.drawLine(Offset(24, bottomY), Offset(size.width, bottomY), gridLinePaint);
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     drawYLabel("0", bottomY, const Color(0xFF9EABA1));
 
     if (assessments.isEmpty) {
@@ -3272,18 +2743,9 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
       points.add(Offset((leftMargin + rightMargin) / 2, y));
       points.add(Offset(rightMargin, y));
     } else {
-<<<<<<< HEAD
-      final double dxStep =
-          (rightMargin - leftMargin) / (assessments.length - 1);
-      for (int i = 0; i < assessments.length; i++) {
-        points.add(
-          Offset(leftMargin + i * dxStep, scoreToY(assessments[i].totalScore)),
-        );
-=======
       final double dxStep = (rightMargin - leftMargin) / (assessments.length - 1);
       for (int i = 0; i < assessments.length; i++) {
         points.add(Offset(leftMargin + i * dxStep, scoreToY(assessments[i].totalScore)));
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
       }
     }
 
@@ -3377,26 +2839,14 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
       if (assessments.length == 1 && i != 1) continue;
 
       final p = points[i];
-<<<<<<< HEAD
-      final pointProgress = totalWidth == 0
-          ? 0.0
-          : (p.dx - points.first.dx) / totalWidth;
-=======
       final pointProgress = totalWidth == 0 ? 0.0 : (p.dx - points.first.dx) / totalWidth;
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 
       if (progress >= pointProgress && progress > 0.05) {
         canvas.drawCircle(p, 8.0, dotGlowPaint);
         canvas.drawCircle(p, 4.5, dotPaint);
         canvas.drawCircle(p, 4.5, dotBorderPaint);
 
-<<<<<<< HEAD
-        final assessment = assessments.length == 1
-            ? assessments.first
-            : assessments[i];
-=======
         final assessment = assessments.length == 1 ? assessments.first : assessments[i];
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         final score = assessment.totalScore;
 
         textPainter.text = TextSpan(
@@ -3432,14 +2882,7 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
 
         textPainter.paint(
           canvas,
-<<<<<<< HEAD
-          Offset(
-            p.dx - textPainter.width / 2,
-            p.dy - 16 - textPainter.height / 2,
-          ),
-=======
           Offset(p.dx - textPainter.width / 2, p.dy - 16 - textPainter.height / 2),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         );
       }
     }
@@ -3475,29 +2918,6 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.0,
       );
-<<<<<<< HEAD
-      canvas.drawCircle(pt, 3.5, Paint()..color = const Color(0xFFDC6A73));
-
-      // Tooltip bubble in Forest Green with white and matcha-green text
-      const months = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "Jun",
-        "Jul",
-        "Aug",
-        "Sep",
-        "Oct",
-        "Nov",
-        "Dec",
-      ];
-      const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-      final dayName = days[assessment.completedAt.weekday - 1];
-      final dateStr =
-          "${months[assessment.completedAt.month - 1]} ${assessment.completedAt.day}";
-=======
       canvas.drawCircle(
         pt,
         3.5,
@@ -3509,7 +2929,6 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
       const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
       final dayName = days[assessment.completedAt.weekday - 1];
       final dateStr = "${months[assessment.completedAt.month - 1]} ${assessment.completedAt.day}";
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 
       final textSpan = TextSpan(
         children: [
@@ -3540,19 +2959,8 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
 
       final bubbleWidth = textPainter.width + 18;
       final bubbleHeight = textPainter.height + 10;
-<<<<<<< HEAD
-      final bubbleX = pt.dx.clamp(
-        bubbleWidth / 2 + 4,
-        size.width - bubbleWidth / 2 - 4,
-      );
-      final bubbleY = (pt.dy - bubbleHeight / 2 - 20).clamp(
-        bubbleHeight / 2 + 2,
-        size.height - bubbleHeight / 2,
-      );
-=======
       final bubbleX = pt.dx.clamp(bubbleWidth / 2 + 4, size.width - bubbleWidth / 2 - 4);
       final bubbleY = (pt.dy - bubbleHeight / 2 - 20).clamp(bubbleHeight / 2 + 2, size.height - bubbleHeight / 2);
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
 
       final bubbleRect = RRect.fromRectAndRadius(
         Rect.fromCenter(
@@ -3569,16 +2977,6 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
         Paint()..color = const Color(0xFF2C3E2D).withValues(alpha: 0.25),
       );
       // Bubble background in Forest Green (app color!)
-<<<<<<< HEAD
-      canvas.drawRRect(bubbleRect, Paint()..color = const Color(0xFF2C3E2D));
-
-      textPainter.paint(
-        canvas,
-        Offset(
-          bubbleX - textPainter.width / 2,
-          bubbleY - textPainter.height / 2,
-        ),
-=======
       canvas.drawRRect(
         bubbleRect,
         Paint()..color = const Color(0xFF2C3E2D),
@@ -3587,7 +2985,6 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
       textPainter.paint(
         canvas,
         Offset(bubbleX - textPainter.width / 2, bubbleY - textPainter.height / 2),
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
       );
     }
   }
@@ -3599,7 +2996,4 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
         oldDelegate.assessments != assessments;
   }
 }
-<<<<<<< HEAD
-=======
 
->>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
