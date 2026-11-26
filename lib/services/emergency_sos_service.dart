@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Predefined national, maternal, and psychological emergency crisis resources.
-/// Complies with SRDS §3.1.6 & §5.4.5 (Crisis Intervention & Emergency SOS Protocol).
+/// Complies with Clinical Protocol & §5.4.5 (Crisis Intervention & Emergency SOS Protocol).
 class CrisisHelplineInfo {
   final String title;
   final String description;

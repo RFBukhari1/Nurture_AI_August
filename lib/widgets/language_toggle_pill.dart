@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/app_language_service.dart';
 
-/// Instant language toggle pill widget per SRDS §4.3.2.
+/// Instant language toggle pill widget per Clinical Protocol
 /// Allows mothers to smoothly toggle between English and Urdu (Nastaliq).
 class LanguageTogglePill extends StatelessWidget {
   final bool isDarkHeader;

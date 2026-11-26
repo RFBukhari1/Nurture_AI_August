@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -11,7 +11,7 @@ import '../models/growth_calculation_result.dart';
 import '../repositories/baby_repository.dart';
 
 /// Centralized offline-first service for Infant Growth tracking, WHO calculations,
-/// and Feeding Session logs per SRDS §3.1.8 & §5.6.2.
+/// and Feeding Session logs per Clinical Protocol & §5.6.2.
 class BabyGrowthService {
   BabyGrowthService._privateConstructor() {
     _initAndSeed();

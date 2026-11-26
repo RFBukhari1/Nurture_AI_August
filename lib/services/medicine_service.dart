@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,7 +10,7 @@ import '../repositories/medication_repository.dart';
 
 /// Centralized offline-first service for Medicine Tracking & Recurring Schedules.
 ///
-/// Implements SRDS §3.1.4 & §5.4.6:
+/// Implements Clinical Protocol & §5.4.6:
 /// - Offline-First SQLite persistence via [LocalMedicationRepository].
 /// - Syncs to Cloud Firestore (`users/{uid}/medicines` and `users/{uid}/medicine_history`) when authenticated.
 class MedicineService {

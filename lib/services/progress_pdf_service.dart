@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+﻿import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -19,7 +19,7 @@ import 'epds_service.dart';
 /// documenting EPDS longitudinal screening trajectories, self-harm risk indicators,
 /// coping toolkit completions, and baseline questionnaire domain profiles.
 ///
-/// Complies with SRDS Section 3.1.7 and Section 2.4 (Healthcare Observer Role).
+/// Complies with Clinical ProtocolSection 3.1.7 and Section 2.4 (Healthcare Observer Role).
 class ProgressPdfService {
   ProgressPdfService._();
   static final ProgressPdfService instance = ProgressPdfService._();
@@ -328,7 +328,7 @@ class ProgressPdfService {
 
             pw.SizedBox(height: 28),
 
-            // 6. Clinical Disclaimer (SRDS Section 4.2.4 & 4.2.5)
+            // 6. Clinical Disclaimer (Clinical ProtocolSection 4.2.4 & 4.2.5)
             pw.Container(
               padding: const pw.EdgeInsets.all(12),
               decoration: pw.BoxDecoration(

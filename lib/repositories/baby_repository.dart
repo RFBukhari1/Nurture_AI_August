@@ -1,9 +1,9 @@
-import 'package:sqflite/sqflite.dart';
+﻿import 'package:sqflite/sqflite.dart';
 
 import '../models/baby_tracking_models.dart';
 import '../services/database_helper.dart';
 
-/// Abstract repository for offline-first Infant Growth & Feeding tracking per SRDS §3.1.8 & §5.6.2.
+/// Abstract repository for offline-first Infant Growth & Feeding tracking per Clinical Protocol & §5.6.2.
 abstract class BabyRepository {
   Future<List<BabyGrowthRecord>> getGrowthRecords({String? userId});
   Future<BabyGrowthRecord?> getGrowthRecordById(String recordId);

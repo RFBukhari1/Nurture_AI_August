@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -18,7 +18,7 @@ import 'community_moderation_service.dart';
 /// - Concurrency-safe atomic transactions for `likeCount`, `commentCount`, and `replyCount`
 /// - Author ownership enforcement on edits and deletes
 /// - Recursive subcollection cleanup on deletion (preventing orphaned data)
-/// - Automated content moderation and PII protection (SRDS 3.1.5, 4.2.3, 5.4.5)
+/// - Automated content moderation and PII protection (Clinical Protocol3.1.5, 4.2.3, 5.4.5)
 /// - Offline caching fallback with SharedPreferences
 class CommunityService {
   final FirebaseFirestore? _firestoreOverride;
@@ -44,7 +44,7 @@ class CommunityService {
   bool _isInitialized = false;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _postsSubscription;
 
-  // List of anonymous avatars and maternal aliases (ensuring zero PII per SRDS 4.2.3)
+  // List of anonymous avatars and maternal aliases (ensuring zero PII per Clinical Protocol4.2.3)
   static const List<String> _anonymousAvatars = ['🌸', '🌿', '✨', '🌻', '🕊️', '🌙', '🌼', '🌱'];
   static const List<String> _anonymousNames = [
     'Mama Rose',

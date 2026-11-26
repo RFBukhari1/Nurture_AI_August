@@ -1,7 +1,7 @@
-import 'package:flutter/widgets.dart';
+﻿import 'package:flutter/widgets.dart';
 import '../services/app_language_service.dart';
 
-/// Centralized bilingual dictionary supporting English and Urdu Nastaliq per SRDS §4.3.2.
+/// Centralized bilingual dictionary supporting English and Urdu Nastaliq per Clinical Protocol
 class AppStrings {
   static const Map<String, Map<String, String>> _localizedValues = {
     // Top-Level Navigation

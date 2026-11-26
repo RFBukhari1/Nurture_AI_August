@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
@@ -805,7 +805,7 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
 
 }
 
-/// Comprehensive Privacy, Security & Right to Erasure Modal Sheet (SRDS §4.2.7)
+/// Comprehensive Privacy, Security & Right to Erasure Modal Sheet (Clinical Protocol)
 class _PrivacySecurityDetailSheet extends StatefulWidget {
   const _PrivacySecurityDetailSheet();
 

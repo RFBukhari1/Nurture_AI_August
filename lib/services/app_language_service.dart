@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Centralized language & localization service per SRDS §4.3.2.
+/// Centralized language & localization service per Clinical Protocol
 /// Supports instantaneous global switching between English and Urdu (Nastaliq)
 /// with full bidirectional layout (LTR / RTL) support.
 class AppLanguageService extends ChangeNotifier {

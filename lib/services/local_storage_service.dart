@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -239,7 +239,7 @@ class LocalStorageService {
   }
 
   /// Permanently deletes all local Hive boxes belonging to [uid].
-  /// Used for Account Deletion and Right to Erasure (SRDS §4.2.7).
+  /// Used for Account Deletion and Right to Erasure (Clinical Protocol).
   Future<void> clearUserCache(String uid) async {
     final baseNames = [
       boxUserProfile,

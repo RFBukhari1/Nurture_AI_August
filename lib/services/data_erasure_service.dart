@@ -4,7 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'database_helper.dart';
 
-/// Service implementing the Maternal "Right to Erasure" per SRDS §4.2.7.
+/// Service implementing the Maternal "Right to Erasure" privacy protocol.
 ///
 /// Guarantees that mothers have full autonomy to permanently wipe
 /// all on-device clinical records, medication histories, infant vitals,
@@ -56,7 +56,7 @@ class DataErasureService {
     }
   }
 
-  /// Permanently and irreversibly purges all local data per SRDS §4.2.7.
+  /// Permanently and irreversibly purges all local data.
   Future<void> eraseAllLocalData() async {
     try {
       // 1. Wipe all local SQLite tables atomically
@@ -71,7 +71,7 @@ class DataErasureService {
       // Restore language so UI does not flicker or crash
       await prefs.setString('app_language', currentLang);
 
-      debugPrint('[DataErasureService] Successfully erased all local data per SRDS §4.2.7.');
+      debugPrint('[DataErasureService] Successfully erased all local data.');
     } catch (e) {
       debugPrint('[DataErasureService] Failed to erase local data: $e');
       rethrow;

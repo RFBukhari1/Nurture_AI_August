@@ -1,10 +1,10 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/medicine_model.dart';
 import '../services/database_helper.dart';
 
-/// Abstract repository for offline-first medication tracking per SRDS §3.1.4 & §5.4.6.
+/// Abstract repository for offline-first medication tracking per Clinical Protocol & §5.4.6.
 abstract class MedicationRepository {
   Future<List<MedicineModel>> getActiveMedicines({String? userId});
   Future<MedicineModel?> getMedicineById(String medicineId);

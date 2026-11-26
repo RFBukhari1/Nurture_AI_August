@@ -1,4 +1,4 @@
-/// Categorized violation types according to SRDS specifications
+﻿/// Categorized violation types according to Clinical Protocolspecifications
 enum ModerationViolationType {
   none,
   toxicity,
@@ -29,15 +29,15 @@ class ModerationResult {
 /// Automated string-matching moderation engine for "The Village" community feed.
 /// 
 /// Complies with:
-/// - SRDS §3.1.5: Predefined list of prohibited terms before publishing.
-/// - SRDS §4.2.3: Identity Anonymization (strict prohibition of PII / personal identifying info).
-/// - SRDS §5.4.5: Pattern matching for Toxic & Identifying terms.
+/// - Clinical Protocol: Predefined list of prohibited terms before publishing.
+/// - Clinical Protocol: Identity Anonymization (strict prohibition of PII / personal identifying info).
+/// - Clinical Protocol: Pattern matching for Toxic & Identifying terms.
 /// - Bilingual support: English and Roman Urdu cultural terms.
 class CommunityModerationService {
   CommunityModerationService._();
   static final CommunityModerationService instance = CommunityModerationService._();
 
-  // --- 1. Personally Identifiable Information (PII) Patterns (SRDS 4.2.3 & 5.4.5) ---
+  // --- 1. Personally Identifiable Information (PII) Patterns (Clinical Protocol4.2.3 & 5.4.5) ---
   static final RegExp _emailRegex = RegExp(
     r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b',
     caseSensitive: false,
@@ -93,7 +93,7 @@ class CommunityModerationService {
       );
     }
 
-    // Step 1: Scan for Personally Identifiable Information (PII) per SRDS 4.2.3 & 5.4.5
+    // Step 1: Scan for Personally Identifiable Information (PII) per Clinical Protocol4.2.3 & 5.4.5
     final List<String> foundPii = [];
     if (_emailRegex.hasMatch(trimmed)) {
       foundPii.add('Email Address');

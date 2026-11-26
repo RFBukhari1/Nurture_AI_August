@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -54,7 +54,7 @@ class DatabaseHelper {
   static const String colFeedback = 'feedback';
   static const String colActCompCreatedAt = 'created_at';
 
-  // Table & Column names - Offline Medication Reminders (SRDS §3.1.4 & §5.4.6)
+  // Table & Column names - Offline Medication Reminders (Clinical Protocol & §5.4.6)
   static const String tableMedicationReminders = 'medication_reminders';
   static const String colMedId = 'medicine_id';
   static const String colMedUserId = 'user_id';
@@ -86,7 +86,7 @@ class DatabaseHelper {
   static const String colHistIconType = 'icon_type';
   static const String colHistCreatedAt = 'created_at';
 
-  // Table & Column names - Infant Growth Records (SRDS §3.1.8 & §5.6.2)
+  // Table & Column names - Infant Growth Records (Clinical Protocol & §5.6.2)
   static const String tableBabyGrowthRecords = 'baby_growth_records';
   static const String colGrowthId = 'record_id';
   static const String colGrowthUserId = 'user_id';
@@ -99,7 +99,7 @@ class DatabaseHelper {
   static const String colGrowthCreatedAt = 'created_at';
   static const String colGrowthUpdatedAt = 'updated_at';
 
-  // Table & Column names - Infant Feeding Sessions (SRDS §3.1.8)
+  // Table & Column names - Infant Feeding Sessions (Clinical Protocol)
   static const String tableBabyFeedingSessions = 'baby_feeding_sessions';
   static const String colFeedId = 'session_id';
   static const String colFeedUserId = 'user_id';
@@ -214,10 +214,10 @@ class DatabaseHelper {
     // Table 3: Activity Completions
     await _createActivityCompletionsTable(db);
 
-    // Table 4 & 5: Offline Medication Reminders & History (SRDS §3.1.4 & §5.4.6)
+    // Table 4 & 5: Offline Medication Reminders & History (Clinical Protocol & §5.4.6)
     await _createMedicationTables(db);
 
-    // Table 6 & 7: Infant Growth Records & Feeding Sessions (SRDS §3.1.8 & §5.6.2)
+    // Table 6 & 7: Infant Growth Records & Feeding Sessions (Clinical Protocol & §5.6.2)
     await _createBabyTrackingTables(db);
   }
 
@@ -297,7 +297,7 @@ class DatabaseHelper {
   }
 
   Future<void> _createBabyTrackingTables(Database db) async {
-    // 1. Infant Growth Records Table (SRDS §3.1.8 & §5.6.2)
+    // 1. Infant Growth Records Table (Clinical Protocol & §5.6.2)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS $tableBabyGrowthRecords (
         $colGrowthId TEXT PRIMARY KEY,
@@ -321,7 +321,7 @@ class DatabaseHelper {
       CREATE INDEX IF NOT EXISTS idx_growth_user ON $tableBabyGrowthRecords ($colGrowthUserId)
     ''');
 
-    // 2. Infant Feeding Sessions Table (SRDS §3.1.8)
+    // 2. Infant Feeding Sessions Table (Clinical Protocol)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS $tableBabyFeedingSessions (
         $colFeedId TEXT PRIMARY KEY,
@@ -407,7 +407,7 @@ class DatabaseHelper {
     ''');
   }
 
-  /// Implements "Right to Erasure" (SRDS §4.2.7):
+  /// Implements "Right to Erasure" (Clinical Protocol):
   /// Atomically deletes all locally stored data across all SQLite tables.
   Future<void> wipeAllData() async {
     final db = await database;

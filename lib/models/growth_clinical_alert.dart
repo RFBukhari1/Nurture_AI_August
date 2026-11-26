@@ -1,6 +1,6 @@
-import 'baby_tracking_models.dart';
+﻿import 'baby_tracking_models.dart';
 
-/// Clinical decision and triage alert for infant growth per SRDS §3.1.8 & §5.6.2.
+/// Clinical decision and triage alert for infant growth per Clinical Protocol & §5.6.2.
 ///
 /// Triggers clinical advisory whenever weight, length, or head circumference
 /// deviates beyond standard WHO thresholds (< P3 or > P97).
@@ -32,7 +32,7 @@ class GrowthClinicalAlert {
   bool get isSevere => isUndergrowth || isOvergrowth;
 }
 
-/// Evaluator implementing the Clinical Decision Table (SRDS §5.6.2).
+/// Evaluator implementing the Clinical Decision Table (Clinical Protocol).
 class GrowthAlertEvaluator {
   /// Evaluates an existing [BabyGrowthRecord] against WHO thresholds.
   static List<GrowthClinicalAlert> evaluateRecord(BabyGrowthRecord record) {

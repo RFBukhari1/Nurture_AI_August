@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/community_post.dart'; // also exports community_comment.dart and community_reply.dart
@@ -969,7 +969,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   ),
                   const SizedBox(height: 6),
 
-                  // Character counter indicator (SRDS 3.1.5 max 500 chars)
+                  // Character counter indicator (Clinical Protocol3.1.5 max 500 chars)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [

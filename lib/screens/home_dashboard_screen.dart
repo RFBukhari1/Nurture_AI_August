@@ -12,9 +12,9 @@ import 'profile_screen.dart';
 import 'baby_growth_screen.dart';
 import 'community_screen.dart';
 import 'crisis_contacts_screen.dart';
-import 'emergency_sos_screen.dart';
 import 'journal_screen.dart';
 import 'resources_screen.dart';
+import 'sos_emergency_screen.dart';
 import '../models/baby_tracking_models.dart';
 import '../models/epds_assessment.dart';
 import '../models/medicine_model.dart';
@@ -847,13 +847,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
                                     // 1-Tap Emergency SOS Quick Action Pill
                                     GestureDetector(
-                                      onTap: () {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute(
-                                            builder: (_) => const EmergencySosScreen(),
-                                          ),
-                                        );
-                                      },
+                                      onTap: () => Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => const SosEmergencyScreen(),
+                                        ),
+                                      ),
                                       behavior: HitTestBehavior.opaque,
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -2413,9 +2411,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       ctx: ctx,
                       icon: Icons.emergency_outlined,
                       color: const Color(0xFFB32631),
-                      title: "Crisis & Emergency Contacts",
-                      subtitle: "24/7 immediate care & maternal hotlines",
-                      target: const CrisisContactsScreen(),
+                      title: "Emergency SOS & Helplines",
+                      subtitle: "Dedicated SOS, 24/7 care & all emergency contacts",
+                      target: const SosEmergencyScreen(),
                     ),
                   ],
                 ),

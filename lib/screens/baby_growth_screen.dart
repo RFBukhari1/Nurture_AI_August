@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -817,7 +817,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                               ? _currentRecord.month + 1
                               : 1;
 
-                          // Evaluate clinical alert status per SRDS §5.6.2
+                          // Evaluate clinical alert status per Clinical Protocol
                           final alerts = GrowthAlertEvaluator.evaluateMeasurements(
                             month: nextMonth,
                             weightKg: tempWeight,
@@ -876,7 +876,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     );
   }
 
-  /// Clinical Decision Alert Dialog per SRDS §3.1.8 & §5.6.2.
+  /// Clinical Decision Alert Dialog per Clinical Protocol & §5.6.2.
   /// Triggered whenever infant weight, length, or head circumference falls
   /// below the 3rd percentile (< P3) or above the 97th percentile (> P97).
   void _showGrowthClinicalAlertDialog(List<GrowthClinicalAlert> alerts) {
@@ -2660,7 +2660,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
             ],
           ),
 
-          // Clinical Alert Banner (SRDS §5.6.2)
+          // Clinical Alert Banner (Clinical Protocol)
           if (activeRecord != null && (percentile < 3 || percentile > 97)) ...[
             const SizedBox(height: 8),
             GestureDetector(
