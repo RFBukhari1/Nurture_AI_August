@@ -439,8 +439,20 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
   Widget build(BuildContext context) {
     final contacts = _filteredContacts;
 
-    return Scaffold(
-      body: Stack(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const HomeDashboardScreen()),
+          );
+        }
+      },
+      child: Scaffold(
+        body: Stack(
         children: [
           // LAYER 0: The requested meadow background clearly visible (pink sky & lush clover field)
           Positioned.fill(
@@ -745,8 +757,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildFilterChip(String label, int index) {
     final isSelected = _activeCategoryIndex == index;

@@ -4,8 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
 import 'signup_screen.dart';
+import '../services/app_language_service.dart';
 import '../services/auth_service.dart';
 import '../services/local_storage_service.dart';
+import '../widgets/language_toggle_pill.dart';
 
 /// Screen: Welcome Back / Log In Screen
 ///
@@ -348,8 +350,13 @@ class _LoginScreenState extends State<LoginScreen> {
     const backgroundColor = Color(0xFFFAF6EE);
     const textColor = Color(0xFF2C3E2D);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFECE7DF),
+    return ListenableBuilder(
+      listenable: AppLanguageService.instance,
+      builder: (context, _) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFECE7DF),
       body: Center(
         child: Container(
           constraints: const BoxConstraints(
@@ -430,30 +437,36 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         const SizedBox(height: 12),
 
-                        // Back Button
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: _navigateBackToHome,
-                          child: Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.06),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
+                        // Top Bar: Back Button & Language Toggle Pill
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _navigateBackToHome,
+                              child: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.06),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                                child: const Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  color: textColor,
+                                  size: 18,
+                                ),
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              color: textColor,
-                              size: 18,
-                            ),
-                          ),
+                            const LanguageTogglePill(isDarkHeader: false),
+                          ],
                         ),
 
                         const SizedBox(height: 16),
@@ -463,27 +476,35 @@ class _LoginScreenState extends State<LoginScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'welcome',
-                              style: GoogleFonts.cormorantGaramond(
-                                fontSize: 32,
-                                fontWeight: FontWeight.bold,
-                                height: 1.05,
-                                color: textColor,
-                                letterSpacing: -0.3,
-                              ),
+                              isUrdu ? 'دوبارہ خوش آمدید' : 'welcome',
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.bold,
+                                      color: textColor,
+                                      height: 1.8,
+                                    )
+                                  : GoogleFonts.cormorantGaramond(
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.05,
+                                      color: textColor,
+                                      letterSpacing: -0.3,
+                                    ),
                             ),
                             Row(
                               children: [
-                                Text(
-                                  'back',
-                                  style: GoogleFonts.cormorantGaramond(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.bold,
-                                    height: 1.05,
-                                    color: textColor,
-                                    letterSpacing: -0.3,
+                                if (!isUrdu)
+                                  Text(
+                                    'back',
+                                    style: GoogleFonts.cormorantGaramond(
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.05,
+                                      color: textColor,
+                                      letterSpacing: -0.3,
+                                    ),
                                   ),
-                                ),
                                 const SizedBox(width: 6),
                                 const Text('🌸', style: TextStyle(fontSize: 18)),
                               ],
@@ -494,13 +515,22 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 10),
 
                         Text(
-                          "It's good to have\nyou here again.",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            height: 1.3,
-                            color: textColor.withValues(alpha: 0.85),
-                          ),
+                          isUrdu
+                              ? "آپ کو یہاں دوبارہ دیکھ کر بہت اچھا لگا۔"
+                              : "It's good to have\nyou here again.",
+                          style: isUrdu
+                              ? GoogleFonts.notoNastaliqUrdu(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: textColor.withValues(alpha: 0.85),
+                                  height: 1.8,
+                                )
+                              : GoogleFonts.plusJakartaSans(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.3,
+                                  color: textColor.withValues(alpha: 0.85),
+                                ),
                         ),
 
                         const SizedBox(height: 20),
@@ -580,16 +610,27 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                           const SizedBox(width: 7),
                                           Text(
-                                            'Phone',
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 14,
-                                              fontWeight: _isPhoneSelected
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w600,
-                                              color: _isPhoneSelected
-                                                  ? Colors.white
-                                                  : const Color(0xFF6B726E),
-                                            ),
+                                            isUrdu ? 'فون' : 'Phone',
+                                            style: isUrdu
+                                                ? GoogleFonts.notoNastaliqUrdu(
+                                                    fontSize: 12,
+                                                    fontWeight: _isPhoneSelected
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w600,
+                                                    color: _isPhoneSelected
+                                                        ? Colors.white
+                                                        : const Color(0xFF6B726E),
+                                                    height: 1.6,
+                                                  )
+                                                : GoogleFonts.plusJakartaSans(
+                                                    fontSize: 14,
+                                                    fontWeight: _isPhoneSelected
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w600,
+                                                    color: _isPhoneSelected
+                                                        ? Colors.white
+                                                        : const Color(0xFF6B726E),
+                                                  ),
                                           ),
                                         ],
                                       ),
@@ -643,16 +684,27 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                           const SizedBox(width: 7),
                                           Text(
-                                            'Email',
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 14,
-                                              fontWeight: !_isPhoneSelected
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w600,
-                                              color: !_isPhoneSelected
-                                                  ? Colors.white
-                                                  : const Color(0xFF6B726E),
-                                            ),
+                                            isUrdu ? 'ای میل' : 'Email',
+                                            style: isUrdu
+                                                ? GoogleFonts.notoNastaliqUrdu(
+                                                    fontSize: 12,
+                                                    fontWeight: !_isPhoneSelected
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w600,
+                                                    color: !_isPhoneSelected
+                                                        ? Colors.white
+                                                        : const Color(0xFF6B726E),
+                                                    height: 1.6,
+                                                  )
+                                                : GoogleFonts.plusJakartaSans(
+                                                    fontSize: 14,
+                                                    fontWeight: !_isPhoneSelected
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w600,
+                                                    color: !_isPhoneSelected
+                                                        ? Colors.white
+                                                        : const Color(0xFF6B726E),
+                                                  ),
                                           ),
                                         ],
                                       ),
@@ -703,14 +755,25 @@ class _LoginScreenState extends State<LoginScreen> {
                             children: [
                               // Phone number OR email field label
                               Text(
-                                _isPhoneSelected
-                                    ? 'phone number'
-                                    : 'email address',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: textColor,
-                                ),
+                                isUrdu
+                                    ? (_isPhoneSelected
+                                        ? 'فون نمبر'
+                                        : 'ای میل ایڈریس')
+                                    : (_isPhoneSelected
+                                        ? 'phone number'
+                                        : 'email address'),
+                                style: isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: textColor,
+                                        height: 1.7,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: textColor,
+                                      ),
                               ),
                               const SizedBox(height: 6),
                               TextField(
@@ -770,12 +833,19 @@ class _LoginScreenState extends State<LoginScreen> {
                               // Password field — shown for BOTH phone and email
                               const SizedBox(height: 14),
                               Text(
-                                'password',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: textColor,
-                                ),
+                                isUrdu ? 'پاس ورڈ' : 'password',
+                                style: isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: textColor,
+                                        height: 1.7,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: textColor,
+                                      ),
                               ),
                               const SizedBox(height: 6),
                               TextField(
@@ -845,12 +915,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                   child: GestureDetector(
                                     onTap: _showForgotPasswordDialog,
                                     child: Text(
-                                      'Forgot Password?',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 12,
-                                        color: const Color(0xFFDC6A73),
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      isUrdu ? 'پاس ورڈ بھول گئے؟' : 'Forgot Password?',
+                                      style: isUrdu
+                                          ? GoogleFonts.notoNastaliqUrdu(
+                                              fontSize: 11,
+                                              color: const Color(0xFFDC6A73),
+                                              fontWeight: FontWeight.w600,
+                                              height: 1.6,
+                                            )
+                                          : GoogleFonts.plusJakartaSans(
+                                              fontSize: 12,
+                                              color: const Color(0xFFDC6A73),
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                     ),
                                   ),
                                 ),
@@ -888,17 +965,23 @@ class _LoginScreenState extends State<LoginScreen> {
                                               MainAxisAlignment.center,
                                           children: [
                                             Text(
-                                              'log in',
-                                              style:
-                                                  GoogleFonts.plusJakartaSans(
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.white,
-                                              ),
+                                              isUrdu ? 'لاگ اِن کریں' : 'log in',
+                                              style: isUrdu
+                                                  ? GoogleFonts.notoNastaliqUrdu(
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: Colors.white,
+                                                      height: 1.6,
+                                                    )
+                                                  : GoogleFonts.plusJakartaSans(
+                                                      fontSize: 15,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: Colors.white,
+                                                    ),
                                             ),
                                             const SizedBox(width: 8),
-                                            const Icon(
-                                              Icons.arrow_forward_rounded,
+                                            Icon(
+                                              isUrdu ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
                                               color: Colors.white,
                                               size: 17,
                                             ),
@@ -923,12 +1006,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 12.0),
                                     child: Text(
-                                      'or continue with',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                        color: const Color(0xFF6B726E),
-                                      ),
+                                      isUrdu ? 'یا اس کے ساتھ لاگ اِن کریں' : 'or continue with',
+                                      style: isUrdu
+                                          ? GoogleFonts.notoNastaliqUrdu(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w500,
+                                              color: const Color(0xFF6B726E),
+                                              height: 1.6,
+                                            )
+                                          : GoogleFonts.plusJakartaSans(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                              color: const Color(0xFF6B726E),
+                                            ),
                                     ),
                                   ),
                                   Expanded(
@@ -984,20 +1074,34 @@ class _LoginScreenState extends State<LoginScreen> {
                                   onTap: _showSignUpModal,
                                   child: RichText(
                                     text: TextSpan(
-                                      text: "don't have an account? ",
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 13,
-                                        color: const Color(0xFF5A665E),
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      text: isUrdu ? "اکاؤنٹ نہیں ہے؟ " : "don't have an account? ",
+                                      style: isUrdu
+                                          ? GoogleFonts.notoNastaliqUrdu(
+                                              fontSize: 12,
+                                              color: const Color(0xFF5A665E),
+                                              fontWeight: FontWeight.w500,
+                                              height: 1.7,
+                                            )
+                                          : GoogleFonts.plusJakartaSans(
+                                              fontSize: 13,
+                                              color: const Color(0xFF5A665E),
+                                              fontWeight: FontWeight.w500,
+                                            ),
                                       children: [
                                         TextSpan(
-                                          text: 'sign up',
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 13,
-                                            color: const Color(0xFFDC6A73),
-                                            fontWeight: FontWeight.bold,
-                                          ),
+                                          text: isUrdu ? 'نیا اکاؤنٹ بنائیں' : 'sign up',
+                                          style: isUrdu
+                                              ? GoogleFonts.notoNastaliqUrdu(
+                                                  fontSize: 12,
+                                                  color: const Color(0xFFDC6A73),
+                                                  fontWeight: FontWeight.bold,
+                                                  height: 1.7,
+                                                )
+                                              : GoogleFonts.plusJakartaSans(
+                                                  fontSize: 13,
+                                                  color: const Color(0xFFDC6A73),
+                                                  fontWeight: FontWeight.bold,
+                                                ),
                                         ),
                                       ],
                                     ),
@@ -1016,6 +1120,8 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+      },
     );
   }
 

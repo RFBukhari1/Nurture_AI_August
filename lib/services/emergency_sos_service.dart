@@ -1,6 +1,8 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../screens/sos_emergency_screen.dart';
+
 /// Predefined national, maternal, and psychological emergency crisis resources.
 /// Complies with Clinical Protocol & §5.4.5 (Crisis Intervention & Emergency SOS Protocol).
 class CrisisHelplineInfo {
@@ -75,8 +77,15 @@ class EmergencySosService {
     ),
   ];
 
-  /// Opens the 1-Tap Emergency SOS modal sheet with direct dialer confirmation.
+  /// Opens the Emergency Helplines screen with verified responders over the serene meadow background.
   void openEmergencySosSheet(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const SosEmergencyScreen()),
+    );
+    return;
+  }
+
+  void _legacyOpenEmergencySosSheet(BuildContext context) {
     const forestGreen = Color(0xFF2C3E2D);
     const matchaGreen = Color(0xFF638466);
     const coralRose = Color(0xFFDC6A73);

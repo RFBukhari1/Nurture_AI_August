@@ -157,15 +157,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
       Navigator.of(context).pop();
     } else {
       Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              const HomeDashboardScreen(),
-          transitionsBuilder:
-              (context, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-          transitionDuration: const Duration(milliseconds: 200),
-        ),
+        MaterialPageRoute(builder: (_) => const HomeDashboardScreen()),
       );
     }
   }
@@ -219,10 +211,17 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFECE7DF),
-      body: Center(
-        child: Container(
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          _navigateBackToHome();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFECE7DF),
+        body: Center(
+          child: Container(
           constraints: const BoxConstraints(
             maxWidth: 430,
             maxHeight: 932,
@@ -290,17 +289,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                 ),
               ),
 
-              // LAYER 4: Floating Top Back Button
-              Positioned(
-                top: 45,
-                left: 24,
-                child: _InteractiveIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  onTap: _navigateBackToHome,
-                ),
-              ),
-
-              // LAYER 5: Main Content Column
+              // LAYER 4: Main Content Column
               SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -489,12 +478,23 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                   ),
                 ),
               ),
+
+              // LAYER 5: Floating Top Back Button (last in Stack so it's always tappable)
+              Positioned(
+                top: 45,
+                left: 24,
+                child: _InteractiveIconButton(
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  onTap: _navigateBackToHome,
+                ),
+              ),
             ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   /// Builds a segmented tab button
   Widget _buildViewTabButton({
