@@ -19,6 +19,14 @@ service cloud.firestore {
     }
 
     // ==========================================
+<<<<<<< HEAD
+    // USER PROFILES & PRIVATE DATA — users/{userId}
+    // ==========================================
+    // Only the authenticated user can read/write their own profile and private subcollections.
+    match /users/{userId} {
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+
+=======
     // USER PROFILES — users/{userId}
     // ==========================================
     // Only the authenticated user can read/write their own profile.
@@ -33,6 +41,7 @@ service cloud.firestore {
         allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
 
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
       match /{document=**} {
         allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
@@ -43,8 +52,15 @@ service cloud.firestore {
     // ==========================================
 
     match /posts/{postId} {
+<<<<<<< HEAD
+      // All authenticated users can read shared Community posts
       allow read: if isAuthenticated();
 
+      // Only authenticated users can create posts with their own UID, zero initial counts, and valid content length
+=======
+      allow read: if isAuthenticated();
+
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
       allow create: if isAuthenticated()
                     && request.resource.data.authorId == request.auth.uid
                     && request.resource.data.content is string
@@ -54,6 +70,27 @@ service cloud.firestore {
                     && request.resource.data.commentCount == 0
                     && request.resource.data.isEdited == false;
 
+<<<<<<< HEAD
+      // Update rules:
+      // 1. Author can update content (authorId cannot be changed / impersonated).
+      // 2. Other authenticated users can only update engagement counters (likeCount, commentCount, reaction counts).
+      allow update: if isAuthenticated() && (
+        (resource.data.authorId == request.auth.uid
+         && request.resource.data.authorId == request.auth.uid
+         && request.resource.data.content is string
+         && request.resource.data.content.size() > 0
+         && request.resource.data.content.size() <= 2000)
+        || (request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['likeCount', 'commentCount', 'supportCount', 'congratsCount', 'sameCount'])
+            && request.resource.data.authorId == resource.data.authorId
+            && request.resource.data.content == resource.data.content)
+      );
+
+      // Only the author can delete their own post
+      allow delete: if isAuthenticated() && resource.data.authorId == request.auth.uid;
+
+      // Subcollection: likes/{userId}
+=======
       allow update: if isAuthenticated() && (
         (request.resource.data.authorId == request.auth.uid
          && resource.data.authorId == request.auth.uid
@@ -66,6 +103,7 @@ service cloud.firestore {
 
       allow delete: if isAuthenticated() && resource.data.authorId == request.auth.uid;
 
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
       match /likes/{userId} {
         allow read: if isAuthenticated();
         allow create: if isAuthenticated()
@@ -75,6 +113,10 @@ service cloud.firestore {
         allow update: if false;
       }
 
+<<<<<<< HEAD
+      // Subcollection: comments/{commentId}
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
       match /comments/{commentId} {
         allow read: if isAuthenticated();
 
@@ -92,8 +134,15 @@ service cloud.firestore {
            && request.resource.data.content is string
            && request.resource.data.content.size() > 0
            && request.resource.data.content.size() <= 1000)
+<<<<<<< HEAD
+          || (request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['replyCount'])
+              && request.resource.data.authorId == resource.data.authorId
+              && request.resource.data.content == resource.data.content)
+=======
           || request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['replyCount'])
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         );
 
         allow delete: if isAuthenticated() && (
@@ -101,6 +150,10 @@ service cloud.firestore {
           || get(/databases/$(database)/documents/posts/$(postId)).data.authorId == request.auth.uid
         );
 
+<<<<<<< HEAD
+        // Subcollection: replies/{replyId}
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         match /replies/{replyId} {
           allow read: if isAuthenticated();
 
@@ -127,6 +180,32 @@ service cloud.firestore {
       }
     }
 
+<<<<<<< HEAD
+    // Collection Group query for user's own comments across all posts
+    match /{path=**}/comments/{commentId} {
+      allow read: if isAuthenticated();
+    }
+
+    // ==========================================
+    // COMMUNITY CONTENT REPORTS
+    // ==========================================
+    match /reports/{reportId} {
+      // Ordinary users can only read their own reports
+      allow read: if isAuthenticated() && resource.data.reporterUid == request.auth.uid;
+
+      // Authenticated users can submit a report with their own UID as reporterUid
+      allow create: if isAuthenticated()
+                    && request.resource.data.reporterUid == request.auth.uid
+                    && request.resource.data.targetId is string
+                    && request.resource.data.targetType in ['post', 'comment', 'reply']
+                    && request.resource.data.reason is string;
+
+      // Users cannot edit or delete submitted reports
+      allow update, delete: if false;
+    }
+
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     // ==========================================
     // JOURNAL ENTRIES — journal_entries/{userId}/...
     // ==========================================
@@ -142,10 +221,16 @@ service cloud.firestore {
       allow read, write: if isAuthenticated() && request.auth.uid == userId;
     }
 
+<<<<<<< HEAD
+    // Default fallback: Disallow anything not explicitly permitted
+    match /{document=**} {
+      allow read, write: if false;
+=======
     // Default fallback: other authenticated collections not covered above.
     // Restricted to authenticated users only.
     match /{document=**} {
       allow read, write: if isAuthenticated();
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     }
   }
 }

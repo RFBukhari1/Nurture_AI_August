@@ -138,6 +138,16 @@ class _CommunityScreenState extends State<CommunityScreen> {
         } else if (result.violationType == ModerationViolationType.identifyingPii) {
           title = "Privacy Protection 🔒";
           icon = "🛡️ ";
+<<<<<<< HEAD
+        } else if (result.decision == ModerationDecision.needsReview) {
+          title = "Needs More Context 💬";
+          icon = "💬 ";
+        } else if (result.decision == ModerationDecision.harmfulEncouragement ||
+            result.decision == ModerationDecision.targetedThreat) {
+          title = "Safety & Support 🛡️";
+          icon = "🛡️ ";
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
         }
 
         return AlertDialog(
@@ -163,14 +173,23 @@ class _CommunityScreenState extends State<CommunityScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
+<<<<<<< HEAD
+                result.reason ?? "Your message could not be published.",
+=======
                 result.reason ?? "Your post could not be published.",
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 13.5,
                   color: const Color(0xFF2C3E2D),
                   height: 1.4,
                 ),
               ),
+<<<<<<< HEAD
+              if (result.flaggedWords.isNotEmpty &&
+                  result.violationType == ModerationViolationType.identifyingPii) ...[
+=======
               if (result.flaggedWords.isNotEmpty) ...[
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -180,9 +199,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     border: Border.all(color: const Color(0xFFDC6A73).withValues(alpha: 0.35)),
                   ),
                   child: Text(
+<<<<<<< HEAD
+                    "Detected personal details: ${result.flaggedWords.join(', ')}",
+=======
                     result.violationType == ModerationViolationType.identifyingPii
                         ? "Detected personal details: ${result.flaggedWords.join(', ')}"
                         : "Flagged terms: ${result.flaggedWords.join(', ')}",
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12.5,
                       fontWeight: FontWeight.bold,
@@ -197,7 +220,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     ? "If you or your baby are in danger or feeling overwhelmed, please know you are never alone. Professional, confidential support is available 24/7."
                     : (result.violationType == ModerationViolationType.identifyingPii
                         ? "To maintain absolute safety from social stigma and protect your confidentiality, The Village never displays phone numbers, emails, or personal identifiers."
+<<<<<<< HEAD
+                        : (result.decision == ModerationDecision.needsReview
+                            ? "Please review your message or request moderation if you feel this was flagged in error."
+                            : "The Village is an emotionally supportive space for all mothers. We encourage open discussions of difficult feelings while keeping everyone safe.")),
+=======
                         : "The Village is an emotionally safe space for all mothers. Please rephrase your thoughts to adhere to our supportive community guidelines."),
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 12,
                   fontStyle: FontStyle.italic,
@@ -248,6 +277,17 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   void _showReportDialog(CommunityPost post) {
     final messenger = ScaffoldMessenger.of(context);
+<<<<<<< HEAD
+    String selectedReason = "Encouragement of self-harm or suicide";
+    final reasons = [
+      "Encouragement of self-harm or suicide",
+      "Threats or violence",
+      "Harassment or bullying",
+      "Hate speech or discrimination",
+      "Sharing personal contact details (PII)",
+      "Harmful or unsafe medical advice",
+      "Other harmful behavior",
+=======
     String selectedReason = "Harassment or disrespect";
     final reasons = [
       "Harassment or disrespect",
@@ -255,6 +295,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
       "Inappropriate or abusive language",
       "Self-harm or crisis concern",
       "Spam or unwanted advertising",
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
     ];
 
     showDialog(
@@ -349,7 +390,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   ),
                   onPressed: () async {
                     Navigator.pop(ctx);
+<<<<<<< HEAD
+                    await CommunityService.instance.reportContent(
+                      targetType: 'post',
+                      targetId: post.id,
+=======
                     await CommunityService.instance.reportPost(
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                       postId: post.id,
                       reason: selectedReason,
                     );
@@ -358,8 +405,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     }
                     messenger.showSnackBar(
                       SnackBar(
+<<<<<<< HEAD
+                        width: 340,
+                        backgroundColor: const Color(0xFF2C3E2D),
+=======
         width: 340,
         backgroundColor: const Color(0xFF2C3E2D),
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                         behavior: SnackBarBehavior.floating,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -390,6 +442,308 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
+<<<<<<< HEAD
+  void _showReportCommentDialog(CommunityPost post, CommunityComment comment) {
+    final messenger = ScaffoldMessenger.of(context);
+    String selectedReason = "Encouragement of self-harm or suicide";
+    final reasons = [
+      "Encouragement of self-harm or suicide",
+      "Threats or violence",
+      "Harassment or bullying",
+      "Hate speech or discrimination",
+      "Sharing personal contact details (PII)",
+      "Harmful or unsafe medical advice",
+      "Other harmful behavior",
+    ];
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: const Color(0xFFFAF6EE),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              title: Row(
+                children: [
+                  const Text("🚩 ", style: TextStyle(fontSize: 20)),
+                  Expanded(
+                    child: Text(
+                      "Report Comment",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                        color: const Color(0xFF2C3E2D),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Help us protect The Village. Why are you reporting this comment?",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      color: const Color(0xFF5A665E),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ...reasons.map((reason) {
+                    final isSelected = selectedReason == reason;
+                    return InkWell(
+                      onTap: () {
+                        setDialogState(() => selectedReason = reason);
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6.0),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isSelected
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              color: isSelected
+                                  ? const Color(0xFFDC6A73)
+                                  : const Color(0xFF9EACA1),
+                              size: 19,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                reason,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight:
+                                      isSelected ? FontWeight.bold : FontWeight.w500,
+                                  color: const Color(0xFF2C3E2D),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(
+                    "Cancel",
+                    style: GoogleFonts.plusJakartaSans(
+                      color: const Color(0xFF5A665E),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFDC6A73),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await CommunityService.instance.reportContent(
+                      targetType: 'comment',
+                      targetId: comment.id,
+                      postId: post.id,
+                      commentId: comment.id,
+                      reason: selectedReason,
+                    );
+                    if (mounted) {
+                      setState(() {});
+                    }
+                    messenger.showSnackBar(
+                      SnackBar(
+                        width: 340,
+                        backgroundColor: const Color(0xFF2C3E2D),
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        content: Text(
+                          "Comment reported and hidden from your feed. Thank you for protecting our village 🌸",
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    "Submit Report",
+                    style: GoogleFonts.plusJakartaSans(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showReportReplyDialog(CommunityPost post, CommunityComment comment, CommunityReply reply) {
+    final messenger = ScaffoldMessenger.of(context);
+    String selectedReason = "Encouragement of self-harm or suicide";
+    final reasons = [
+      "Encouragement of self-harm or suicide",
+      "Threats or violence",
+      "Harassment or bullying",
+      "Hate speech or discrimination",
+      "Sharing personal contact details (PII)",
+      "Harmful or unsafe medical advice",
+      "Other harmful behavior",
+    ];
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: const Color(0xFFFAF6EE),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              title: Row(
+                children: [
+                  const Text("🚩 ", style: TextStyle(fontSize: 20)),
+                  Expanded(
+                    child: Text(
+                      "Report Reply",
+                      style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                        color: const Color(0xFF2C3E2D),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Help us protect The Village. Why are you reporting this reply?",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      color: const Color(0xFF5A665E),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ...reasons.map((reason) {
+                    final isSelected = selectedReason == reason;
+                    return InkWell(
+                      onTap: () {
+                        setDialogState(() => selectedReason = reason);
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6.0),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isSelected
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              color: isSelected
+                                  ? const Color(0xFFDC6A73)
+                                  : const Color(0xFF9EACA1),
+                              size: 19,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                reason,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight:
+                                      isSelected ? FontWeight.bold : FontWeight.w500,
+                                  color: const Color(0xFF2C3E2D),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(
+                    "Cancel",
+                    style: GoogleFonts.plusJakartaSans(
+                      color: const Color(0xFF5A665E),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFDC6A73),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await CommunityService.instance.reportContent(
+                      targetType: 'reply',
+                      targetId: reply.id,
+                      postId: post.id,
+                      commentId: comment.id,
+                      replyId: reply.id,
+                      reason: selectedReason,
+                    );
+                    if (mounted) {
+                      setState(() {});
+                    }
+                    messenger.showSnackBar(
+                      SnackBar(
+                        width: 340,
+                        backgroundColor: const Color(0xFF2C3E2D),
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        content: Text(
+                          "Reply reported and hidden from your feed. Thank you for protecting our village 🌸",
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    "Submit Report",
+                    style: GoogleFonts.plusJakartaSans(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
   void _showEditPostDialog(CommunityPost post) {
     final controller = TextEditingController(text: post.content);
     showDialog(
@@ -1988,6 +2342,35 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                             child: Text("Delete", style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFFDC6A73))),
                                           ),
                                         ],
+<<<<<<< HEAD
+                                      )
+                                    else
+                                      PopupMenuButton<String>(
+                                        icon: const Icon(Icons.more_horiz_rounded, size: 14, color: Color(0xFF5A665E)),
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(),
+                                        color: const Color(0xFFFAF6EE),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        onSelected: (val) {
+                                          if (val == 'report') {
+                                            _showReportCommentDialog(post, comment);
+                                          }
+                                        },
+                                        itemBuilder: (context) => [
+                                          PopupMenuItem(
+                                            value: 'report',
+                                            height: 32,
+                                            child: Row(
+                                              children: [
+                                                const Icon(Icons.flag_outlined, color: Color(0xFFDC6A73), size: 14),
+                                                const SizedBox(width: 6),
+                                                Text("Report", style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFFDC6A73))),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                       ),
                                   ],
                                 ),
@@ -2109,6 +2492,35 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                                                   child: Text("Delete", style: GoogleFonts.plusJakartaSans(fontSize: 11, color: const Color(0xFFDC6A73))),
                                                                 ),
                                                               ],
+<<<<<<< HEAD
+                                                            )
+                                                          else
+                                                            PopupMenuButton<String>(
+                                                              icon: const Icon(Icons.more_horiz_rounded, size: 12, color: Color(0xFF5A665E)),
+                                                              padding: EdgeInsets.zero,
+                                                              constraints: const BoxConstraints(),
+                                                              color: const Color(0xFFFAF6EE),
+                                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                                              onSelected: (val) {
+                                                                if (val == 'report') {
+                                                                  _showReportReplyDialog(post, comment, reply);
+                                                                }
+                                                              },
+                                                              itemBuilder: (context) => [
+                                                                PopupMenuItem(
+                                                                  value: 'report',
+                                                                  height: 28,
+                                                                  child: Row(
+                                                                    children: [
+                                                                      const Icon(Icons.flag_outlined, color: Color(0xFFDC6A73), size: 12),
+                                                                      const SizedBox(width: 4),
+                                                                      Text("Report", style: GoogleFonts.plusJakartaSans(fontSize: 11, color: const Color(0xFFDC6A73))),
+                                                                    ],
+                                                                  ),
+                                                                ),
+                                                              ],
+=======
+>>>>>>> 7d2df7bbc7ec3e74b4a81437ad3604d8150b7616
                                                             ),
                                                         ],
                                                       ),
