@@ -10,9 +10,11 @@ import '../models/epds_assessment.dart';
 import '../models/growth_clinical_alert.dart';
 import '../models/medicine_model.dart';
 import '../repositories/epds_repository.dart';
+import '../services/app_language_service.dart';
 import '../services/baby_growth_service.dart';
 import '../services/emergency_sos_service.dart';
 import '../services/medicine_service.dart';
+import '../widgets/language_toggle_pill.dart';
 
 /// Segment enum for unified Tracking screen: Routine (Medicine/Wellness) vs Infant (Baby Growth)
 enum TrackingSegment { routine, infant }
@@ -524,7 +526,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // ADD NEW MEDICATION MODAL SHEET
   // ===========================================================================
-  void _openAddMedicationDialog() {
+  void _openAddMedicationDialog([bool isUrdu = false]) {
     final nameCtrl = TextEditingController();
     final doseCtrl = TextEditingController();
     TimeOfDay selectedTime = const TimeOfDay(hour: 8, minute: 0);
@@ -564,8 +566,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    "Add New Medication",
-                    style: GoogleFonts.plusJakartaSans(
+                    isUrdu ? "نئی دوائی شامل کریں" : "Add New Medication",
+                    style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 18, fontWeight: FontWeight.w800, color: textDark, height: 1.4) : GoogleFonts.plusJakartaSans(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                       color: textDark,
@@ -575,8 +577,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                   TextField(
                     controller: nameCtrl,
                     decoration: InputDecoration(
-                      labelText: "Medication Name (e.g. Iron, Vitamin D)",
-                      labelStyle: GoogleFonts.plusJakartaSans(color: textMuted),
+                      labelText: isUrdu ? "دوائی کا نام (مثلاً آئرن، وٹامن ڈی)" : "Medication Name (e.g. Iron, Vitamin D)",
+                      labelStyle: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, color: textMuted) : GoogleFonts.plusJakartaSans(color: textMuted),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
@@ -589,8 +591,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                   TextField(
                     controller: doseCtrl,
                     decoration: InputDecoration(
-                      labelText: "Dosage (e.g. 500 mg, 1 tablet)",
-                      labelStyle: GoogleFonts.plusJakartaSans(color: textMuted),
+                      labelText: isUrdu ? "مقدار / خوراک (مثلاً 500 ملی گرام، 1 گولی)" : "Dosage (e.g. 500 mg, 1 tablet)",
+                      labelStyle: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, color: textMuted) : GoogleFonts.plusJakartaSans(color: textMuted),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
@@ -604,8 +606,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        "Scheduled Time",
-                        style: GoogleFonts.plusJakartaSans(
+                        isUrdu ? "مقررہ وقت" : "Scheduled Time",
+                        style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 12.5, fontWeight: FontWeight.w700, color: textDark, height: 1.3) : GoogleFonts.plusJakartaSans(
                           fontWeight: FontWeight.w700,
                           color: textDark,
                         ),
@@ -673,8 +675,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                         ),
                       ),
                       child: Text(
-                        "Add Medication",
-                        style: GoogleFonts.plusJakartaSans(
+                        isUrdu ? "دوائی شامل کریں" : "Add Medication",
+                        style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white, height: 1.3) : GoogleFonts.plusJakartaSans(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -694,7 +696,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // LOG GROWTH MODAL SHEET
   // ===========================================================================
-  void _openLogGrowthDialog() {
+  void _openLogGrowthDialog([bool isUrdu = false]) {
     double tempWeight = _growthHistory.isNotEmpty ? _currentRecord.weightKg : 3.5;
     double tempLength = _growthHistory.isNotEmpty ? _currentRecord.lengthCm : 50.0;
     double tempHeadCirc = _growthHistory.isNotEmpty ? _currentRecord.headCircumferenceCm : 35.0;
@@ -736,8 +738,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      "Log Growth Update",
-                      style: GoogleFonts.plusJakartaSans(
+                      isUrdu ? "بے بی کی نشوونما درج کریں" : "Log Growth Update",
+                      style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 18, fontWeight: FontWeight.w800, color: textDark, height: 1.4) : GoogleFonts.plusJakartaSans(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                         color: textDark,
@@ -745,8 +747,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      "Record measurements. Graph updates dynamically.",
-                      style: GoogleFonts.plusJakartaSans(
+                      isUrdu ? "پیمائش درج کریں، چارٹ خودکار اپ ڈیٹ ہو جائے گا۔" : "Record measurements. Graph updates dynamically.",
+                      style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 11.5, color: textMuted, height: 1.3) : GoogleFonts.plusJakartaSans(
                         fontSize: 12.5,
                         color: textMuted,
                       ),
@@ -755,7 +757,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
 
                     // Weight Slider
                     _buildModalSliderCard(
-                      label: "Infant Weight",
+                      label: isUrdu ? "بے بی کا وزن" : "Infant Weight",
                       valueDisplay: "${tempWeight.toStringAsFixed(1)} kg",
                       subtitle: "WHO Percentile: 75th",
                       slider: Slider(
@@ -773,7 +775,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
 
                     // Length Slider
                     _buildModalSliderCard(
-                      label: "Infant Length",
+                      label: isUrdu ? "بے بی کی لمبائی" : "Infant Length",
                       valueDisplay: "${tempLength.toStringAsFixed(1)} cm",
                       subtitle: "Normal range: 50 - 80 cm",
                       slider: Slider(
@@ -791,7 +793,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
 
                     // Head Circumference Slider
                     _buildModalSliderCard(
-                      label: "Head Circumference",
+                      label: isUrdu ? "سر کا گھیراؤ" : "Head Circumference",
                       valueDisplay: "${tempHeadCirc.toStringAsFixed(1)} cm",
                       subtitle: "Normal range: 32 - 50 cm",
                       slider: Slider(
@@ -857,8 +859,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                           ),
                         ),
                         child: Text(
-                          "Save Measurement",
-                          style: GoogleFonts.plusJakartaSans(
+                          isUrdu ? "پیمائش محفوظ کریں" : "Save Measurement",
+                          style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white, height: 1.3) : GoogleFonts.plusJakartaSans(
                             fontSize: 14.5,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -1118,7 +1120,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // LOG FEEDING MODAL SHEET
   // ===========================================================================
-  void _openLogFeedingDialog() {
+  void _openLogFeedingDialog([bool isUrdu = false]) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1156,8 +1158,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      "Log New Feeding",
-                      style: GoogleFonts.plusJakartaSans(
+                      isUrdu ? "نئی خوراک درج کریں" : "Log New Feeding",
+                      style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 18, fontWeight: FontWeight.w800, color: textDark, height: 1.4) : GoogleFonts.plusJakartaSans(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                         color: textDark,
@@ -1188,8 +1190,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  "Breastfeeding",
-                                  style: GoogleFonts.plusJakartaSans(
+                                  isUrdu ? "ماں کا دودھ" : "Breastfeeding",
+                                  style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 11.5, fontWeight: FontWeight.bold, color: _newFeedType == FeedingType.breastfeeding ? Colors.white : textMuted, height: 1.3) : GoogleFonts.plusJakartaSans(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.bold,
                                     color: _newFeedType == FeedingType.breastfeeding
@@ -1213,8 +1215,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  "Bottle",
-                                  style: GoogleFonts.plusJakartaSans(
+                                  isUrdu ? "فیڈر / بوتل" : "Bottle",
+                                  style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 11.5, fontWeight: FontWeight.bold, color: _newFeedType == FeedingType.bottle ? Colors.white : textMuted, height: 1.3) : GoogleFonts.plusJakartaSans(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.bold,
                                     color: _newFeedType == FeedingType.bottle
@@ -1233,11 +1235,11 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     if (_newFeedType == FeedingType.breastfeeding) ...[
                       Row(
                         children: [
-                          _buildSideButton(setModalState, BreastfeedingSide.left, "Left"),
+                          _buildSideButton(setModalState, BreastfeedingSide.left, isUrdu ? "بایاں رخ" : "Left"),
                           const SizedBox(width: 8),
-                          _buildSideButton(setModalState, BreastfeedingSide.both, "Both Sides"),
+                          _buildSideButton(setModalState, BreastfeedingSide.both, isUrdu ? "دونوں رخ" : "Both Sides"),
                           const SizedBox(width: 8),
-                          _buildSideButton(setModalState, BreastfeedingSide.right, "Right"),
+                          _buildSideButton(setModalState, BreastfeedingSide.right, isUrdu ? "دایاں رخ" : "Right"),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -1346,8 +1348,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                           ),
                         ),
                         child: Text(
-                          "Save Feeding Session",
-                          style: GoogleFonts.plusJakartaSans(
+                          isUrdu ? "خوراک محفوظ کریں" : "Save Feeding Session",
+                          style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white, height: 1.3) : GoogleFonts.plusJakartaSans(
                             fontSize: 14.5,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -1399,49 +1401,55 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: outerCanvas,
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 430,
-            maxHeight: 932,
-          ),
-          width: double.infinity,
-          height: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: pageCanvas,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 28,
-                offset: const Offset(0, 8),
+    return ListenableBuilder(
+      listenable: AppLanguageService.instance,
+      builder: (context, _) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
+        return Scaffold(
+          backgroundColor: outerCanvas,
+          body: Center(
+            child: Container(
+              constraints: const BoxConstraints(
+                maxWidth: 430,
+                maxHeight: 932,
               ),
-            ],
-          ),
-          child: Column(
-            children: [
-              // TOP HEADER (Lush Botanical Matcha Green with Pink & Beige Segmented Capsule)
-              _buildTopHeader(),
+              width: double.infinity,
+              height: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: pageCanvas,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 28,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  // TOP HEADER (Lush Botanical Matcha Green with Pink & Beige Segmented Capsule)
+                  _buildTopHeader(isUrdu),
 
-              // CONTENT VIEW (Routine vs Infant)
-              Expanded(
-                child: _selectedSegment == TrackingSegment.routine
-                    ? _buildRoutineTrackingView()
-                    : _buildInfantTrackingView(),
+                  // CONTENT VIEW (Routine vs Infant)
+                  Expanded(
+                    child: _selectedSegment == TrackingSegment.routine
+                        ? _buildRoutineTrackingView(isUrdu)
+                        : _buildInfantTrackingView(isUrdu),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   // ===========================================================================
   // 1. TOP HEADER (Lush Botanical Green with Pink & Beige Capsule)
   // ===========================================================================
-  Widget _buildTopHeader() {
+  Widget _buildTopHeader([bool isUrdu = false]) {
     return Container(
       decoration: const BoxDecoration(
         color: headerGreen,
@@ -1454,37 +1462,51 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Bar: Back button + Screen Title "Tracking"
+              // Top Bar: Back button + Screen Title "Tracking" + Language Toggle Pill
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  GestureDetector(
-                    onTap: _navigateBackToHome,
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      width: 38,
-                      height: 38,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        shape: BoxShape.circle,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      GestureDetector(
+                        onTap: _navigateBackToHome,
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            color: Colors.white,
+                            size: 15,
+                          ),
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        color: Colors.white,
-                        size: 15,
+                      const SizedBox(width: 14),
+                      Text(
+                        isUrdu ? "ٹریکنگ و معمولات" : "Tracking",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                height: 1.4,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 25,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                letterSpacing: -0.3,
+                              ),
                       ),
-                    ),
+                    ],
                   ),
-                  const SizedBox(width: 14),
-                  Text(
-                    "Tracking",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 25,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
+                  const LanguageTogglePill(isDarkHeader: true),
                 ],
               ),
               const SizedBox(height: 16),
@@ -1515,17 +1537,26 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            "Routine",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 14,
-                              fontWeight:
-                                  _selectedSegment == TrackingSegment.routine
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
-                              color: _selectedSegment == TrackingSegment.routine
-                                  ? forestGreen
-                                  : Colors.white.withValues(alpha: 0.85),
-                            ),
+                            isUrdu ? "روزمرہ و ادویات" : "Routine",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: _selectedSegment == TrackingSegment.routine
+                                        ? forestGreen
+                                        : Colors.white.withValues(alpha: 0.85),
+                                    height: 1.3,
+                                  )
+                                : GoogleFonts.plusJakartaSans(
+                                    fontSize: 14,
+                                    fontWeight:
+                                        _selectedSegment == TrackingSegment.routine
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                    color: _selectedSegment == TrackingSegment.routine
+                                        ? forestGreen
+                                        : Colors.white.withValues(alpha: 0.85),
+                                  ),
                           ),
                         ),
                       ),
@@ -1547,17 +1578,26 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            "Infant",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 14,
-                              fontWeight:
-                                  _selectedSegment == TrackingSegment.infant
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
-                              color: _selectedSegment == TrackingSegment.infant
-                                  ? forestGreen
-                                  : Colors.white.withValues(alpha: 0.85),
-                            ),
+                            isUrdu ? "بے بی کی صحت" : "Infant",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: _selectedSegment == TrackingSegment.infant
+                                        ? forestGreen
+                                        : Colors.white.withValues(alpha: 0.85),
+                                    height: 1.3,
+                                  )
+                                : GoogleFonts.plusJakartaSans(
+                                    fontSize: 14,
+                                    fontWeight:
+                                        _selectedSegment == TrackingSegment.infant
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                    color: _selectedSegment == TrackingSegment.infant
+                                        ? forestGreen
+                                        : Colors.white.withValues(alpha: 0.85),
+                                  ),
                           ),
                         ),
                       ),
@@ -1575,7 +1615,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // 2. ROUTINE TRACKING VIEW (Recreation of Reference Images 1, 2, 3, 4)
   // ===========================================================================
-  Widget _buildRoutineTrackingView() {
+  Widget _buildRoutineTrackingView([bool isUrdu = false]) {
     return Stack(
       children: [
         // PROMINENT PINK & GREEN WATERCOLOR BLOBS
@@ -1587,22 +1627,22 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
             // 1. TOP OVERVIEW CARD (Donut Progress Ring + Meds / Hydration / Sleep)
-            _buildRoutineOverviewCard(),
+            _buildRoutineOverviewCard(isUrdu),
 
             const SizedBox(height: 22),
 
             // 2. HEALTH DIARY SECTION (Interactive Monthly Calendar Grid)
-            _buildHealthDiarySection(),
+            _buildHealthDiarySection(isUrdu),
 
             const SizedBox(height: 22),
 
             // 3. SLEEP DURATION STEPPER CARD
-            _buildSleepDurationSection(),
+            _buildSleepDurationSection(isUrdu),
 
             const SizedBox(height: 22),
 
             // 4. MEDICATION TRACKER SECTION (Interactive Checkmark & Cross)
-            _buildMedicationTrackerSection(),
+            _buildMedicationTrackerSection(isUrdu),
           ],
         ),
       ],
@@ -1612,7 +1652,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // ROUTINE: 1. OVERVIEW CARD (Interactive Tri-Arc Donut Ring + Stats)
   // ===========================================================================
-  Widget _buildRoutineOverviewCard() {
+  Widget _buildRoutineOverviewCard([bool isUrdu = false]) {
     final int medPercent = (_medicationProgressFraction * 100).round();
     final int hydrationPercent =
         ((_hydrationGlasses / _hydrationGoal) * 100).round();
@@ -1631,22 +1671,22 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     switch (_routineFocus) {
       case RoutineMetricFocus.medication:
         displayPercent = medPercent;
-        displayLabel = "Meds";
+        displayLabel = isUrdu ? "ادویات" : "Meds";
         displayColor = coralRose;
         break;
       case RoutineMetricFocus.hydration:
         displayPercent = hydrationPercent;
-        displayLabel = "Water";
+        displayLabel = isUrdu ? "پانی" : "Water";
         displayColor = goldBeige;
         break;
       case RoutineMetricFocus.sleep:
         displayPercent = sleepPercent;
-        displayLabel = "Sleep";
+        displayLabel = isUrdu ? "نیند" : "Sleep";
         displayColor = headerGreen;
         break;
       case RoutineMetricFocus.overall:
         displayPercent = overallPercent;
-        displayLabel = "Routine";
+        displayLabel = isUrdu ? "معمول" : "Routine";
         displayColor = forestGreen;
         break;
     }
@@ -1768,8 +1808,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                "Medication",
-                                style: GoogleFonts.plusJakartaSans(
+                                isUrdu ? "ادویات" : "Medication",
+                                style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 11, fontWeight: _routineFocus == RoutineMetricFocus.medication ? FontWeight.w700 : FontWeight.w600, color: textDark, height: 1.3) : GoogleFonts.plusJakartaSans(
                                   fontSize: 13,
                                   fontWeight: _routineFocus ==
                                           RoutineMetricFocus.medication
@@ -1820,8 +1860,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                "Hydration",
-                                style: GoogleFonts.plusJakartaSans(
+                                isUrdu ? "پانی کا ہدف" : "Hydration",
+                                style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 11, fontWeight: _routineFocus == RoutineMetricFocus.hydration ? FontWeight.w700 : FontWeight.w600, color: textDark, height: 1.3) : GoogleFonts.plusJakartaSans(
                                   fontSize: 13,
                                   fontWeight: _routineFocus ==
                                           RoutineMetricFocus.hydration
@@ -1889,8 +1929,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                "Sleep",
-                                style: GoogleFonts.plusJakartaSans(
+                                isUrdu ? "نیند کا دورانیہ" : "Sleep",
+                                style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 11, fontWeight: _routineFocus == RoutineMetricFocus.sleep ? FontWeight.w700 : FontWeight.w600, color: textDark, height: 1.3) : GoogleFonts.plusJakartaSans(
                                   fontSize: 13,
                                   fontWeight:
                                       _routineFocus == RoutineMetricFocus.sleep
@@ -1949,7 +1989,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // ROUTINE: 2. HEALTH DIARY SECTION (Interactive Monthly Calendar Grid)
   // ===========================================================================
-  Widget _buildHealthDiarySection() {
+  Widget _buildHealthDiarySection([bool isUrdu = false]) {
     final daysInMonth = DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
     final monthTitle = "${_monthNames[_calendarMonth.month - 1]} ${_calendarMonth.year}";
 
@@ -2163,25 +2203,39 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     );
   }
 
-  Widget _buildDiarySummaryColumn(String label, String value) {
+  Widget _buildDiarySummaryColumn(String label, String value, [bool isUrdu = false]) {
     return Column(
       children: [
         Text(
           label,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 11,
-            color: textMuted,
-            fontWeight: FontWeight.w600,
-          ),
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 10,
+                  color: textMuted,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  color: textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-            color: textDark,
-          ),
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: textDark,
+                  height: 1.3,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: textDark,
+                ),
         ),
       ],
     );
@@ -2190,17 +2244,24 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // ROUTINE: 3. SLEEP DURATION STEPPER CARD
   // ===========================================================================
-  Widget _buildSleepDurationSection() {
+  Widget _buildSleepDurationSection([bool isUrdu = false]) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "Sleep Duration",
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: textDark,
-          ),
+          isUrdu ? "نیند کا دورانیہ" : "Sleep Duration",
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textDark,
+                  height: 1.4,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: textDark,
+                ),
         ),
         const SizedBox(height: 12),
         Container(
@@ -2246,8 +2307,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                         ),
                       ),
                       Text(
-                        "Asleep",
-                        style: GoogleFonts.plusJakartaSans(
+                        isUrdu ? "گھنٹے سوئے" : "Asleep",
+                        style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 11, fontWeight: FontWeight.w600, color: textMuted, height: 1.3) : GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: textMuted,
@@ -2292,17 +2353,24 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // ROUTINE: 4. MEDICATION TRACKER SECTION
   // ===========================================================================
-  Widget _buildMedicationTrackerSection() {
+  Widget _buildMedicationTrackerSection([bool isUrdu = false]) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "Medication Tracker",
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: textDark,
-          ),
+          isUrdu ? "ادویات کا ریکارڈ و یاددہانی" : "Medication Tracker",
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textDark,
+                  height: 1.4,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: textDark,
+                ),
         ),
         const SizedBox(height: 12),
 
@@ -2320,14 +2388,23 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
             ),
             child: Center(
               child: Text(
-                "No medications scheduled yet.\nTap '+ Add New Medication' below to set a reminder.",
+                isUrdu
+                    ? "ابھی کوئی دوائی شیڈول نہیں کی گئی۔\nنیچے '+ نئی دوائی شامل کریں' پر ٹیپ کر کے یاددہانی سیٹ کریں۔"
+                    : "No medications scheduled yet.\nTap '+ Add New Medication' below to set a reminder.",
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: textMuted,
-                  height: 1.4,
-                ),
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: textMuted,
+                        height: 1.5,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: textMuted,
+                        height: 1.4,
+                      ),
               ),
             ),
           ),
@@ -2469,7 +2546,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
 
         // Add New Medication Button Card
         GestureDetector(
-          onTap: _openAddMedicationDialog,
+          onTap: () => _openAddMedicationDialog(isUrdu),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
@@ -2495,8 +2572,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                 ),
                 const SizedBox(width: 14),
                 Text(
-                  "Add New Medication",
-                  style: GoogleFonts.plusJakartaSans(
+                  isUrdu ? "نئی دوائی شامل کریں" : "Add New Medication",
+                  style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 12.5, fontWeight: FontWeight.w700, color: coralRose, height: 1.3) : GoogleFonts.plusJakartaSans(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: textDark,
@@ -2513,7 +2590,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // 3. INFANT TRACKING VIEW (Dynamic WHO Percentile Graph & Reference Sections)
   // ===========================================================================
-  Widget _buildInfantTrackingView() {
+  Widget _buildInfantTrackingView([bool isUrdu = false]) {
     return Stack(
       children: [
         // PROMINENT PINK & GREEN WATERCOLOR BLOBS
@@ -2525,22 +2602,22 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
             // 1. DYNAMIC & INTERACTIVE HERO WEIGHT PERCENTILE CARD
-            _buildInteractiveHeroPercentileCard(),
+            _buildInteractiveHeroPercentileCard(isUrdu),
 
             const SizedBox(height: 20),
 
             // 2. GROWTH HISTORY SECTION (Reference Screenshot 1 & 2)
-            _buildGrowthHistorySection(),
+            _buildGrowthHistorySection(isUrdu),
 
             const SizedBox(height: 22),
 
             // 3. RECENT FEEDINGS SECTION (Reference Screenshot 2 & 3)
-            _buildRecentFeedingsSection(),
+            _buildRecentFeedingsSection(isUrdu),
 
             const SizedBox(height: 22),
 
             // 4. DEVELOPMENTAL MILESTONES SECTION (Reference Screenshot 3)
-            _buildDevelopmentalMilestonesSection(),
+            _buildDevelopmentalMilestonesSection(isUrdu),
           ],
         ),
       ],
@@ -2550,7 +2627,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // INFANT: 1. DYNAMIC & INTERACTIVE HERO PERCENTILE CARD
   // ===========================================================================
-  Widget _buildInteractiveHeroPercentileCard() {
+  Widget _buildInteractiveHeroPercentileCard([bool isUrdu = false]) {
     final hasData = _growthHistory.isNotEmpty;
     final activeRecord = (_selectedChartPointIndex != null &&
             _selectedChartPointIndex! < _growthHistory.length)
@@ -2564,28 +2641,28 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
 
     switch (_selectedMetric) {
       case GrowthMetric.weight:
-        metricName = "Weight Percentile";
-        metricValue = activeRecord != null ? "${activeRecord.weightKg.toStringAsFixed(1)} kg" : "-- kg";
+        metricName = isUrdu ? "وزن کا چارٹ" : "Weight Percentile";
+        metricValue = activeRecord != null ? (isUrdu ? "${activeRecord.weightKg.toStringAsFixed(1)} کلوگرام" : "${activeRecord.weightKg.toStringAsFixed(1)} kg") : "-- kg";
         percentile = activeRecord?.weightPercentile ?? 50;
         subtitleText = activeRecord != null
-            ? "Current: $metricValue (${activeRecord.weightPercentile}th Percentile)"
-            : "No measurements logged yet";
+            ? (isUrdu ? "موجودہ: $metricValue (${activeRecord.weightPercentile}واں پرسنٹائل)" : "Current: $metricValue (${activeRecord.weightPercentile}th Percentile)")
+            : (isUrdu ? "ابھی کوئی پیمائش درج نہیں کی گئی" : "No measurements logged yet");
         break;
       case GrowthMetric.length:
-        metricName = "Length Percentile";
-        metricValue = activeRecord != null ? "${activeRecord.lengthCm.toStringAsFixed(1)} cm" : "-- cm";
+        metricName = isUrdu ? "قد / لمبائی کا چارٹ" : "Length Percentile";
+        metricValue = activeRecord != null ? (isUrdu ? "${activeRecord.lengthCm.toStringAsFixed(1)} سینٹی میٹر" : "${activeRecord.lengthCm.toStringAsFixed(1)} cm") : "-- cm";
         percentile = activeRecord?.lengthPercentile ?? 50;
         subtitleText = activeRecord != null
-            ? "Current: $metricValue (${activeRecord.lengthPercentile}th Percentile)"
-            : "No measurements logged yet";
+            ? (isUrdu ? "موجودہ: $metricValue (${activeRecord.lengthPercentile}واں پرسنٹائل)" : "Current: $metricValue (${activeRecord.lengthPercentile}th Percentile)")
+            : (isUrdu ? "ابھی کوئی پیمائش درج نہیں کی گئی" : "No measurements logged yet");
         break;
       case GrowthMetric.headCircumference:
-        metricName = "Head Circ. Percentile";
-        metricValue = activeRecord != null ? "${activeRecord.headCircumferenceCm.toStringAsFixed(1)} cm" : "-- cm";
+        metricName = isUrdu ? "سر کے گھیراؤ کا چارٹ" : "Head Circ. Percentile";
+        metricValue = activeRecord != null ? (isUrdu ? "${activeRecord.headCircumferenceCm.toStringAsFixed(1)} سینٹی میٹر" : "${activeRecord.headCircumferenceCm.toStringAsFixed(1)} cm") : "-- cm";
         percentile = activeRecord?.headCircumferencePercentile ?? 50;
         subtitleText = activeRecord != null
-            ? "Current: $metricValue (${activeRecord.headCircumferencePercentile}th Percentile)"
-            : "No measurements logged yet";
+            ? (isUrdu ? "موجودہ: $metricValue (${activeRecord.headCircumferencePercentile}واں پرسنٹائل)" : "Current: $metricValue (${activeRecord.headCircumferencePercentile}th Percentile)")
+            : (isUrdu ? "ابھی کوئی پیمائش درج نہیں کی گئی" : "No measurements logged yet");
         break;
     }
 
@@ -2651,9 +2728,9 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _buildMetricChip(GrowthMetric.weight, "Wt"),
-                    _buildMetricChip(GrowthMetric.length, "Len"),
-                    _buildMetricChip(GrowthMetric.headCircumference, "HC"),
+                    _buildMetricChip(GrowthMetric.weight, isUrdu ? "وزن" : "Wt", isUrdu),
+                    _buildMetricChip(GrowthMetric.length, isUrdu ? "قد" : "Len", isUrdu),
+                    _buildMetricChip(GrowthMetric.headCircumference, isUrdu ? "سر" : "HC", isUrdu),
                   ],
                 ),
               ),
@@ -2746,7 +2823,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
 
           // "+ Log Growth" Button
           GestureDetector(
-            onTap: _openLogGrowthDialog,
+            onTap: () => _openLogGrowthDialog(isUrdu),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
               decoration: BoxDecoration(
@@ -2760,8 +2837,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                   const Icon(Icons.add, size: 14, color: Colors.white),
                   const SizedBox(width: 4),
                   Text(
-                    "Log Growth",
-                    style: GoogleFonts.plusJakartaSans(
+                    isUrdu ? "نئی پیمائش درج کریں" : "Log Growth",
+                    style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white, height: 1.3) : GoogleFonts.plusJakartaSans(
                       fontSize: 11.5,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -2776,7 +2853,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
     );
   }
 
-  Widget _buildMetricChip(GrowthMetric metric, String label) {
+  Widget _buildMetricChip(GrowthMetric metric, String label, [bool isUrdu = false]) {
     final isSelected = _selectedMetric == metric;
     return GestureDetector(
       onTap: () => setState(() {
@@ -2812,17 +2889,24 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // INFANT: 2. GROWTH HISTORY SECTION
   // ===========================================================================
-  Widget _buildGrowthHistorySection() {
+  Widget _buildGrowthHistorySection([bool isUrdu = false]) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "Growth History",
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: textDark,
-          ),
+          isUrdu ? "نشوونما کی تاریخ" : "Growth History",
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textDark,
+                  height: 1.4,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: textDark,
+                ),
         ),
         const SizedBox(height: 12),
         if (_growthHistory.isEmpty)
@@ -2839,9 +2923,9 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
             ),
             child: Center(
               child: Text(
-                "No growth measurements logged yet.\nTap '+ Log Growth' above to record your baby's weight and length.",
+                isUrdu ? "ابھی کوئی پیمائش درج نہیں کی گئی۔\nبے بی کا وزن اور لمبائی درج کرنے کے لیے اوپر بٹن دبائیں۔" : "No growth measurements logged yet.\nTap '+ Log Growth' above to record your baby's weight and length.",
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF9AA29D), height: 1.4) : GoogleFonts.plusJakartaSans(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFF9AA29D),
@@ -2942,17 +3026,24 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // INFANT: 3. RECENT FEEDINGS SECTION
   // ===========================================================================
-  Widget _buildRecentFeedingsSection() {
+  Widget _buildRecentFeedingsSection([bool isUrdu = false]) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "Recent Feedings",
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: textDark,
-          ),
+          isUrdu ? "حالیہ خوراک / دودھ پلانا" : "Recent Feedings",
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textDark,
+                  height: 1.4,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: textDark,
+                ),
         ),
         const SizedBox(height: 12),
         Container(
@@ -2970,8 +3061,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
               ? Column(
                   children: [
                     Text(
-                      "No feeding logs yet",
-                      style: GoogleFonts.plusJakartaSans(
+                      isUrdu ? "ابھی کوئی خوراک ریکارڈ نہیں کی گئی" : "No feeding logs yet",
+                      style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF9AA29D), height: 1.3) : GoogleFonts.plusJakartaSans(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                         color: const Color(0xFF9AA29D),
@@ -2979,7 +3070,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     ),
                     const SizedBox(height: 16),
                     GestureDetector(
-                      onTap: _openLogFeedingDialog,
+                      onTap: () => _openLogFeedingDialog(isUrdu),
                       behavior: HitTestBehavior.opaque,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -2992,8 +3083,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            "Log New Feeding",
-                            style: GoogleFonts.plusJakartaSans(
+                            isUrdu ? "نئی خوراک درج کریں" : "Log New Feeding",
+                            style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, fontWeight: FontWeight.w700, color: textDark, height: 1.3) : GoogleFonts.plusJakartaSans(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                               color: textDark,
@@ -3047,7 +3138,7 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                     }),
                     const SizedBox(height: 6),
                     GestureDetector(
-                      onTap: _openLogFeedingDialog,
+                      onTap: () => _openLogFeedingDialog(isUrdu),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -3055,8 +3146,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                               size: 16, color: primaryPink),
                           const SizedBox(width: 6),
                           Text(
-                            "Log New Feeding",
-                            style: GoogleFonts.plusJakartaSans(
+                            isUrdu ? "نئی خوراک درج کریں" : "Log New Feeding",
+                            style: isUrdu ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, fontWeight: FontWeight.w700, color: textDark, height: 1.3) : GoogleFonts.plusJakartaSans(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
                               color: textDark,
@@ -3075,17 +3166,56 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
   // ===========================================================================
   // INFANT: 4. DEVELOPMENTAL MILESTONES SECTION
   // ===========================================================================
-  Widget _buildDevelopmentalMilestonesSection() {
+  String _milestoneTitle(DevelopmentalMilestone m, bool isUrdu) {
+    if (!isUrdu) return m.title;
+    switch (m.id) {
+      case "m1":
+        return "مسکراہٹ (سوشل سمائل)";
+      case "m2":
+        return "گردن سنبھالنا";
+      case "m3":
+        return "کروٹ بدلنا";
+      case "m4":
+        return "اشیاء دیکھنا اور پکڑنا";
+      default:
+        return m.title;
+    }
+  }
+
+  String _milestoneDesc(DevelopmentalMilestone m, bool isUrdu) {
+    if (!isUrdu) return "${m.description} • ${m.ageBracket}";
+    switch (m.id) {
+      case "m1":
+        return "لوگوں کو دیکھ کر خوش ہونا • 0 سے 3 ماہ";
+      case "m2":
+        return "سر کو سیدھا سنبھال کر رکھنا • 0 سے 3 ماہ";
+      case "m3":
+        return "پیٹ کے بل سے پیٹھ کے بل پلٹنا • 4 سے 6 ماہ";
+      case "m4":
+        return "چیزوں کو دیکھنا اور تھامنا • 4 سے 6 ماہ";
+      default:
+        return "${m.description} • ${m.ageBracket}";
+    }
+  }
+
+  Widget _buildDevelopmentalMilestonesSection([bool isUrdu = false]) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "Developmental Milestones",
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: textDark,
-          ),
+          isUrdu ? "ترقی کے اہم سنگ میل" : "Developmental Milestones",
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textDark,
+                  height: 1.4,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: textDark,
+                ),
         ),
         const SizedBox(height: 12),
         ListView.builder(

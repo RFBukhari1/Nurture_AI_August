@@ -5,6 +5,7 @@ import '../data/activity_catalogue.dart';
 import '../models/activity.dart';
 import '../repositories/activity_repository.dart';
 import '../services/activity_recommendation_service.dart';
+import '../services/app_language_service.dart';
 import '../services/tts_service.dart';
 import '../utils/activity_icon_helper.dart';
 import 'crisis_contacts_screen.dart';
@@ -51,6 +52,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   @override
   void initState() {
     super.initState();
+    _isUrdu = AppLanguageService.instance.isUrdu;
     _loadData();
   }
 
@@ -143,19 +145,25 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   Widget build(BuildContext context) {
     const backgroundColor = Color(0xFFFAF6EE);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFECE7DF),
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 430,
-            maxHeight: 932,
-          ),
-          width: double.infinity,
-          height: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: backgroundColor,
+    return ListenableBuilder(
+      listenable: AppLanguageService.instance,
+      builder: (context, _) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
+        _isUrdu = isUrdu;
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFECE7DF),
+          body: Center(
+            child: Container(
+              constraints: const BoxConstraints(
+                maxWidth: 430,
+                maxHeight: 932,
+              ),
+              width: double.infinity,
+              height: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: backgroundColor,
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.10),
@@ -396,6 +404,8 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         ),
       ),
     );
+      },
+    );
   }
 
   // --- Header Language Toggle (Blended Translucent Pill) ---
@@ -421,6 +431,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
             onSelect: () {
               if (_isUrdu) {
                 _ttsService.stop();
+                AppLanguageService.instance.setLanguage('en');
                 setState(() {
                   _playingText = null;
                   _isUrdu = false;
@@ -435,6 +446,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
             onSelect: () {
               if (!_isUrdu) {
                 _ttsService.stop();
+                AppLanguageService.instance.setLanguage('ur');
                 setState(() {
                   _playingText = null;
                   _isUrdu = true;
