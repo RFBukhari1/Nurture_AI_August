@@ -517,12 +517,16 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.90),
+                          color: Colors.white.withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.65),
+                            width: 1,
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 10,
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
                           ],
@@ -532,7 +536,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                           children: [
                             const Icon(
                               Icons.support_agent_rounded,
-                              color: Color(0xFF4A7250),
+                              color: Color(0xFF2C3E2D),
                               size: 18,
                             ),
                             const SizedBox(width: 8),
@@ -596,52 +600,44 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
 
                 const SizedBox(height: 6),
 
-                // Scrollable List of Helplines in translucent cards so the background remains visible
+                // Scrollable List of Helplines (No white boxes, background completely visible)
                 Expanded(
-                  child: ListView.builder(
+                  child: ListView.separated(
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                     itemCount: contacts.length,
+                    separatorBuilder: (context, index) => Divider(
+                      height: 22,
+                      thickness: 0.8,
+                      color: const Color(0xFF2C3E2D).withValues(alpha: 0.18),
+                    ),
                     itemBuilder: (context, index) {
                       final item = contacts[index];
                       final isMaternal = item.category == "Maternal Crisis";
-                      final primaryColor = isMaternal ? const Color(0xFF4A7250) : const Color(0xFFDC6A73);
+                      final primaryColor = isMaternal ? const Color(0xFF2C3E2D) : const Color(0xFFB32631);
 
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          // Translucent background allows the meadow & wildflowers to shine through
-                          color: Colors.white.withValues(alpha: 0.82),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.70),
-                            width: 1.2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            // Icon container
+                            // Icon container (clean subtle circle, no heavy box)
                             Container(
                               width: 44,
                               height: 44,
                               decoration: BoxDecoration(
-                                color: primaryColor.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(14),
+                                color: Colors.white.withValues(alpha: 0.50),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: primaryColor.withValues(alpha: 0.35),
+                                  width: 1,
+                                ),
                               ),
                               child: Icon(item.icon, color: primaryColor, size: 22),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 14),
 
-                            // Text details
+                            // Text details with subtle drop shadow for crisp legibility over nature art
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -652,9 +648,15 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                                         child: Text(
                                           item.title,
                                           style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w800,
                                             color: const Color(0xFF1E2D20),
+                                            shadows: [
+                                              Shadow(
+                                                color: Colors.white.withValues(alpha: 0.8),
+                                                blurRadius: 6,
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ),
@@ -662,7 +664,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                           decoration: BoxDecoration(
-                                            color: primaryColor.withValues(alpha: 0.12),
+                                            color: const Color(0xFF2C3E2D).withValues(alpha: 0.85),
                                             borderRadius: BorderRadius.circular(8),
                                           ),
                                           child: Text(
@@ -670,7 +672,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                                             style: GoogleFonts.plusJakartaSans(
                                               fontSize: 9.5,
                                               fontWeight: FontWeight.w800,
-                                              color: primaryColor,
+                                              color: Colors.white,
                                             ),
                                           ),
                                         ),
@@ -680,41 +682,55 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                                   Text(
                                     item.subtitle,
                                     style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 11.5,
-                                      color: const Color(0xFF5A665E),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: const Color(0xFF2C3E2D),
+                                      shadows: [
+                                        Shadow(
+                                          color: Colors.white.withValues(alpha: 0.7),
+                                          blurRadius: 4,
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: 3),
                                   Text(
                                     item.contactValue,
                                     style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w800,
                                       color: primaryColor,
+                                      shadows: [
+                                        Shadow(
+                                          color: Colors.white.withValues(alpha: 0.7),
+                                          blurRadius: 4,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 12),
 
                             // Action button
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: primaryColor,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                elevation: 2,
+                                shadowColor: Colors.black.withValues(alpha: 0.2),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(20),
                                 ),
                               ),
                               onPressed: () => _triggerContactAction(item),
                               child: Text(
                                 item.isSms ? "SMS" : "Call",
                                 style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
@@ -742,15 +758,17 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
         decoration: BoxDecoration(
           color: isSelected
               ? const Color(0xFF2C3E2D)
-              : Colors.white.withValues(alpha: 0.85),
+              : Colors.white.withValues(alpha: 0.40),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2C3E2D) : Colors.white.withValues(alpha: 0.7),
+            color: isSelected
+                ? const Color(0xFF2C3E2D)
+                : const Color(0xFF2C3E2D).withValues(alpha: 0.25),
             width: 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -761,7 +779,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
           style: GoogleFonts.plusJakartaSans(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-            color: isSelected ? Colors.white : const Color(0xFF4A554D),
+            color: isSelected ? Colors.white : const Color(0xFF1E2D20),
           ),
         ),
       ),
