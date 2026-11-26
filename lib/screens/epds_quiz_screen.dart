@@ -8,6 +8,7 @@ import '../services/epds_scoring_service.dart';
 import '../services/epds_service.dart';
 import '../repositories/epds_repository.dart';
 import '../services/tts_service.dart';
+import '../services/app_language_service.dart';
 
 /// Single EPDS Option model
 class EpdsOption {
@@ -406,6 +407,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialQuestionIndex;
+    _isUrdu = AppLanguageService.instance.isUrdu;
   }
 
   @override
@@ -776,6 +778,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                             onTap: () {
                               if (_isUrdu) {
                                 _ttsService.stop();
+                                AppLanguageService.instance.setLanguage('en');
                                 setState(() {
                                   _playingText = null;
                                   _isUrdu = false;
@@ -813,6 +816,7 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
                             onTap: () {
                               if (!_isUrdu) {
                                 _ttsService.stop();
+                                AppLanguageService.instance.setLanguage('ur');
                                 setState(() {
                                   _playingText = null;
                                   _isUrdu = true;

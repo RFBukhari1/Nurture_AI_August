@@ -16,6 +16,7 @@ import '../services/mood_service.dart';
 import '../services/prompt_service.dart';
 import '../services/tts_service.dart';
 import '../widgets/fluid_aura_painter.dart';
+import '../widgets/language_toggle_pill.dart';
 import 'home_dashboard_screen.dart';
 
 /// Screen: My Companion (AI Companion Chat Screen)
@@ -84,10 +85,16 @@ class _CompanionScreenState extends State<CompanionScreen> {
   int _replyIndex = 0;
   String _userFirstName = '';
 
-  String _buildInitialGreeting([String? name]) {
+  String _buildInitialGreeting([String? name, bool isUrdu = false]) {
     final effective = (name != null && name.trim().isNotEmpty)
         ? name.trim().split(' ').first
         : _userFirstName;
+    if (isUrdu) {
+      if (effective.isNotEmpty && effective.toLowerCase() != 'aisha') {
+        return "سلام $effective، آج آپ کیسی محسوس کر رہی ہیں؟ میں یہاں آپ کی ہر بات سننے کے لیے موجود ہوں۔";
+      }
+      return "سلام پیاری امی، آج آپ کیسی محسوس کر رہی ہیں؟ میں یہاں آپ کی ہر بات سننے کے لیے موجود ہوں۔";
+    }
     if (effective.isNotEmpty && effective.toLowerCase() != 'aisha') {
       return "Hi $effective, how are you feeling today? I'm here for you.";
     }
@@ -111,9 +118,10 @@ class _CompanionScreenState extends State<CompanionScreen> {
     }
 
     // Always start with the welcoming greeting using the real user name (never 'Aisha')
+    final isUrdu = AppLanguageService.instance.isUrdu;
     _messages = [
       CompanionMessage.assistant(
-        text: _buildInitialGreeting(_userFirstName),
+        text: _buildInitialGreeting(_userFirstName, isUrdu),
         createdAt: DateTime.now(),
       ),
     ];
@@ -248,15 +256,23 @@ class _CompanionScreenState extends State<CompanionScreen> {
   }
 
   Future<void> _handleCrisisMessage(String text, String? userId) async {
-    final crisisResponse =
-        "I hear how much pain you're carrying right now, mama, and your life and safety are precious. "
-        "Please know you do not have to carry this alone. Professional, compassionate support is available 24/7:\n\n"
-        "📞 Umang Mental Health Line (Pakistan 24/7): 0311-7786264\n"
-        "📞 Rozan Counseling Line: 0800-22444\n"
-        "📞 National Health Helpline: 1166\n"
-        "📞 988 Suicide & Crisis Lifeline: Call or text 988\n"
-        "💬 Crisis SMS Line: Text HOME to 741741\n\n"
-        "Please connect with one of these free, confidential helplines immediately.";
+    final isUrdu = AppLanguageService.instance.isUrdu || RegExp(r'[\u0600-\u06FF]').hasMatch(text);
+    final crisisResponse = isUrdu
+        ? "پیاری امی، میں سمجھ سکتی ہوں کہ اس وقت آپ کتنے شدید درد اور بوجھ سے گزر رہی ہیں۔ آپ کی زندگی اور تحفظ بے حد قیمتی ہے۔\n\n"
+          "براہ کرم جان لیں کہ آپ کو یہ سب اکیلے نہیں سہنا پڑے گا۔ 24 گھنٹے مدد اور رہنمائی کے لیے یہ معتبر ہیلپ لائنز دستیاب ہیں:\n\n"
+          "📞 امنگ مینٹل ہیلتھ لائن (پاکستان): 0311-7786264\n"
+          "📞 روزن کاؤنسلنگ ہیلپ لائن: 0800-22444\n"
+          "📞 قومی صحت ہیلپ لائن: 1166\n"
+          "📞 ریسکیو ایمرجنسی سروس: 1122\n\n"
+          "براہِ کرم فوری طور پر ان میں سے کسی ہیلپ لائن پر رابطہ کریں یا نیچے دیے گئے بٹن سے اپنے ڈاکٹر یا عزیز کو کال کریں۔"
+        : "I hear how much pain you're carrying right now, mama, and your life and safety are precious. "
+          "Please know you do not have to carry this alone. Professional, compassionate support is available 24/7:\n\n"
+          "📞 Umang Mental Health Line (Pakistan 24/7): 0311-7786264\n"
+          "📞 Rozan Counseling Line: 0800-22444\n"
+          "📞 National Health Helpline: 1166\n"
+          "📞 988 Suicide & Crisis Lifeline: Call or text 988\n"
+          "💬 Crisis SMS Line: Text HOME to 741741\n\n"
+          "Please connect with one of these free, confidential helplines immediately.";
 
     if (userId != null) {
       try {
@@ -510,11 +526,17 @@ class _CompanionScreenState extends State<CompanionScreen> {
     });
   }
 
-  String _formatTime(DateTime time) {
+  String _formatTime(DateTime time, {bool isUrdu = false}) {
     final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
     final minute = time.minute.toString().padLeft(2, '0');
-    final amPm = time.hour >= 12 ? 'PM' : 'AM';
+    final amPm = time.hour >= 12
+        ? (isUrdu ? 'شام' : 'PM')
+        : (isUrdu ? 'صبح' : 'AM');
     return '$hour:$minute $amPm';
+  }
+
+  bool _isUrduText(String text) {
+    return RegExp(r'[\u0600-\u06FF]').hasMatch(text);
   }
 
   @override
@@ -528,76 +550,93 @@ class _CompanionScreenState extends State<CompanionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFECE7DF), // Seamless with rest of app on desktop
-      body: Center(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final screenWidth = constraints.maxWidth;
-            final isDesktop = screenWidth > 500;
+    return ListenableBuilder(
+      listenable: AppLanguageService.instance,
+      builder: (context, _) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
+        return Scaffold(
+          backgroundColor: const Color(0xFFECE7DF), // Seamless with rest of app on desktop
+          body: Center(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final screenWidth = constraints.maxWidth;
+                final isDesktop = screenWidth > 500;
 
-            return Container(
-              constraints: const BoxConstraints(
-                maxWidth: 430,
-                maxHeight: 932,
-              ),
-              width: double.infinity,
-              height: double.infinity,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAA0AA),
-                boxShadow: isDesktop
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.14),
-                          blurRadius: 28,
-                          offset: const Offset(0, 8),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: FluidAuraBackground(
-                palette: AuraColorPalette.pinkAndGreen, // Signature Pink & Green scheme
-                speed: 1.0,
-                enableInteractiveTouch: false, // Smooth non-disruptive aura drift
-                child: Column(
-                  children: [
-                    // Top App Bar / Header
-                    _buildTopBar(isDesktop),
+                return Container(
+                  constraints: const BoxConstraints(
+                    maxWidth: 430,
+                    maxHeight: 932,
+                  ),
+                  width: double.infinity,
+                  height: double.infinity,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAA0AA),
+                    boxShadow: isDesktop
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.14),
+                              blurRadius: 28,
+                              offset: const Offset(0, 8),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: FluidAuraBackground(
+                    palette: AuraColorPalette.pinkAndGreen, // Signature Pink & Green scheme
+                    speed: 1.0,
+                    enableInteractiveTouch: false, // Smooth non-disruptive aura drift
+                    child: Column(
+                      children: [
+                        // Top App Bar / Header
+                        _buildTopBar(isDesktop, isUrdu),
 
-                    // Speech Bubbles List
-                    Expanded(
-                      child: ListView.builder(
-                        controller: _scrollController,
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20.0,
-                          vertical: 12.0,
+                        // Speech Bubbles List
+                        Expanded(
+                          child: ListView.builder(
+                            controller: _scrollController,
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20.0,
+                              vertical: 12.0,
+                            ),
+                            itemCount: _messages.length + (_isTyping ? 1 : 0),
+                            itemBuilder: (context, index) {
+                              if (index == _messages.length && _isTyping) {
+                                return _buildTypingIndicator(isUrdu);
+                              }
+                              final msg = _messages[index];
+                              // Dynamic greeting localization for first greeting if chat has not progressed
+                              final effectiveMsg = (index == 0 && msg.isAssistant && _messages.length == 1)
+                                  ? CompanionMessage.assistant(
+                                      text: _buildInitialGreeting(_userFirstName, isUrdu),
+                                      createdAt: msg.createdAt,
+                                    )
+                                  : msg;
+                              return _buildChatBubble(effectiveMsg, isUrdu);
+                            },
+                          ),
                         ),
-                        itemCount: _messages.length + (_isTyping ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index == _messages.length && _isTyping) {
-                            return _buildTypingIndicator();
-                          }
-                          final msg = _messages[index];
-                          return _buildChatBubble(msg);
-                        },
-                      ),
+
+                        // Quick Suggested Empathetic Topic Chips
+                        if (_messages.length <= 2)
+                          _buildQuickSuggestions(isUrdu),
+
+                        // Bottom Floating Capsule Input Bar
+                        _buildTextInputBar(isDesktop, isUrdu),
+                      ],
                     ),
-
-                    // Bottom Floating Capsule Input Bar
-                    _buildTextInputBar(isDesktop),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildTopBar(bool isDesktop) {
+  Widget _buildTopBar(bool isDesktop, [bool isUrdu = false]) {
     return SafeArea(
       bottom: false,
       child: Padding(
@@ -650,24 +689,35 @@ class _CompanionScreenState extends State<CompanionScreen> {
               ),
             ),
 
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
 
-            // Header Title (Cormorant Garamond - matching rest of app)
+            // Header Title (Cormorant Garamond for EN, Noto Nastaliq for Urdu)
             Expanded(
               child: Text(
-                "AI Companion",
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 27,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF233B27),
-                  letterSpacing: 0.2,
-                ),
+                isUrdu ? "ساتھی اے آئی" : "AI Companion",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 18.5,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF233B27),
+                        height: 1.4,
+                      )
+                    : GoogleFonts.cormorantGaramond(
+                        fontSize: 27,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF233B27),
+                        letterSpacing: 0.2,
+                      ),
               ),
             ),
 
+            // Bilingual Language Toggle Pill (EN / اردو)
+            const LanguageTogglePill(isDarkHeader: false),
+            const SizedBox(width: 6),
+
             // Emergency SOS quick trigger button in header
             IconButton(
-              tooltip: 'Emergency SOS',
+              tooltip: isUrdu ? 'فوری مدد (SOS)' : 'Emergency SOS',
               icon: const Icon(
                 Icons.emergency_outlined,
                 color: Color(0xFFC84B59),
@@ -683,9 +733,70 @@ class _CompanionScreenState extends State<CompanionScreen> {
     );
   }
 
-  Widget _buildChatBubble(CompanionMessage message) {
+  Widget _buildQuickSuggestions(bool isUrdu) {
+    final suggestions = isUrdu
+        ? [
+            "بے چینی محسوس ہو رہی ہے",
+            "نیند نہیں آ رہی",
+            "بے بی کی دیکھ بھال میں الجھن",
+            "حوصلہ افزائی چاہیے",
+          ]
+        : [
+            "Feeling overwhelmed",
+            "Struggling to sleep",
+            "Baby care doubts",
+            "Need encouragement",
+          ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          children: suggestions.map((s) {
+            return Padding(
+              padding: const EdgeInsets.only(right: 8.0),
+              child: ActionChip(
+                backgroundColor: Colors.white.withValues(alpha: 0.92),
+                elevation: 1,
+                side: BorderSide(
+                  color: const Color(0xFF3E5943).withValues(alpha: 0.22),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                label: Text(
+                  s,
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF2C302E),
+                          height: 1.3,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF2C302E),
+                        ),
+                ),
+                onPressed: () {
+                  _textController.text = s;
+                  _sendMessage();
+                },
+              ),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChatBubble(CompanionMessage message, [bool isUrdu = false]) {
     final isUser = message.isUser;
-    final timeStr = _formatTime(message.createdAt);
+    final isUrduContent = _isUrduText(message.text) || isUrdu;
+    final timeStr = _formatTime(message.createdAt, isUrdu: isUrdu);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
@@ -697,7 +808,10 @@ class _CompanionScreenState extends State<CompanionScreen> {
             alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
             child: Container(
               constraints: const BoxConstraints(maxWidth: 295),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+              padding: EdgeInsets.symmetric(
+                horizontal: isUrduContent ? 18 : 20,
+                vertical: isUrduContent ? 12 : 15,
+              ),
               decoration: BoxDecoration(
                 // Signature Pink & Green: Earthy botanical sage for user, crisp warm white for AI
                 color: isUser
@@ -730,12 +844,21 @@ class _CompanionScreenState extends State<CompanionScreen> {
                 children: [
                   Text(
                     message.text,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15.5,
-                      height: 1.4,
-                      fontWeight: FontWeight.w600,
-                      color: isUser ? Colors.white : const Color(0xFF1F241F),
-                    ),
+                    textDirection: isUrduContent ? TextDirection.rtl : TextDirection.ltr,
+                    textAlign: isUrduContent ? TextAlign.right : TextAlign.left,
+                    style: isUrduContent
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 14,
+                            height: 1.6,
+                            fontWeight: FontWeight.w600,
+                            color: isUser ? Colors.white : const Color(0xFF1F241F),
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 15.5,
+                            height: 1.4,
+                            fontWeight: FontWeight.w600,
+                            color: isUser ? Colors.white : const Color(0xFF1F241F),
+                          ),
                   ),
                   if (!isUser) ...[
                     const SizedBox(height: 8),
@@ -748,13 +871,13 @@ class _CompanionScreenState extends State<CompanionScreen> {
                           onTap: () {
                             TtsService().speak(
                               message.text,
-                              isUrdu: AppLanguageService.instance.isUrdu,
+                              isUrdu: isUrduContent,
                             );
                           },
-                          child: Icon(
+                          child: const Icon(
                             Icons.volume_up_outlined,
                             size: 16,
-                            color: const Color(0xFF758277),
+                            color: Color(0xFF758277),
                           ),
                         ),
                       ],
@@ -797,20 +920,20 @@ class _CompanionScreenState extends State<CompanionScreen> {
     );
   }
 
-  Widget _buildTypingIndicator() {
+  Widget _buildTypingIndicator([bool isUrdu = false]) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: isUrdu ? Alignment.centerRight : Alignment.centerLeft,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.92),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
-              bottomLeft: Radius.circular(6),
-              bottomRight: Radius.circular(20),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(20),
+              topRight: const Radius.circular(20),
+              bottomLeft: Radius.circular(isUrdu ? 20 : 6),
+              bottomRight: Radius.circular(isUrdu ? 6 : 20),
             ),
             boxShadow: [
               BoxShadow(
@@ -824,13 +947,20 @@ class _CompanionScreenState extends State<CompanionScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                "Companion is listening",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13.5,
-                  fontStyle: FontStyle.italic,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF6B7280),
-                ),
+                isUrdu ? "ساتھی سن رہا ہے..." : "Companion is listening",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF6B7280),
+                        height: 1.4,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 13.5,
+                        fontStyle: FontStyle.italic,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF6B7280),
+                      ),
               ),
               const SizedBox(width: 8),
               const SizedBox(
@@ -850,7 +980,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
     );
   }
 
-  Widget _buildTextInputBar(bool isDesktop) {
+  Widget _buildTextInputBar(bool isDesktop, [bool isUrdu = false]) {
     return SafeArea(
       top: false,
       child: Padding(
@@ -918,22 +1048,39 @@ class _CompanionScreenState extends State<CompanionScreen> {
                     if (_canSend && !_isSending) _sendMessage();
                   },
                   textInputAction: TextInputAction.send,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF2C302E),
-                  ),
+                  textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF2C302E),
+                          height: 1.4,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF2C302E),
+                        ),
                   decoration: InputDecoration(
                     hintText: _isRecording
-                        ? "Listening to voice input..."
-                        : "Write something...",
-                    hintStyle: GoogleFonts.plusJakartaSans(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w500,
-                      color: _isRecording
-                          ? const Color(0xFF3E5943)
-                          : const Color(0xFF9EABA1),
-                    ),
+                        ? (isUrdu ? "آواز سنی جا رہی ہے..." : "Listening to voice input...")
+                        : (isUrdu ? "اپنے دل کی بات یہاں لکھیں..." : "Write something..."),
+                    hintStyle: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: _isRecording
+                                ? const Color(0xFF3E5943)
+                                : const Color(0xFF9EABA1),
+                            height: 1.4,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w500,
+                            color: _isRecording
+                                ? const Color(0xFF3E5943)
+                                : const Color(0xFF9EABA1),
+                          ),
                     border: InputBorder.none,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(vertical: 12),

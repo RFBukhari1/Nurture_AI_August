@@ -8,6 +8,8 @@ import 'activities_screen.dart';
 import 'crisis_contacts_screen.dart';
 import '../models/epds_assessment.dart';
 import '../services/epds_scoring_service.dart';
+import '../services/app_language_service.dart';
+import '../widgets/language_toggle_pill.dart';
 
 /// Screen showing the results of the EPDS quiz.
 /// Conforms to the 430x932 constraint layout of the project, using a warm
@@ -85,562 +87,676 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
   Widget build(BuildContext context) {
     const backgroundColor = Color(0xFFFAF6EE);
 
-    // Determine score & clinical risk classification from assessment or props
-    final int score = widget.assessment?.totalScore ?? widget.totalScore;
-    final int q10 = widget.assessment?.item10Score ?? widget.q10Score;
-    final EpdsRiskLevel riskLevel = widget.assessment?.riskLevel ??
-        EpdsScoringService.classifyRisk(totalScore: score, item10Score: q10);
-    final bool hasQ10Flag = q10 > 0 || riskLevel == EpdsRiskLevel.critical;
+    return ListenableBuilder(
+      listenable: AppLanguageService.instance,
+      builder: (context, _) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
 
-    String categoryTitle;
-    String description;
-    Color alertBgColor;
-    Color alertTextColor;
-    Color themeColor;
+        // Determine score & clinical risk classification from assessment or props
+        final int score = widget.assessment?.totalScore ?? widget.totalScore;
+        final int q10 = widget.assessment?.item10Score ?? widget.q10Score;
+        final EpdsRiskLevel riskLevel = widget.assessment?.riskLevel ??
+            EpdsScoringService.classifyRisk(totalScore: score, item10Score: q10);
+        final bool hasQ10Flag = q10 > 0 || riskLevel == EpdsRiskLevel.critical;
 
-    switch (riskLevel) {
-      case EpdsRiskLevel.critical:
-        categoryTitle = "Critical Risk";
-        description =
-            "Your responses indicate thoughts of self-harm. Please know that your life and safety are deeply valued, and you do not have to carry this alone. Immediate, compassionate support is available.";
-        alertBgColor = const Color(0xFFFFF0F1);
-        alertTextColor = const Color(0xFFB32631);
-        themeColor = const Color(0xFFB32631);
-        break;
-      case EpdsRiskLevel.high:
-        categoryTitle = "High Risk";
-        description =
-            "Your score indicates significant feelings of distress or depression. You are not alone, mama. We strongly encourage speaking with a healthcare professional, OB/GYN, or therapist who can provide caring support.";
-        alertBgColor = const Color(0xFFFDF1F2);
-        alertTextColor = const Color(0xFFB32631);
-        themeColor = const Color(0xFFDC6A73);
-        break;
-      case EpdsRiskLevel.moderate:
-        categoryTitle = "Moderate Risk";
-        description =
-            "Your score indicates mild to moderate symptoms of distress. Feeling overwhelmed is very common postpartum. Sharing your feelings with a trusted partner, friend, or provider is a healthy and brave step.";
-        alertBgColor = const Color(0xFFFEF7E5);
-        alertTextColor = const Color(0xFF825D00);
-        themeColor = const Color(0xFFDCB765);
-        break;
-      case EpdsRiskLevel.low:
-        categoryTitle = "Low Risk";
-        description =
-            "Your responses suggest low symptoms of distress or depression. You are doing a wonderful job, mama! Continue taking regular moments for your self-care and rest.";
-        alertBgColor = const Color(0xFFE8F3E5);
-        alertTextColor = const Color(0xFF386330);
-        themeColor = const Color(0xFF5A7258);
-        break;
-    }
+        String categoryTitle;
+        String description;
+        Color alertBgColor;
+        Color alertTextColor;
+        Color themeColor;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFECE7DF),
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 430,
-            maxHeight: 932,
-          ),
-          width: double.infinity,
-          height: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 25,
-                offset: const Offset(0, 8),
+        switch (riskLevel) {
+          case EpdsRiskLevel.critical:
+            categoryTitle = isUrdu ? "فوری توجہ درکار" : "Critical Risk";
+            description = isUrdu
+                ? "آپ کے جوابات سے ظاہر ہوتا ہے کہ آپ کو خود کو نقصان پہنچانے کے خیالات آ رہے ہیں۔ یاد رکھیں کہ آپ کی زندگی اور سلامتی بے حد قیمتی ہے، اور آپ اکیلی نہیں ہیں۔ فوری اور ہمدردانہ مدد ہر وقت دستیاب ہے۔"
+                : "Your responses indicate thoughts of self-harm. Please know that your life and safety are deeply valued, and you do not have to carry this alone. Immediate, compassionate support is available.";
+            alertBgColor = const Color(0xFFFFF0F1);
+            alertTextColor = const Color(0xFFB32631);
+            themeColor = const Color(0xFFB32631);
+            break;
+          case EpdsRiskLevel.high:
+            categoryTitle = isUrdu ? "کافی دباؤ" : "High Risk";
+            description = isUrdu
+                ? "آپ کا اسکور بتاتا ہے کہ آپ اس وقت کافی ذہنی دباؤ اور اداسی محسوس کر رہی ہیں۔ پیاری امی، آپ اکیلی نہیں ہیں۔ ہم پرزور مشورہ دیتے ہیں کہ اپنے ڈاکٹر یا تھراپسٹ سے بات کریں جو آپ کو بہترین رہنمائی اور مدد فراہم کر سکیں۔"
+                : "Your score indicates significant feelings of distress or depression. You are not alone, mama. We strongly encourage speaking with a healthcare professional, OB/GYN, or therapist who can provide caring support.";
+            alertBgColor = const Color(0xFFFDF1F2);
+            alertTextColor = const Color(0xFFB32631);
+            themeColor = const Color(0xFFDC6A73);
+            break;
+          case EpdsRiskLevel.moderate:
+            categoryTitle = isUrdu ? "درمیانہ اثر" : "Moderate Risk";
+            description = isUrdu
+                ? "آپ کا اسکور ظاہر کرتا ہے کہ آپ پر درمیانی سطح کا دباؤ ہے۔ زچگی کے بعد ایسا محسوس ہونا ایک عام بات ہے۔ اپنے شوہر، کسی قریبی دوست یا ڈاکٹر کے ساتھ دل کا بوجھ بانٹنا ایک بہت اچھا اور بہادرانہ قدم ہے۔"
+                : "Your score indicates mild to moderate symptoms of distress. Feeling overwhelmed is very common postpartum. Sharing your feelings with a trusted partner, friend, or provider is a healthy and brave step.";
+            alertBgColor = const Color(0xFFFEF7E5);
+            alertTextColor = const Color(0xFF825D00);
+            themeColor = const Color(0xFFDCB765);
+            break;
+          case EpdsRiskLevel.low:
+            categoryTitle = isUrdu ? "پرسکون / معمول" : "Low Risk";
+            description = isUrdu
+                ? "ماشاءاللہ، آپ کے جوابات بتاتے ہیں کہ آپ پر اداسی یا دباؤ کے اثرات بہت کم ہیں۔ آپ بہت اچھا سنبھال رہی ہیں، پیاری امی! اپنے آرام اور دیکھ بھال کے لیے روزانہ وقت ضرور نکالتی رہیں۔"
+                : "Your responses suggest low symptoms of distress or depression. You are doing a wonderful job, mama! Continue taking regular moments for your self-care and rest.";
+            alertBgColor = const Color(0xFFE8F3E5);
+            alertTextColor = const Color(0xFF386330);
+            themeColor = const Color(0xFF5A7258);
+            break;
+        }
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFECE7DF),
+          body: Center(
+            child: Container(
+              constraints: const BoxConstraints(
+                maxWidth: 430,
+                maxHeight: 932,
               ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              // BACKGROUND DECORATIONS
-              // Left side blob
-              Positioned(
-                top: -30,
-                left: -30,
-                width: 320,
-                height: 320,
-                child: Opacity(
-                  opacity: 0.35,
-                  child: IgnorePointer(
-                    child: Image.asset(
-                      'assets/images/organic_blobs.png',
-                      fit: BoxFit.contain,
-                      alignment: Alignment.topLeft,
-                    ),
+              width: double.infinity,
+              height: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 25,
+                    offset: const Offset(0, 8),
                   ),
-                ),
+                ],
               ),
-              // Top Right botanical leaves
-              Positioned(
-                top: 20,
-                right: -10,
-                height: 230,
-                child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/botanical_leaves.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.topRight,
-                  ),
-                ),
-              ),
-              // Bottom Right blob
-              Positioned(
-                bottom: -40,
-                right: -40,
-                width: 300,
-                height: 300,
-                child: Opacity(
-                  opacity: 0.25,
-                  child: IgnorePointer(
-                    child: Image.asset(
-                      'assets/images/organic_blobs.png',
-                      fit: BoxFit.contain,
-                      alignment: Alignment.bottomRight,
-                    ),
-                  ),
-                ),
-              ),
-
-              // MAIN CONTAINER FOR CONTENT
-              SafeArea(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Top Bar with back button
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-                      child: GestureDetector(
-                        onTap: _goToDashboard,
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.08),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: const Center(
-                            child: Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              color: Color(0xFF2C302E),
-                              size: 17,
-                            ),
-                          ),
+              child: Stack(
+                children: [
+                  // BACKGROUND DECORATIONS
+                  Positioned(
+                    top: -30,
+                    left: -30,
+                    width: 320,
+                    height: 320,
+                    child: Opacity(
+                      opacity: 0.35,
+                      child: IgnorePointer(
+                        child: Image.asset(
+                          'assets/images/organic_blobs.png',
+                          fit: BoxFit.contain,
+                          alignment: Alignment.topLeft,
                         ),
                       ),
                     ),
-
-                    // Title
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "assessment",
-                            style: GoogleFonts.cormorantGaramond(
-                              fontSize: 34,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF2C302E),
-                              height: 1.05,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                          Text(
-                            "results",
-                            style: GoogleFonts.cormorantGaramond(
-                              fontSize: 34,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF2C302E),
-                              height: 1.05,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                        ],
+                  ),
+                  Positioned(
+                    top: 20,
+                    right: -10,
+                    height: 230,
+                    child: IgnorePointer(
+                      child: Image.asset(
+                        'assets/images/botanical_leaves.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.topRight,
                       ),
                     ),
+                  ),
+                  Positioned(
+                    bottom: -40,
+                    right: -40,
+                    width: 300,
+                    height: 300,
+                    child: Opacity(
+                      opacity: 0.25,
+                      child: IgnorePointer(
+                        child: Image.asset(
+                          'assets/images/organic_blobs.png',
+                          fit: BoxFit.contain,
+                          alignment: Alignment.bottomRight,
+                        ),
+                      ),
+                    ),
+                  ),
 
-                    const SizedBox(height: 12),
-
-                    // Scrollable area for Results Content
-                    Expanded(
-                      child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10),
-                        child: Column(
-                          children: [
-                            // GAUGE CARD
-                            Container(
-                              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(28),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.04),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 4),
+                  // MAIN CONTAINER FOR CONTENT
+                  SafeArea(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Top Bar with back button and Language toggle
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              GestureDetector(
+                                onTap: _goToDashboard,
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.08),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                  child: const Center(
+                                    child: Icon(
+                                      Icons.arrow_back_ios_new_rounded,
+                                      color: Color(0xFF2C302E),
+                                      size: 17,
+                                    ),
+                                  ),
+                                ),
                               ),
-                              child: Column(
-                                children: [
-                                  // Custom Animated Score Gauge
-                                  AnimatedBuilder(
-                                    animation: _scoreAnimation,
-                                    builder: (context, child) {
-                                      return SizedBox(
-                                        width: 190,
-                                        height: 140,
-                                        child: CustomPaint(
-                                          painter: _EpdsScoreGaugePainter(
-                                            score: _scoreAnimation.value,
-                                            themeColor: themeColor,
-                                          ),
-                                          child: Column(
-                                            mainAxisAlignment: MainAxisAlignment.end,
-                                            children: [
-                                              Text(
-                                                _scoreAnimation.value.toStringAsFixed(0),
-                                                style: GoogleFonts.cormorantGaramond(
-                                                  fontSize: 48,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: const Color(0xFF2C302E),
-                                                  height: 0.9,
-                                                ),
+                              const LanguageTogglePill(isDarkHeader: false),
+                            ],
+                          ),
+                        ),
+
+                        // Title
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 4),
+                          child: isUrdu
+                              ? Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      "جائزے کے نتائج",
+                                      style: GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFF2C302E),
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      "assessment",
+                                      style: GoogleFonts.cormorantGaramond(
+                                        fontSize: 34,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF2C302E),
+                                        height: 1.05,
+                                        letterSpacing: -0.3,
+                                      ),
+                                    ),
+                                    Text(
+                                      "results",
+                                      style: GoogleFonts.cormorantGaramond(
+                                        fontSize: 34,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF2C302E),
+                                        height: 1.05,
+                                        letterSpacing: -0.3,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // Scrollable area for Results Content
+                        Expanded(
+                          child: SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10),
+                            child: Column(
+                              children: [
+                                // GAUGE CARD
+                                Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(28),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.04),
+                                        blurRadius: 14,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      // Custom Animated Score Gauge
+                                      AnimatedBuilder(
+                                        animation: _scoreAnimation,
+                                        builder: (context, child) {
+                                          return SizedBox(
+                                            width: 190,
+                                            height: 140,
+                                            child: CustomPaint(
+                                              painter: _EpdsScoreGaugePainter(
+                                                score: _scoreAnimation.value,
+                                                themeColor: themeColor,
                                               ),
-                                              Text(
-                                                "out of 30",
-                                                style: GoogleFonts.plusJakartaSans(
+                                              child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.end,
+                                                children: [
+                                                  Text(
+                                                    _scoreAnimation.value.toStringAsFixed(0),
+                                                    style: GoogleFonts.cormorantGaramond(
+                                                      fontSize: 48,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: const Color(0xFF2C302E),
+                                                      height: 0.9,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    isUrdu ? "30 میں سے" : "out of 30",
+                                                    style: isUrdu
+                                                        ? GoogleFonts.notoNastaliqUrdu(
+                                                            fontSize: 10.5,
+                                                            fontWeight: FontWeight.bold,
+                                                            color: const Color(0xFF8F9490),
+                                                            height: 1.3,
+                                                          )
+                                                        : GoogleFonts.plusJakartaSans(
+                                                            fontSize: 12,
+                                                            fontWeight: FontWeight.bold,
+                                                            color: const Color(0xFF8F9490),
+                                                          ),
+                                                  ),
+                                                  const SizedBox(height: 14),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+
+                                      // Category Tag
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: alertBgColor,
+                                          borderRadius: BorderRadius.circular(20),
+                                          border: Border.all(
+                                            color: alertTextColor.withValues(alpha: 0.15),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          categoryTitle,
+                                          style: isUrdu
+                                              ? GoogleFonts.notoNastaliqUrdu(
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.bold,
-                                                  color: const Color(0xFF8F9490),
+                                                  color: alertTextColor,
+                                                  height: 1.4,
+                                                )
+                                              : GoogleFonts.plusJakartaSans(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: alertTextColor,
+                                                ),
+                                        ),
+                                      ),
+
+                                      const SizedBox(height: 16),
+
+                                      // Tailored description
+                                      Text(
+                                        description,
+                                        textAlign: TextAlign.center,
+                                        style: isUrdu
+                                            ? GoogleFonts.notoNastaliqUrdu(
+                                                fontSize: 12.5,
+                                                height: 1.6,
+                                                color: const Color(0xFF555C57),
+                                              )
+                                            : GoogleFonts.plusJakartaSans(
+                                                fontSize: 13.5,
+                                                height: 1.45,
+                                                color: const Color(0xFF555C57),
+                                              ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                // URGENT SAFETY ALERT (Flagged Q10 > 0)
+                                if (hasQ10Flag) ...[
+                                  const SizedBox(height: 16),
+                                  Container(
+                                    padding: const EdgeInsets.all(18),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFF0F1),
+                                      borderRadius: BorderRadius.circular(24),
+                                      border: Border.all(
+                                        color: const Color(0xFFFDBEC3),
+                                        width: 1.2,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFFDC6A73).withValues(alpha: 0.08),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.info_outline_rounded,
+                                              color: Color(0xFFB32631),
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              isUrdu ? "فوری مدد دستیاب ہے" : "Immediate Support Available",
+                                              style: isUrdu
+                                                  ? GoogleFonts.notoNastaliqUrdu(
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: const Color(0xFFB32631),
+                                                      height: 1.4,
+                                                    )
+                                                  : GoogleFonts.plusJakartaSans(
+                                                      fontSize: 14,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: const Color(0xFFB32631),
+                                                    ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          isUrdu
+                                              ? "ہم نے نوٹ کیا ہے کہ آپ نے خود کو نقصان پہنچانے کی کیفیت کا ذکر کیا ہے۔ آپ کی زندگی اور سلامتی بہت قیمتی ہے، اور اس مشکل وقت میں آپ کو تنہا رہنے کی ضرورت نہیں ہے۔"
+                                              : "We noticed you indicated experiencing thoughts of harming yourself. Please know that your life and safety are incredibly important. You do not have to walk through this alone.",
+                                          style: isUrdu
+                                              ? GoogleFonts.notoNastaliqUrdu(
+                                                  fontSize: 11.5,
+                                                  height: 1.5,
+                                                  color: const Color(0xFF5A1A20),
+                                                )
+                                              : GoogleFonts.plusJakartaSans(
+                                                  fontSize: 12.5,
+                                                  height: 1.4,
+                                                  color: const Color(0xFF5A1A20),
+                                                ),
+                                        ),
+                                        const SizedBox(height: 14),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: GestureDetector(
+                                                onTap: () {
+                                                  Navigator.of(context).push(
+                                                    MaterialPageRoute(
+                                                      builder: (context) => const CrisisContactsScreen(),
+                                                    ),
+                                                  );
+                                                },
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(0xFFB32631),
+                                                    borderRadius: BorderRadius.circular(18),
+                                                  ),
+                                                  child: Center(
+                                                    child: Text(
+                                                      isUrdu ? "فوری مدد حاصل کریں" : "Get Immediate Help",
+                                                      style: isUrdu
+                                                          ? GoogleFonts.notoNastaliqUrdu(
+                                                              fontSize: 11,
+                                                              fontWeight: FontWeight.bold,
+                                                              color: Colors.white,
+                                                              height: 1.3,
+                                                            )
+                                                          : GoogleFonts.plusJakartaSans(
+                                                              fontSize: 12.5,
+                                                              fontWeight: FontWeight.bold,
+                                                              color: Colors.white,
+                                                            ),
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
-                                              const SizedBox(height: 14),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: GestureDetector(
+                                                onTap: () {
+                                                  Navigator.of(context).push(
+                                                    MaterialPageRoute(
+                                                      builder: (context) => const CrisisContactsScreen(),
+                                                    ),
+                                                  );
+                                                },
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white,
+                                                    borderRadius: BorderRadius.circular(18),
+                                                    border: Border.all(
+                                                      color: const Color(0xFFB32631),
+                                                      width: 1.2,
+                                                    ),
+                                                  ),
+                                                  child: Center(
+                                                    child: Text(
+                                                      isUrdu ? "ماہر سے بات کریں" : "Talk to Expert",
+                                                      style: isUrdu
+                                                          ? GoogleFonts.notoNastaliqUrdu(
+                                                              fontSize: 11,
+                                                              fontWeight: FontWeight.bold,
+                                                              color: const Color(0xFFB32631),
+                                                              height: 1.3,
+                                                            )
+                                                          : GoogleFonts.plusJakartaSans(
+                                                              fontSize: 12.5,
+                                                              fontWeight: FontWeight.bold,
+                                                              color: const Color(0xFFB32631),
+                                                            ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+
+                                const SizedBox(height: 18),
+
+                                // RECOMMENDED ACTIVITIES BUTTON
+                                GestureDetector(
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (context) => const ActivitiesScreen(),
+                                      ),
+                                    );
+                                  },
+                                  child: Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(18),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF5A7258),
+                                      borderRadius: BorderRadius.circular(24),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFF5A7258).withValues(alpha: 0.22),
+                                          blurRadius: 14,
+                                          offset: const Offset(0, 5),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withValues(alpha: 0.18),
+                                            borderRadius: BorderRadius.circular(16),
+                                          ),
+                                          child: const Icon(
+                                            Icons.spa_rounded,
+                                            color: Colors.white,
+                                            size: 26,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 16),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                isUrdu ? "تجویز کردہ سرگرمیاں" : "Recommended Activities",
+                                                style: isUrdu
+                                                    ? GoogleFonts.notoNastaliqUrdu(
+                                                        fontSize: 13,
+                                                        fontWeight: FontWeight.bold,
+                                                        color: Colors.white,
+                                                        height: 1.4,
+                                                      )
+                                                    : GoogleFonts.plusJakartaSans(
+                                                        fontSize: 15,
+                                                        fontWeight: FontWeight.bold,
+                                                        color: Colors.white,
+                                                      ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                isUrdu
+                                                    ? "آپ کے لیے پرسکون مشقیں اور مائنڈفلنس"
+                                                    : "Calming exercises & mindfulness for you",
+                                                style: isUrdu
+                                                    ? GoogleFonts.notoNastaliqUrdu(
+                                                        fontSize: 10.5,
+                                                        color: Colors.white.withValues(alpha: 0.88),
+                                                        height: 1.3,
+                                                      )
+                                                    : GoogleFonts.plusJakartaSans(
+                                                        fontSize: 12,
+                                                        color: Colors.white.withValues(alpha: 0.88),
+                                                      ),
+                                              ),
                                             ],
                                           ),
                                         ),
-                                      );
-                                    },
-                                  ),
-
-                                  // Category Tag
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: alertBgColor,
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(
-                                        color: alertTextColor.withValues(alpha: 0.15),
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      categoryTitle,
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: alertTextColor,
-                                      ),
+                                        Icon(
+                                          isUrdu ? Icons.arrow_back_ios_rounded : Icons.arrow_forward_ios_rounded,
+                                          color: Colors.white,
+                                          size: 16,
+                                        ),
+                                      ],
                                     ),
                                   ),
+                                ),
 
-                                  const SizedBox(height: 16),
+                                const SizedBox(height: 18),
 
-                                  // Tailored description
-                                  Text(
-                                    description,
+                                // Subtle 1-line disclaimer
+                                Center(
+                                  child: Text(
+                                    isUrdu
+                                        ? "نوٹ: ای پی ڈی ایس صرف جذباتی کیفیت جانچنے کا ذریعہ ہے، حتمی طبی تشخیص نہیں۔"
+                                        : "Note: EPDS is an emotional screening tool, not a clinical diagnosis.",
                                     textAlign: TextAlign.center,
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 13.5,
-                                      height: 1.45,
-                                      color: const Color(0xFF555C57),
-                                    ),
+                                    style: isUrdu
+                                        ? GoogleFonts.notoNastaliqUrdu(
+                                            fontSize: 10,
+                                            color: const Color(0xFF8F9490),
+                                            height: 1.3,
+                                          )
+                                        : GoogleFonts.plusJakartaSans(
+                                            fontSize: 11,
+                                            color: const Color(0xFF8F9490),
+                                          ),
                                   ),
-                                ],
-                              ),
-                            ),
-
-                            // URGENT SAFETY ALERT (Flagged Q10 > 0)
-                            if (hasQ10Flag) ...[
-                              const SizedBox(height: 16),
-                              Container(
-                                padding: const EdgeInsets.all(18),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFF0F1),
-                                  borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(
-                                    color: const Color(0xFFFDBEC3),
-                                    width: 1.2,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFFDC6A73).withValues(alpha: 0.08),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
                                 ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+
+                                const SizedBox(height: 20),
+
+                                // BOTTOM BUTTONS ROW
+                                Row(
                                   children: [
-                                    Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.info_outline_rounded,
-                                          color: Color(0xFFB32631),
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          "Immediate Support Available",
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.bold,
-                                            color: const Color(0xFFB32631),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      "We noticed you indicated experiencing thoughts of harming yourself. Please know that your life and safety are incredibly important. You do not have to walk through this alone.",
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 12.5,
-                                        height: 1.4,
-                                        color: const Color(0xFF5A1A20),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 14),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: GestureDetector(
-                                            onTap: () {
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                  builder: (context) => const CrisisContactsScreen(),
-                                                ),
-                                              );
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(vertical: 10),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFB32631),
-                                                borderRadius: BorderRadius.circular(18),
-                                              ),
-                                              child: Center(
-                                                child: Text(
-                                                  "Get Immediate Help",
-                                                  style: GoogleFonts.plusJakartaSans(
-                                                    fontSize: 12.5,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: GestureDetector(
-                                            onTap: () {
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                  builder: (context) => const CrisisContactsScreen(),
-                                                ),
-                                              );
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(vertical: 10),
-                                              decoration: BoxDecoration(
-                                                color: Colors.white,
-                                                borderRadius: BorderRadius.circular(18),
-                                                border: Border.all(
-                                                  color: const Color(0xFFB32631),
-                                                  width: 1.2,
-                                                ),
-                                              ),
-                                              child: Center(
-                                                child: Text(
-                                                  "Talk to Expert",
-                                                  style: GoogleFonts.plusJakartaSans(
-                                                    fontSize: 12.5,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: const Color(0xFFB32631),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-
-                            const SizedBox(height: 18),
-
-                            // RECOMMENDED ACTIVITIES BUTTON
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (context) => const ActivitiesScreen(),
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(18),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF5A7258),
-                                  borderRadius: BorderRadius.circular(24),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFF5A7258).withValues(alpha: 0.22),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 5),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(alpha: 0.18),
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      child: const Icon(
-                                        Icons.spa_rounded,
-                                        color: Colors.white,
-                                        size: 26,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 16),
                                     Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            "Recommended Activities",
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.white,
-                                            ),
+                                      child: OutlinedButton(
+                                        onPressed: _restartQuiz,
+                                        style: OutlinedButton.styleFrom(
+                                          side: const BorderSide(color: Color(0xFF5A7258), width: 1.5),
+                                          padding: const EdgeInsets.symmetric(vertical: 14),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(24),
                                           ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            "Calming exercises & mindfulness for you",
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 12,
-                                              color: Colors.white.withValues(alpha: 0.88),
-                                            ),
-                                          ),
-                                        ],
+                                        ),
+                                        child: Text(
+                                          isUrdu ? "دوبارہ جائزہ لیں" : "Retake Assessment",
+                                          style: isUrdu
+                                              ? GoogleFonts.notoNastaliqUrdu(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: const Color(0xFF5A7258),
+                                                  height: 1.3,
+                                                )
+                                              : GoogleFonts.plusJakartaSans(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: const Color(0xFF5A7258),
+                                                ),
+                                        ),
                                       ),
                                     ),
-                                    const Icon(
-                                      Icons.arrow_forward_ios_rounded,
-                                      color: Colors.white,
-                                      size: 16,
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        onPressed: _goToDashboard,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(0xFF5A7258),
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(vertical: 14),
+                                          elevation: 0,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(24),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          isUrdu ? "مکمل" : "Done",
+                                          style: isUrdu
+                                              ? GoogleFonts.notoNastaliqUrdu(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                  height: 1.3,
+                                                )
+                                              : GoogleFonts.plusJakartaSans(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 18),
-
-                            // Subtle 1-line disclaimer
-                            Center(
-                              child: Text(
-                                "Note: EPDS is an emotional screening tool, not a clinical diagnosis.",
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 11,
-                                  color: const Color(0xFF8F9490),
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 20),
-
-                            // BOTTOM BUTTONS ROW
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: _restartQuiz,
-                                    style: OutlinedButton.styleFrom(
-                                      side: const BorderSide(color: Color(0xFF5A7258), width: 1.5),
-                                      padding: const EdgeInsets.symmetric(vertical: 14),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(24),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      "Retake Assessment",
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                        color: const Color(0xFF5A7258),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: ElevatedButton(
-                                    onPressed: _goToDashboard,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF5A7258),
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(vertical: 14),
-                                      elevation: 0,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(24),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      "Done",
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                                const SizedBox(height: 16),
                               ],
                             ),
-                            const SizedBox(height: 16),
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

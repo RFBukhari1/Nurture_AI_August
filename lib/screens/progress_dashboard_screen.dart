@@ -139,10 +139,16 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
       );
     } catch (e) {
       if (mounted) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-        width: 340,
-        content: Text("Error generating PDF: $e"),
+            width: 340,
+            content: Text(
+              isUrdu ? "پی ڈی ایف بنانے میں مسئلہ: $e" : "Error generating PDF: $e",
+              style: isUrdu
+                  ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, color: Colors.white, height: 1.4)
+                  : GoogleFonts.plusJakartaSans(fontSize: 13, color: Colors.white),
+            ),
             backgroundColor: coralRose,
           ),
         );
@@ -185,7 +191,19 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
     return '${months[dt.month - 1]} ${dt.day}';
   }
 
-  String _formatRiskName(EpdsRiskLevel level) {
+  String _formatRiskName(EpdsRiskLevel level, [bool isUrdu = false]) {
+    if (isUrdu) {
+      switch (level) {
+        case EpdsRiskLevel.low:
+          return "پرسکون / معمول";
+        case EpdsRiskLevel.moderate:
+          return "درمیانہ اثر";
+        case EpdsRiskLevel.high:
+          return "کافی دباؤ";
+        case EpdsRiskLevel.critical:
+          return "فوری توجہ درکار";
+      }
+    }
     switch (level) {
       case EpdsRiskLevel.low:
         return "Low Risk";
@@ -525,8 +543,8 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                           // Active View Container
                           Expanded(
                             child: _selectedView == 0
-                                ? _buildEpdsTrendView()
-                                : _buildInitialQuestionnaireView(),
+                                ? _buildEpdsTrendView(isUrdu)
+                                : _buildInitialQuestionnaireView(isUrdu),
                           ),
                         ],
                       ),
@@ -612,7 +630,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
   // ==========================================
   // VIEW 1: EPDS CLINICAL TREND & GRAPH
   // ==========================================
-  Widget _buildEpdsTrendView() {
+  Widget _buildEpdsTrendView([bool isUrdu = false]) {
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(
@@ -655,22 +673,37 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                "No EPDS Assessments Yet",
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: forestGreen,
-                ),
+                isUrdu ? "ابھی تک کوئی جائزہ مکمل نہیں ہوا" : "No EPDS Assessments Yet",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: forestGreen,
+                        height: 1.4,
+                      )
+                    : GoogleFonts.cormorantGaramond(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: forestGreen,
+                      ),
               ),
               const SizedBox(height: 8),
               Text(
-                "Complete your first Edinburgh Postnatal Depression Scale screening to establish your baseline and monitor your emotional wellbeing over time.",
+                isUrdu
+                    ? "اپنے موڈ اور جذباتی صحت کو ٹریک کرنے کے لیے پہلا 10 سوالات کا جائزہ مکمل کریں۔"
+                    : "Complete your first Edinburgh Postnatal Depression Scale screening to establish your baseline and monitor your emotional wellbeing over time.",
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12.5,
-                  color: const Color(0xFF555C57),
-                  height: 1.45,
-                ),
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 11,
+                        color: const Color(0xFF555C57),
+                        height: 1.45,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        color: const Color(0xFF555C57),
+                        height: 1.45,
+                      ),
               ),
               const SizedBox(height: 20),
               ElevatedButton.icon(
@@ -682,11 +715,16 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                 },
                 icon: const Icon(Icons.arrow_forward_rounded, size: 16),
                 label: Text(
-                  "Take EPDS Assessment",
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
+                  isUrdu ? "ای پی ڈی ایس جائزہ لیں" : "Take EPDS Assessment",
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11.5,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: forestGreen,
@@ -711,21 +749,27 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
     final Color trendColor;
 
     if (prev == null) {
-      trendText = "Initial Screening Baseline";
+      trendText = isUrdu ? "ابتدائی جائزے کی بنیاد" : "Initial Screening Baseline";
       trendIcon = Icons.insights_rounded;
       trendColor = forestGreen;
     } else if (latest.totalScore < prev.totalScore) {
       final diff = prev.totalScore - latest.totalScore;
-      trendText = "Improving (-$diff pts from last screening)";
+      trendText = isUrdu
+          ? "بہتری (-$diff پوائنٹس پچھلے جائزے سے)"
+          : "Improving (-$diff pts from last screening)";
       trendIcon = Icons.trending_down_rounded;
       trendColor = const Color(0xFF4A7250);
     } else if (latest.totalScore == prev.totalScore) {
-      trendText = "Steady (Unchanged from last screening)";
+      trendText = isUrdu
+          ? "مستحکم (پچھلے جائزے کے برابر)"
+          : "Steady (Unchanged from last screening)";
       trendIcon = Icons.trending_flat_rounded;
       trendColor = const Color(0xFF638466);
     } else {
       final diff = latest.totalScore - prev.totalScore;
-      trendText = "Elevated (+$diff pts from last screening)";
+      trendText = isUrdu
+          ? "پہلے سے زیادہ (+$diff پوائنٹس اضافہ)"
+          : "Elevated (+$diff pts from last screening)";
       trendIcon = Icons.trending_up_rounded;
       trendColor = coralRose;
     }
@@ -755,12 +799,19 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    "Latest Assessment",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF7A827B),
-                    ),
+                    isUrdu ? "حالیہ جائزہ" : "Latest Assessment",
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF7A827B),
+                            height: 1.3,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF7A827B),
+                          ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -772,13 +823,20 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                       ),
                     ),
                     child: Text(
-                      _formatRiskName(latest.riskLevel).toUpperCase(),
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        color: _getRiskColor(latest.riskLevel),
-                        letterSpacing: 0.5,
-                      ),
+                      _formatRiskName(latest.riskLevel, isUrdu).toUpperCase(),
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: _getRiskColor(latest.riskLevel),
+                              height: 1.3,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: _getRiskColor(latest.riskLevel),
+                              letterSpacing: 0.5,
+                            ),
                     ),
                   ),
                 ],
@@ -799,7 +857,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    "/ 30",
+                    isUrdu ? "/ 30" : "/ 30",
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -832,15 +890,26 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            "View Details",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: forestGreen,
-                            ),
+                            isUrdu ? "تفصیلات دیکھیں" : "View Details",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: forestGreen,
+                                    height: 1.3,
+                                  )
+                                : GoogleFonts.plusJakartaSans(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: forestGreen,
+                                  ),
                           ),
                           const SizedBox(width: 4),
-                          const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: forestGreen),
+                          Icon(
+                            isUrdu ? Icons.arrow_back_ios_rounded : Icons.arrow_forward_ios_rounded,
+                            size: 10,
+                            color: forestGreen,
+                          ),
                         ],
                       ),
                     ),
@@ -869,11 +938,18 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                     Expanded(
                       child: Text(
                         trendText,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: trendColor,
-                        ),
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: trendColor,
+                                height: 1.3,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: trendColor,
+                              ),
                       ),
                     ),
                   ],
@@ -894,13 +970,22 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          "Item 10 positive: Self-harm thoughts indicated. Please reach out to your healthcare provider or crisis helpline.",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: coralRose,
-                            height: 1.35,
-                          ),
+                          isUrdu
+                              ? "سوال 10 مثبت: خود کو نقصان پہنچانے کے خیالات کی نشاندہی۔ براہ کرم اپنے معالج یا ہیلپ لائن سے رابطہ کریں۔"
+                              : "Item 10 positive: Self-harm thoughts indicated. Please reach out to your healthcare provider or crisis helpline.",
+                          style: isUrdu
+                              ? GoogleFonts.notoNastaliqUrdu(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: coralRose,
+                                  height: 1.35,
+                                )
+                              : GoogleFonts.plusJakartaSans(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: coralRose,
+                                  height: 1.35,
+                                ),
                         ),
                       ),
                     ],
@@ -934,12 +1019,19 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    "Score Progression",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: forestGreen,
-                    ),
+                    isUrdu ? "اسکور کا تسلسل اور رجحان" : "Score Progression",
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: forestGreen,
+                            height: 1.4,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: forestGreen,
+                          ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -948,34 +1040,49 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      "Range: 0–30",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF7A827B),
-                      ),
+                      isUrdu ? "حد: 0–30" : "Range: 0–30",
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF7A827B),
+                              height: 1.3,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF7A827B),
+                            ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 4),
               Text(
-                "Clinical zones: 0–9 Low • 10–12 Moderate • 13–30 High/Critical",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10.5,
-                  color: const Color(0xFF8F9990),
-                ),
+                isUrdu
+                    ? "طبی حدود: 0–9 پرسکون • 10–12 درمیانہ • 13–30 کافی/فوری توجہ"
+                    : "Clinical zones: 0–9 Low • 10–12 Moderate • 13–30 High/Critical",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 9.5,
+                        color: const Color(0xFF8F9990),
+                        height: 1.3,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 10.5,
+                        color: const Color(0xFF8F9990),
+                      ),
               ),
               const SizedBox(height: 12),
 
               // Date Range Filter Chips
               Row(
                 children: [
-                  _buildDateFilterChip(0, "30 Days"),
+                  _buildDateFilterChip(0, isUrdu ? "30 دن" : "30 Days"),
                   const SizedBox(width: 6),
-                  _buildDateFilterChip(1, "3 Months"),
+                  _buildDateFilterChip(1, isUrdu ? "3 مہینے" : "3 Months"),
                   const SizedBox(width: 6),
-                  _buildDateFilterChip(2, "All Time"),
+                  _buildDateFilterChip(2, isUrdu ? "مکمل وقت" : "All Time"),
                 ],
               ),
 
@@ -1033,7 +1140,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         const SizedBox(height: 16),
 
         // CARD C: Coping Activity Engagement Bar Chart
-        _buildCopingActivityEngagementCard(),
+        _buildCopingActivityEngagementCard(isUrdu),
 
         const SizedBox(height: 16),
 
@@ -1055,12 +1162,21 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "Screening History (${_epdsHistory.length})",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: forestGreen,
-                ),
+                isUrdu
+                    ? "جائزوں کی تاریخ (${_epdsHistory.length})"
+                    : "Screening History (${_epdsHistory.length})",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: forestGreen,
+                        height: 1.4,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: forestGreen,
+                      ),
               ),
               const SizedBox(height: 12),
               ..._epdsHistory.map((assessment) {
@@ -1117,12 +1233,19 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                _formatRiskName(assessment.riskLevel),
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 10.5,
-                                  color: _getRiskColor(assessment.riskLevel),
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                _formatRiskName(assessment.riskLevel, isUrdu),
+                                style: isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 9.5,
+                                        color: _getRiskColor(assessment.riskLevel),
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.3,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontSize: 10.5,
+                                        color: _getRiskColor(assessment.riskLevel),
+                                        fontWeight: FontWeight.w700,
+                                      ),
                               ),
                             ],
                           ),
@@ -1136,10 +1259,10 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
-                          Icons.chevron_right_rounded,
+                        Icon(
+                          isUrdu ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
                           size: 16,
-                          color: Color(0xFF9EABA1),
+                          color: const Color(0xFF9EABA1),
                         ),
                       ],
                     ),
@@ -1183,12 +1306,12 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
   }
 
   /// Builds a visual breakdown bar chart of completed coping activities by category
-  Widget _buildCopingActivityEngagementCard() {
+  Widget _buildCopingActivityEngagementCard([bool isUrdu = false]) {
     // Tally completions by category
     final Map<String, int> counts = {};
     for (final c in _activityCompletions) {
       final act = ActivityCatalogue.getById(c.activityId);
-      final catLabel = act != null ? _humanizeCategory(act.category) : "Wellness";
+      final catLabel = act != null ? _humanizeCategory(act.category, isUrdu) : (isUrdu ? "فلاح و بہبود" : "Wellness");
       counts[catLabel] = (counts[catLabel] ?? 0) + 1;
     }
 
@@ -1216,12 +1339,19 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "Coping Toolkit Engagement",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: forestGreen,
-                ),
+                isUrdu ? "ٹول کٹ سرگرمیوں کا ریکارڈ" : "Coping Toolkit Engagement",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: forestGreen,
+                        height: 1.4,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: forestGreen,
+                      ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1230,23 +1360,38 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  "$totalCompleted Completed",
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    color: matchaGreen,
-                  ),
+                  isUrdu ? "$totalCompleted مکمل" : "$totalCompleted Completed",
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: matchaGreen,
+                          height: 1.3,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: matchaGreen,
+                        ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            "Evidence-informed micro-interventions completed across categories:",
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 10.5,
-              color: const Color(0xFF8F9990),
-            ),
+            isUrdu
+                ? "مختلف اقسام میں مکمل کی گئی پرسکون سرگرمیاں:"
+                : "Evidence-informed micro-interventions completed across categories:",
+            style: isUrdu
+                ? GoogleFonts.notoNastaliqUrdu(
+                    fontSize: 9.5,
+                    color: const Color(0xFF8F9990),
+                    height: 1.3,
+                  )
+                : GoogleFonts.plusJakartaSans(
+                    fontSize: 10.5,
+                    color: const Color(0xFF8F9990),
+                  ),
           ),
           const SizedBox(height: 14),
 
@@ -1264,11 +1409,19 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      "No coping exercises logged yet. Visit Activities to explore 1-5 minute gentle practices.",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        color: const Color(0xFF6B746D),
-                      ),
+                      isUrdu
+                          ? "ابھی تک کوئی مشق مکمل نہیں ہوئی۔ 1 تا 5 منٹ کی آسان سرگرمیوں کے لیے ٹول کٹ دیکھیں۔"
+                          : "No coping exercises logged yet. Visit Activities to explore 1-5 minute gentle practices.",
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 10.5,
+                              color: const Color(0xFF6B746D),
+                              height: 1.4,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              color: const Color(0xFF6B746D),
+                            ),
                     ),
                   ),
                 ],
@@ -1340,7 +1493,31 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
     );
   }
 
-  String _humanizeCategory(ActivityCategory cat) {
+  String _humanizeCategory(ActivityCategory cat, [bool isUrdu = false]) {
+    if (isUrdu) {
+      switch (cat) {
+        case ActivityCategory.mood:
+          return "موڈ کی بہتری";
+        case ActivityCategory.anxiety:
+          return "بے چینی میں کمی";
+        case ActivityCategory.overwhelm:
+          return "دباؤ سے نجات اور سکون";
+        case ActivityCategory.sleep:
+          return "نیند اور آرام";
+        case ActivityCategory.thoughts:
+          return "ذہنی یکسوئی اور گراؤنڈنگ";
+        case ActivityCategory.maternalConfidence:
+          return "ماں کا اعتماد";
+        case ActivityCategory.bonding:
+          return "بچے سے محبت اور لگاؤ";
+        case ActivityCategory.socialSupport:
+          return "سماجی سہارا";
+        case ActivityCategory.relationships:
+          return "شریک حیات کا تعاون";
+        case ActivityCategory.physicalWellbeing:
+          return "جسمانی بحالی";
+      }
+    }
     switch (cat) {
       case ActivityCategory.mood:
         return "Mood Lift";
@@ -1368,20 +1545,20 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
   // ==========================================
   // VIEW 2: INITIAL QUESTIONNAIRE RESULT
   // ==========================================
-  Widget _buildInitialQuestionnaireView() {
+  Widget _buildInitialQuestionnaireView([bool isUrdu = false]) {
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(color: forestGreen),
       );
     }
     if (_latestQuestionnaire == null) {
-      return _buildEmptyQuestionnaireView();
+      return _buildEmptyQuestionnaireView(isUrdu);
     }
-    return _buildPopulatedQuestionnaireView(_latestQuestionnaire!);
+    return _buildPopulatedQuestionnaireView(_latestQuestionnaire!, isUrdu);
   }
 
   /// Empty state when user has not yet completed the Initial Questionnaire
-  Widget _buildEmptyQuestionnaireView() {
+  Widget _buildEmptyQuestionnaireView([bool isUrdu = false]) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
@@ -1424,39 +1601,54 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                "No Check-in Recorded Yet",
+                isUrdu ? "ابھی تک کوئی جائزہ ریکارڈ نہیں ہوا" : "No Check-in Recorded Yet",
                 textAlign: TextAlign.center,
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  color: forestGreen,
-                  height: 1.15,
-                ),
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: forestGreen,
+                        height: 1.3,
+                      )
+                    : GoogleFonts.cormorantGaramond(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: forestGreen,
+                        height: 1.15,
+                      ),
               ),
               const SizedBox(height: 10),
               Text(
-                "Complete your 3-minute initial check-in so NurtureAI can personalize your emotional support profile, goals, and coping activities.",
+                isUrdu
+                    ? "3 منٹ کا ابتدائی جائزہ مکمل کریں تاکہ نرچر اے آئی آپ کے لیے ذاتی جذباتی معاونت، اہداف اور سرگرمیاں ترتیب دے سکے۔"
+                    : "Complete your 3-minute initial check-in so NurtureAI can personalize your emotional support profile, goals, and coping activities.",
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13.5,
-                  height: 1.4,
-                  color: const Color(0xFF555C57),
-                ),
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 11.5,
+                        height: 1.5,
+                        color: const Color(0xFF555C57),
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 13.5,
+                        height: 1.4,
+                        color: const Color(0xFF555C57),
+                      ),
               ),
               const SizedBox(height: 18),
               _buildCheckInHighlight(
                 Icons.check_circle_outline_rounded,
-                "Personalized support domain profile (0.0–1.0 signals)",
+                isUrdu ? "ذاتی معاونتی شعبوں کا پروفائل (0.0 تا 1.0 اشارے)" : "Personalized support domain profile (0.0–1.0 signals)",
               ),
               const SizedBox(height: 8),
               _buildCheckInHighlight(
                 Icons.check_circle_outline_rounded,
-                "Evidence-informed coping toolkit recommendations",
+                isUrdu ? "مصدقہ پرسکون سرگرمیوں کی تجاویز" : "Evidence-informed coping toolkit recommendations",
               ),
               const SizedBox(height: 8),
               _buildCheckInHighlight(
                 Icons.check_circle_outline_rounded,
-                "Gentle, respectful, and completely non-judgmental",
+                isUrdu ? "مکمل غیر جانبدارانہ، محفوظ اور پُروقار ماحول" : "Gentle, respectful, and completely non-judgmental",
               ),
               const SizedBox(height: 22),
               SizedBox(
@@ -1479,11 +1671,16 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                     ).then((_) => _loadDashboardData());
                   },
                   child: Text(
-                    "Start Initial Check-in (3 min)",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    isUrdu ? "ابتدائی جائزہ شروع کریں (3 منٹ)" : "Start Initial Check-in (3 min)",
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                   ),
                 ),
               ),
@@ -1514,7 +1711,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
   }
 
   /// Populated state showing the user's completed Initial Questionnaire profile
-  Widget _buildPopulatedQuestionnaireView(InitialQuestionnaireResult q) {
+  Widget _buildPopulatedQuestionnaireView(InitialQuestionnaireResult q, [bool isUrdu = false]) {
     final topDomains = q.domainProfile.topDomainSignals(limit: 3);
     final dateStr =
         "${q.completedAt.day} ${_monthName(q.completedAt.month)} ${q.completedAt.year}";
@@ -1552,12 +1749,19 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      "Check-in Profile",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: forestGreen,
-                      ),
+                      isUrdu ? "جائزہ پروفائل" : "Check-in Profile",
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: forestGreen,
+                              height: 1.3,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: forestGreen,
+                            ),
                     ),
                   ),
                   Text(
@@ -1572,22 +1776,37 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                "Your Personalization Signals",
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: forestGreen,
-                  height: 1.1,
-                ),
+                isUrdu ? "آپ کی ذاتی معاونت کے اشارے" : "Your Personalization Signals",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: forestGreen,
+                        height: 1.4,
+                      )
+                    : GoogleFonts.cormorantGaramond(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: forestGreen,
+                        height: 1.1,
+                      ),
               ),
               const SizedBox(height: 4),
               Text(
-                "Continuous signals (0.0–1.0) derived from your responses to personalize daily coping activities. Not clinical diagnostic thresholds.",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12.5,
-                  height: 1.35,
-                  color: const Color(0xFF5A635B),
-                ),
+                isUrdu
+                    ? "آپ کے جوابات سے حاصل کردہ اشارے تاکہ روزمرہ کی سرگرمیوں کو آپ کے لیے موزوں بنایا جا سکے۔ یہ حتمی طبی تشخیص نہیں ہیں۔"
+                    : "Continuous signals (0.0–1.0) derived from your responses to personalize daily coping activities. Not clinical diagnostic thresholds.",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 11,
+                        height: 1.45,
+                        color: const Color(0xFF5A635B),
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        height: 1.35,
+                        color: const Color(0xFF5A635B),
+                      ),
               ),
               const SizedBox(height: 12),
               Row(
@@ -1604,11 +1823,16 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                       ),
                       icon: const Icon(Icons.refresh_rounded, size: 16),
                       label: Text(
-                        "Update Check-in",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        isUrdu ? "جائزہ اپ ڈیٹ کریں" : "Update Check-in",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
                       ),
                       onPressed: () {
                         Navigator.of(context).push(
@@ -1649,21 +1873,35 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "Support Notice",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF7A242A),
-                        ),
+                        isUrdu ? "معاونتی اطلاع" : "Support Notice",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF7A242A),
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF7A242A),
+                              ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        "Your check-in indicated safety or crisis needs. Professional support contacts are available whenever you need them.",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          color: const Color(0xFF7A242A),
-                          height: 1.35,
-                        ),
+                        isUrdu
+                            ? "آپ کے جائزے میں نگہداشت کی ضرورت محسوس ہوئی ہے۔ پیشہ ورانہ مدد اور ہیلپ لائنز ہر وقت دستیاب ہیں۔"
+                            : "Your check-in indicated safety or crisis needs. Professional support contacts are available whenever you need them.",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 10.5,
+                                color: const Color(0xFF7A242A),
+                                height: 1.4,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                color: const Color(0xFF7A242A),
+                                height: 1.35,
+                              ),
                       ),
                     ],
                   ),
@@ -1697,29 +1935,44 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                     const Icon(Icons.star_rounded, color: Color(0xFFE28B57), size: 20),
                     const SizedBox(width: 8),
                     Text(
-                      "Primary Focus Areas",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        color: forestGreen,
-                      ),
+                      isUrdu ? "اہم ترجیحی شعبے" : "Primary Focus Areas",
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: forestGreen,
+                              height: 1.4,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: forestGreen,
+                            ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  "Domains with the highest signal magnitude from your check-in:",
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    color: const Color(0xFF6B746D),
-                  ),
+                  isUrdu
+                      ? "آپ کے جائزے کے سب سے نمایاں شعبے:"
+                      : "Domains with the highest signal magnitude from your check-in:",
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 10.5,
+                          color: const Color(0xFF6B746D),
+                          height: 1.3,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          color: const Color(0xFF6B746D),
+                        ),
                 ),
                 const SizedBox(height: 14),
                 ...topDomains.map((entry) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10.0),
                     child: _buildDomainSignalBar(
-                      name: _domainDisplayName(entry.key),
+                      name: _domainDisplayName(entry.key, isUrdu),
                       signal: entry.value,
                       isTop: true,
                     ),
@@ -1749,41 +2002,56 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "All Support Domains",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                  color: forestGreen,
-                ),
+                isUrdu ? "تمام معاونتی شعبے" : "All Support Domains",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: forestGreen,
+                        height: 1.4,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: forestGreen,
+                      ),
               ),
               const SizedBox(height: 4),
               Text(
-                "Continuous 0.0–1.0 signals across all 10 maternal support areas:",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  color: const Color(0xFF6B746D),
-                ),
+                isUrdu
+                    ? "تمام 10 شعبوں میں معاونت کے اشارے:"
+                    : "Continuous 0.0–1.0 signals across all 10 maternal support areas:",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 10.5,
+                        color: const Color(0xFF6B746D),
+                        height: 1.3,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        color: const Color(0xFF6B746D),
+                      ),
               ),
               const SizedBox(height: 14),
-              _buildDomainSignalBar(name: "Emotional Heaviness (Mood)", signal: q.domainProfile.mood),
+              _buildDomainSignalBar(name: _domainDisplayName("mood", isUrdu), signal: q.domainProfile.mood),
               const SizedBox(height: 10),
-              _buildDomainSignalBar(name: "Worry & Tension (Anxiety)", signal: q.domainProfile.anxiety),
+              _buildDomainSignalBar(name: _domainDisplayName("anxiety", isUrdu), signal: q.domainProfile.anxiety),
               const SizedBox(height: 10),
-              _buildDomainSignalBar(name: "Mental Overwhelm", signal: q.domainProfile.overwhelm),
+              _buildDomainSignalBar(name: _domainDisplayName("overwhelm", isUrdu), signal: q.domainProfile.overwhelm),
               const SizedBox(height: 10),
-              _buildDomainSignalBar(name: "Sleep Disruption", signal: q.domainProfile.sleep),
+              _buildDomainSignalBar(name: _domainDisplayName("sleep", isUrdu), signal: q.domainProfile.sleep),
               const SizedBox(height: 10),
-              _buildDomainSignalBar(name: "Mental Clarity & Fog (Cognitive)", signal: q.domainProfile.cognitive),
+              _buildDomainSignalBar(name: _domainDisplayName("cognitive", isUrdu), signal: q.domainProfile.cognitive),
               const SizedBox(height: 10),
-              _buildDomainSignalBar(name: "Maternal Confidence", signal: q.domainProfile.maternal),
+              _buildDomainSignalBar(name: _domainDisplayName("maternal", isUrdu), signal: q.domainProfile.maternal),
               const SizedBox(height: 10),
-              _buildDomainSignalBar(name: "Infant Bonding", signal: q.domainProfile.bonding),
+              _buildDomainSignalBar(name: _domainDisplayName("bonding", isUrdu), signal: q.domainProfile.bonding),
               const SizedBox(height: 10),
-              _buildDomainSignalBar(name: "Social Support & Connection", signal: q.domainProfile.social),
+              _buildDomainSignalBar(name: _domainDisplayName("social", isUrdu), signal: q.domainProfile.social),
               const SizedBox(height: 10),
-              _buildDomainSignalBar(name: "Partner & Relationship Dynamics", signal: q.domainProfile.relationship),
+              _buildDomainSignalBar(name: _domainDisplayName("relationship", isUrdu), signal: q.domainProfile.relationship),
               const SizedBox(height: 10),
-              _buildDomainSignalBar(name: "Physical Energy & Recovery", signal: q.domainProfile.physical),
+              _buildDomainSignalBar(name: _domainDisplayName("physical", isUrdu), signal: q.domainProfile.physical),
             ],
           ),
         ),
@@ -1808,19 +2076,26 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "Personalization Insights",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                  color: forestGreen,
-                ),
+                isUrdu ? "ذاتی بصیرتیں و ترجیحات" : "Personalization Insights",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: forestGreen,
+                        height: 1.4,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: forestGreen,
+                      ),
               ),
               const SizedBox(height: 12),
 
               // Goals (Q29)
               if (q.userGoals.isNotEmpty) ...[
                 _buildInsightSection(
-                  title: "Your Stated Goals (Q29):",
+                  title: isUrdu ? "آپ کے بیان کردہ اہداف:" : "Your Stated Goals (Q29):",
                   items: q.userGoals.map(_humanizeGoal).toList(),
                   chipColor: const Color(0xFF829474).withValues(alpha: 0.14),
                   textColor: forestGreen,
@@ -1831,7 +2106,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
               // Coping Preferences (Q27)
               if (q.copingPreferences.isNotEmpty) ...[
                 _buildInsightSection(
-                  title: "What Helps You Cope (Q27):",
+                  title: isUrdu ? "کیا چیز آپ کو سکون دیتی ہے:" : "What Helps You Cope (Q27):",
                   items: q.copingPreferences.map(_humanizeCoping).toList(),
                   chipColor: const Color(0xFFD48B68).withValues(alpha: 0.14),
                   textColor: const Color(0xFF6E391F),
@@ -1842,7 +2117,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
               // Support Needs (Q20)
               if (q.supportNeeds.isNotEmpty) ...[
                 _buildInsightSection(
-                  title: "What You Need Most (Q20):",
+                  title: isUrdu ? "آپ کی سب سے بڑی ضرورت:" : "What You Need Most (Q20):",
                   items: q.supportNeeds.map(_humanizeNeed).toList(),
                   chipColor: const Color(0xFF7B6888).withValues(alpha: 0.14),
                   textColor: const Color(0xFF3B2C47),
@@ -1853,7 +2128,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
               // Triggers (Q28)
               if (q.triggers.isNotEmpty) ...[
                 _buildInsightSection(
-                  title: "Current Stressors & Triggers (Q28):",
+                  title: isUrdu ? "دباؤ یا پریشانی کے اسباب:" : "Current Stressors & Triggers (Q28):",
                   items: q.triggers.map(_humanizeTrigger).toList(),
                   chipColor: const Color(0xFFDC6A73).withValues(alpha: 0.14),
                   textColor: const Color(0xFF6B1D23),
@@ -1863,11 +2138,11 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
 
               // Preferences (Q30-Q32)
               _buildInsightSection(
-                title: "Communication Preferences:",
+                title: isUrdu ? "بات چیت کی ترجیحات:" : "Communication Preferences:",
                 items: [
-                  "Tone: ${q.personalizationSettings.tonePreference}",
-                  "Check-in: ${q.personalizationSettings.checkInPreference}",
-                  "Style: ${q.personalizationSettings.interactionPreference}",
+                  "${isUrdu ? 'لہجہ:' : 'Tone:'} ${q.personalizationSettings.tonePreference}",
+                  "${isUrdu ? 'جائزہ:' : 'Check-in:'} ${q.personalizationSettings.checkInPreference}",
+                  "${isUrdu ? 'انداز:' : 'Style:'} ${q.personalizationSettings.interactionPreference}",
                 ],
                 chipColor: const Color(0xFF555C57).withValues(alpha: 0.10),
                 textColor: const Color(0xFF2C332D),
@@ -1900,23 +2175,38 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                   const Icon(Icons.auto_awesome_rounded, color: Color(0xFFE5C07B), size: 22),
                   const SizedBox(width: 8),
                   Text(
-                    "Personalized Coping Toolkit",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
+                    isUrdu ? "ذاتی پرسکون ٹول کٹ" : "Personalized Coping Toolkit",
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            height: 1.4,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
-                "NurtureAI combines your check-in profile with your emotional wellbeing screening to curate evidence-informed coping practices.",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  height: 1.35,
-                  color: const Color(0xFFECE7DF),
-                ),
+                isUrdu
+                    ? "نرچر اے آئی آپ کے جائزے کی بنیاد پر آپ کے لیے مفید اور پرسکون سرگرمیاں منتخب کرتا ہے۔"
+                    : "NurtureAI combines your check-in profile with your emotional wellbeing screening to curate evidence-informed coping practices.",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 11,
+                        height: 1.45,
+                        color: const Color(0xFFECE7DF),
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: const Color(0xFFECE7DF),
+                      ),
               ),
               const SizedBox(height: 16),
               SizedBox(
@@ -1939,11 +2229,16 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                     );
                   },
                   child: Text(
-                    "Explore Personalized Activities",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    isUrdu ? "ذاتی سرگرمیاں دیکھیں" : "Explore Personalized Activities",
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
                   ),
                 ),
               ),
@@ -2049,7 +2344,33 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
     );
   }
 
-  String _domainDisplayName(String key) {
+  String _domainDisplayName(String key, [bool isUrdu = false]) {
+    if (isUrdu) {
+      switch (key.toLowerCase()) {
+        case 'mood':
+          return 'جذباتی کیفیت و اداسی';
+        case 'anxiety':
+          return 'بے چینی اور گھبراہٹ';
+        case 'overwhelm':
+          return 'ذہنی دباؤ اور الجھن';
+        case 'sleep':
+          return 'نیند میں خلل';
+        case 'cognitive':
+          return 'ذہنی یکسوئی اور سوچیں';
+        case 'maternal':
+          return 'ماں کا اعتماد';
+        case 'bonding':
+          return 'بچے سے محبت اور لگاؤ';
+        case 'social':
+          return 'سماجی رابطہ و تعاون';
+        case 'relationship':
+          return 'شریک حیات کا تعاون';
+        case 'physical':
+          return 'جسمانی بحالی';
+        default:
+          return key;
+      }
+    }
     switch (key.toLowerCase()) {
       case 'mood':
         return 'Emotional Heaviness (Mood)';

@@ -9,6 +9,7 @@ import '../repositories/initial_questionnaire_repository.dart';
 import '../services/initial_questionnaire_mapping_service.dart';
 import '../services/local_storage_service.dart';
 import '../services/tts_service.dart';
+import '../services/app_language_service.dart';
 
 // --- Assessment Option Model ---
 class AssessmentOption {
@@ -563,6 +564,14 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
 
   // Language display configuration: 'Both', 'English', 'Urdu'
   String _selectedLanguageMode = 'Both';
+
+  @override
+  void initState() {
+    super.initState();
+    if (AppLanguageService.instance.isUrdu) {
+      _selectedLanguageMode = 'Urdu';
+    }
+  }
 
   // Question Queue Management
   List<int> _currentQueue = [];
