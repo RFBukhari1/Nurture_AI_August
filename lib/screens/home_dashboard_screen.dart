@@ -12,6 +12,7 @@ import 'profile_screen.dart';
 import 'baby_growth_screen.dart';
 import 'community_screen.dart';
 import 'crisis_contacts_screen.dart';
+import 'emergency_sos_screen.dart';
 import 'journal_screen.dart';
 import 'resources_screen.dart';
 import '../models/baby_tracking_models.dart';
@@ -846,7 +847,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
                                     // 1-Tap Emergency SOS Quick Action Pill
                                     GestureDetector(
-                                      onTap: () => EmergencySosService.instance.openEmergencySosSheet(context),
+                                      onTap: () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) => const EmergencySosScreen(),
+                                          ),
+                                        );
+                                      },
                                       behavior: HitTestBehavior.opaque,
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
