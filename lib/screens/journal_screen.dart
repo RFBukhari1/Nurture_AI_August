@@ -6,17 +6,19 @@ import '../services/app_language_service.dart';
 import '../widgets/language_toggle_pill.dart';
 
 class JournalEntry {
+  final DateTime dateTime;
   final String dateStr;
   final String content;
   final String leafAsset;
   final String mood; // e.g. "Gratitude", "Joy", "Peace", "Reflection"
 
   JournalEntry({
+    DateTime? dateTime,
     required this.dateStr,
     required this.content,
     required this.leafAsset,
     required this.mood,
-  });
+  }) : dateTime = dateTime ?? DateTime.now();
 }
 
 class JournalScreen extends StatefulWidget {
@@ -227,13 +229,13 @@ class _JournalScreenState extends State<JournalScreen> {
                   const SizedBox(height: 16),
                   // Date
                   Text(
-                    entry.dateStr,
+                    _getDisplayDate(entry, isUrdu),
                     style: isUrdu
                         ? GoogleFonts.notoNastaliqUrdu(
-                            fontSize: 18,
+                            fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: const Color(0xFF2C3E2D),
-                            height: 1.3,
+                            height: 1.4,
                           )
                         : GoogleFonts.cormorantGaramond(
                             fontSize: 26,
@@ -297,6 +299,26 @@ class _JournalScreenState extends State<JournalScreen> {
         return "leaf_peach";
       default:
         return "leaf_green";
+    }
+  }
+
+  String _getDisplayDate(JournalEntry entry, bool isUrdu) {
+    if (isUrdu) {
+      const urduMonths = ["جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"];
+      final now = DateTime.now();
+      final dt = entry.dateTime;
+      final isToday = dt.year == now.year && dt.month == now.month && dt.day == now.day;
+      final isYesterday = dt.year == now.year && dt.month == now.month && dt.day == (now.day - 1);
+      final m = urduMonths[dt.month - 1];
+      if (isToday || entry.dateStr.toLowerCase().contains("today")) {
+        return "آج، ${dt.day} $m";
+      }
+      if (isYesterday || entry.dateStr.toLowerCase().contains("yesterday")) {
+        return "کل، ${dt.day} $m";
+      }
+      return "${dt.day} $m، ${dt.year}";
+    } else {
+      return _formatJournalDate(entry.dateTime, false);
     }
   }
 
@@ -721,7 +743,8 @@ class _JournalScreenState extends State<JournalScreen> {
                         setState(() {
                           _entries.add(
                             JournalEntry(
-                              dateStr: _formatJournalDate(selectedDate),
+                              dateTime: selectedDate,
+                              dateStr: _formatJournalDate(selectedDate, isUrdu),
                               content: entryController.text.trim(),
                               leafAsset: selectedAsset,
                               mood: selectedMood,
