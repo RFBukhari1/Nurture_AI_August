@@ -373,11 +373,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   }
 
   void _showMoodAssessmentStatsModal(EpdsAssessment assessment) {
+    final isUrdu = AppLanguageService.instance.isUrdu;
     final emoji = _getSmileyEmoji(assessment.riskLevel);
-    final status = _formatRisk(assessment.riskLevel);
-    final recommendation = _getRecommendationForRisk(assessment.riskLevel);
-    final dayName = _formatWeekday(assessment.completedAt);
-    final formattedDate = _formatShortDate(assessment.completedAt);
+    final status = _formatRisk(assessment.riskLevel, isUrdu: isUrdu);
+    final recommendation = _getRecommendationForRisk(assessment.riskLevel, isUrdu: isUrdu);
+    final dayName = _formatWeekday(assessment.completedAt, isUrdu: isUrdu);
+    final formattedDate = _formatShortDate(assessment.completedAt, isUrdu: isUrdu);
 
     showModalBottomSheet(
       context: context,
@@ -385,185 +386,236 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       isScrollControlled: true,
       constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-          decoration: const BoxDecoration(
-            color: pageCanvas,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Drag handle in soft nature beige
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4.5,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD6CFC4),
-                    borderRadius: BorderRadius.circular(3),
+        return Directionality(
+          textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+            decoration: const BoxDecoration(
+              color: pageCanvas,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Drag handle in soft nature beige
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4.5,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD6CFC4),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-              // Header: Icon + Day Title + Subtitle
-              Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: coralRose.withValues(alpha: 0.14),
-                      border: Border.all(
-                        color: coralRose.withValues(alpha: 0.3),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Center(
-                      child: Text(
-                        emoji,
-                        style: const TextStyle(fontSize: 22),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            dayName,
-                            style: GoogleFonts.cormorantGaramond(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              color: forestGreen,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            "• $formattedDate",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF7A827B),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        "Mood Analysis Result",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF7A827B),
+                // Header: Icon + Day Title + Subtitle
+                Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: coralRose.withValues(alpha: 0.14),
+                        border: Border.all(
+                          color: coralRose.withValues(alpha: 0.3),
+                          width: 1.5,
                         ),
                       ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // Elevated Card in App Colors: Forest Green
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
-                decoration: BoxDecoration(
-                  color: forestGreen,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: forestGreen.withValues(alpha: 0.25),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
+                      child: Center(
+                        child: Text(
+                          emoji,
+                          style: const TextStyle(fontSize: 22),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              dayName,
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: forestGreen,
+                                      height: 1.4,
+                                    )
+                                  : GoogleFonts.cormorantGaramond(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w800,
+                                      color: forestGreen,
+                                    ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              "• $formattedDate",
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF7A827B),
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF7A827B),
+                                    ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isUrdu ? "موڈ تجزیہ کے نتائج" : "Mood Analysis Result",
+                          style: isUrdu
+                              ? GoogleFonts.notoNastaliqUrdu(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF7A827B),
+                                  height: 1.3,
+                                )
+                              : GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF7A827B),
+                                ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                child: Row(
-                  children: [
-                    // Column 1: EPDS Score
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "EPDS Score",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFFD6E6D8),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            "${assessment.totalScore}",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              height: 1.0,
-                            ),
-                          ),
-                        ],
+                const SizedBox(height: 20),
+
+                // Elevated Card in App Colors: Forest Green
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+                  decoration: BoxDecoration(
+                    color: forestGreen,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: forestGreen.withValues(alpha: 0.25),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
                       ),
-                    ),
-                    Container(
-                      width: 1,
-                      height: 44,
-                      color: Colors.white.withValues(alpha: 0.2),
-                    ),
-                    // Column 2: Status
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 20),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      // Column 1: EPDS Score
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "Status",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFFD6E6D8),
-                              ),
+                              isUrdu ? "ای پی ڈی ایس اسکور" : "EPDS Score",
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFFD6E6D8),
+                                      height: 1.3,
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFFD6E6D8),
+                                    ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              "$status $emoji",
+                              "${assessment.totalScore}",
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 20,
+                                fontSize: 32,
                                 fontWeight: FontWeight.w800,
-                                color: const Color(0xFFFDECEE),
+                                color: Colors.white,
                                 height: 1.0,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Recommendation text
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  recommendation,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
-                    color: forestGreen,
-                    height: 1.45,
-                    fontWeight: FontWeight.w500,
+                      Container(
+                        width: 1,
+                        height: 44,
+                        color: Colors.white.withValues(alpha: 0.2),
+                      ),
+                      // Column 2: Status
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isUrdu ? "حالت" : "Status",
+                                style: isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFFD6E6D8),
+                                        height: 1.3,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFFD6E6D8),
+                                      ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                "$status $emoji",
+                                style: isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        color: const Color(0xFFFDECEE),
+                                        height: 1.3,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w800,
+                                        color: const Color(0xFFFDECEE),
+                                        height: 1.0,
+                                      ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 20),
+
+                // Recommendation text
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    recommendation,
+                    textAlign: TextAlign.center,
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 12,
+                            color: forestGreen,
+                            height: 1.45,
+                            fontWeight: FontWeight.w500,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            color: forestGreen,
+                            height: 1.45,
+                            fontWeight: FontWeight.w500,
+                          ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -571,63 +623,87 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   }
 
   void _showNotAssessedModal() {
+    final isUrdu = AppLanguageService.instance.isUrdu;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(28),
-          decoration: const BoxDecoration(
-            color: pageCanvas,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD6CFC4),
-                  borderRadius: BorderRadius.circular(2),
+        return Directionality(
+          textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+          child: Container(
+            padding: const EdgeInsets.all(28),
+            decoration: const BoxDecoration(
+              color: pageCanvas,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD6CFC4),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                "No EPDS Assessment Yet",
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: forestGreen,
+                const SizedBox(height: 20),
+                Text(
+                  isUrdu ? "ابھی تک کوئی جائزہ مکمل نہیں ہوا" : "No EPDS Assessment Yet",
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: forestGreen,
+                          height: 1.4,
+                        )
+                      : GoogleFonts.cormorantGaramond(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: forestGreen,
+                        ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                "Complete your EPDS screening to track your mood and emotional wellbeing trends.",
-                textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  color: const Color(0xFF6B726E),
-                  height: 1.4,
+                const SizedBox(height: 8),
+                Text(
+                  isUrdu
+                      ? "اپنے موڈ اور جذباتی صحت کو ٹریک کرنے کے لیے ای پی ڈی ایس اسکریننگ مکمل کریں۔"
+                      : "Complete your EPDS screening to track your mood and emotional wellbeing trends.",
+                  textAlign: TextAlign.center,
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 11.5,
+                          color: const Color(0xFF6B726E),
+                          height: 1.4,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          color: const Color(0xFF6B726E),
+                          height: 1.4,
+                        ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  _navigateTo(const EpdsQuizScreen());
-                },
-                icon: const Icon(Icons.psychology_alt_rounded, size: 18),
-                label: const Text("Take EPDS Screening"),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: forestGreen,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                const SizedBox(height: 20),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _navigateTo(const EpdsQuizScreen());
+                  },
+                  icon: const Icon(Icons.psychology_alt_rounded, size: 18),
+                  label: Text(
+                    isUrdu ? "جائزہ شروع کریں" : "Take EPDS Screening",
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, fontWeight: FontWeight.bold)
+                        : null,
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: forestGreen,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -635,99 +711,131 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   }
 
   void _showAssessmentOptionsModal() {
+    final isUrdu = AppLanguageService.instance.isUrdu;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 30),
-          decoration: const BoxDecoration(
-            color: pageCanvas,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4.5,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD6CFC4),
-                  borderRadius: BorderRadius.circular(3),
+        return Directionality(
+          textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 30),
+            decoration: const BoxDecoration(
+              color: pageCanvas,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD6CFC4),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                "EPDS Assessment",
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: forestGreen,
+                const SizedBox(height: 18),
+                Text(
+                  isUrdu ? "ای پی ڈی ایس جائزہ" : "EPDS Assessment",
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: forestGreen,
+                          height: 1.4,
+                        )
+                      : GoogleFonts.cormorantGaramond(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: forestGreen,
+                        ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                "Take a new 10-question check-in or view your latest clinical results.",
-                textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12.5,
-                  color: const Color(0xFF6B726E),
+                const SizedBox(height: 6),
+                Text(
+                  isUrdu
+                      ? "نیا 10 سوالات کا جائزہ لیں یا اپنے حالیہ طبی نتائج دیکھیں۔"
+                      : "Take a new 10-question check-in or view your latest clinical results.",
+                  textAlign: TextAlign.center,
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 11,
+                          color: const Color(0xFF6B726E),
+                          height: 1.4,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 12.5,
+                          color: const Color(0xFF6B726E),
+                        ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _navigateTo(const EpdsQuizScreen());
-                  },
-                  icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
-                  label: const Text("Take New Assessment"),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: forestGreen,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _navigateTo(const EpdsQuizScreen());
+                    },
+                    icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                    label: Text(
+                      isUrdu ? "نیا جائزہ شروع کریں" : "Take New Assessment",
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, fontWeight: FontWeight.bold)
+                          : null,
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: forestGreen,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    if (_latestEpdsAssessment != null) {
-                      _navigateTo(EpdsResultScreen(
-                        assessment: _latestEpdsAssessment,
-                        totalScore: _latestEpdsAssessment!.totalScore,
-                        anxietyScore: 0,
-                        q10Score: _latestEpdsAssessment!.item10Score,
-                      ));
-                    }
-                  },
-                  icon: const Icon(Icons.insights_rounded, size: 18, color: forestGreen),
-                  label: Text(
-                    "View Latest Result (${_latestEpdsAssessment?.totalScore ?? 0}/30)",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w700,
-                      color: forestGreen,
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      if (_latestEpdsAssessment != null) {
+                        _navigateTo(EpdsResultScreen(
+                          assessment: _latestEpdsAssessment,
+                          totalScore: _latestEpdsAssessment!.totalScore,
+                          anxietyScore: 0,
+                          q10Score: _latestEpdsAssessment!.item10Score,
+                        ));
+                      }
+                    },
+                    icon: const Icon(Icons.insights_rounded, size: 18, color: forestGreen),
+                    label: Text(
+                      isUrdu
+                          ? "حالیہ نتیجہ دیکھیں (${_latestEpdsAssessment?.totalScore ?? 0}/30)"
+                          : "View Latest Result (${_latestEpdsAssessment?.totalScore ?? 0}/30)",
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: forestGreen,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.w700,
+                              color: forestGreen,
+                            ),
                     ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: forestGreen, width: 1.2),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: forestGreen, width: 1.2),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -1999,124 +2107,155 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   }
 
   void _showExportDataModal() {
+    final isUrdu = AppLanguageService.instance.isUrdu;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       constraints: const BoxConstraints(maxWidth: 430),
       builder: (context) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 30),
-          decoration: const BoxDecoration(
-            color: pageCanvas,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4.5,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE2D6C6),
-                    borderRadius: BorderRadius.circular(3),
+        return Directionality(
+          textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 30),
+            decoration: const BoxDecoration(
+              color: pageCanvas,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4.5,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE2D6C6),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: coralRose.withValues(alpha: 0.14),
-                      shape: BoxShape.circle,
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: coralRose.withValues(alpha: 0.14),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.ios_share_rounded,
+                        color: coralRose,
+                        size: 22,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.ios_share_rounded,
-                      color: coralRose,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Export Clinical Data",
-                          style: GoogleFonts.cormorantGaramond(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: forestGreen,
-                          ),
-                        ),
-                        Text(
-                          "Share your progress with your doctor or OB/GYN",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            color: const Color(0xFF7A827B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              _buildExportOptionTile(
-                icon: Icons.picture_as_pdf_rounded,
-                color: coralRose,
-                title: "Download PDF Health Summary",
-                subtitle: "Includes EPDS score trends & medication log",
-                onTap: () async {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      width: 340,
-                      backgroundColor: forestGreen,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      content: Row(
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          Text(
+                            isUrdu ? "طبی ڈیٹا برآمد کریں" : "Export Clinical Data",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: forestGreen,
+                                    height: 1.4,
+                                  )
+                                : GoogleFonts.cormorantGaramond(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                    color: forestGreen,
+                                  ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              "Generating printable A4 Health Summary...",
-                              style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
-                            ),
+                          Text(
+                            isUrdu
+                                ? "اپنی پیش رفت رپورٹ اپنے ڈاکٹر یا معالج سے شیئر کریں"
+                                : "Share your progress with your doctor or OB/GYN",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 10.5,
+                                    color: const Color(0xFF7A827B),
+                                    height: 1.3,
+                                  )
+                                : GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    color: const Color(0xFF7A827B),
+                                  ),
                           ),
                         ],
                       ),
-                      duration: const Duration(seconds: 2),
                     ),
-                  );
-                  try {
-                    await ProgressPdfService.instance.exportFullClinicalSummary(context);
-                  } catch (e) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          width: 340,
-                          backgroundColor: coralRose,
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          content: Text("Error opening PDF: $e", style: GoogleFonts.plusJakartaSans(color: Colors.white)),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                _buildExportOptionTile(
+                  icon: Icons.picture_as_pdf_rounded,
+                  color: coralRose,
+                  title: isUrdu ? "پی ڈی ایف ہیلتھ رپورٹ ڈاؤن لوڈ کریں" : "Download PDF Health Summary",
+                  subtitle: isUrdu
+                      ? "اس میں ای پی ڈی ایس اسکور اور دوائیوں کا ریکارڈ شامل ہے"
+                      : "Includes EPDS score trends & medication log",
+                  isUrdu: isUrdu,
+                  onTap: () async {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        width: 340,
+                        backgroundColor: forestGreen,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        content: Row(
+                          children: [
+                            const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                isUrdu
+                                    ? "پرنٹ کے لیے تیار رپورٹ تیار کی جا رہی ہے..."
+                                    : "Generating printable A4 Health Summary...",
+                                style: isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(color: Colors.white, fontSize: 11)
+                                    : GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
+                              ),
+                            ),
+                          ],
                         ),
-                      );
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                    try {
+                      await ProgressPdfService.instance.exportFullClinicalSummary(context);
+                    } catch (e) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            width: 340,
+                            backgroundColor: coralRose,
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            content: Text(
+                              isUrdu ? "پی ڈی ایف کھولنے میں مسئلہ: $e" : "Error opening PDF: $e",
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(color: Colors.white, fontSize: 11)
+                                  : GoogleFonts.plusJakartaSans(color: Colors.white),
+                            ),
+                          ),
+                        );
+                      }
                     }
-                  }
-                },
-              ),
-            ],
+                  },
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -2129,6 +2268,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
+    bool isUrdu = false,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -2150,23 +2290,36 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         ),
         title: Text(
           title,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 13.5,
-            fontWeight: FontWeight.bold,
-            color: forestGreen,
-          ),
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  color: forestGreen,
+                  height: 1.4,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.bold,
+                  color: forestGreen,
+                ),
         ),
         subtitle: Text(
           subtitle,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 11,
-            color: const Color(0xFF707A72),
-          ),
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 10,
+                  color: const Color(0xFF707A72),
+                  height: 1.3,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  color: const Color(0xFF707A72),
+                ),
         ),
-        trailing: const Icon(
-          Icons.arrow_forward_ios_rounded,
+        trailing: Icon(
+          isUrdu ? Icons.arrow_back_ios_rounded : Icons.arrow_forward_ios_rounded,
           size: 13,
-          color: Color(0xFFC0C7C1),
+          color: const Color(0xFFC0C7C1),
         ),
       ),
     );
@@ -2578,153 +2731,197 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   // --- "MORE" FEATURES BOTTOM SHEET ---
   void _showMoreBottomSheet() {
+    final isUrdu = AppLanguageService.instance.isUrdu;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) {
-        return Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.78,
-            maxWidth: 430,
-          ),
-          decoration: const BoxDecoration(
-            color: Color(0xFFFAF7F2),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x2A233B27),
-                blurRadius: 24,
-                offset: Offset(0, -6),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Grab handle
-              const SizedBox(height: 12),
-              Container(
-                width: 44,
-                height: 4.5,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFCBD6CB),
-                  borderRadius: BorderRadius.circular(3),
+        return Directionality(
+          textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+          child: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.78,
+              maxWidth: 430,
+            ),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFAF7F2),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x2A233B27),
+                  blurRadius: 24,
+                  offset: Offset(0, -6),
                 ),
-              ),
-              const SizedBox(height: 16),
-              // Header
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "More Features",
-                          style: GoogleFonts.cormorantGaramond(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                            color: forestGreen,
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Grab handle
+                const SizedBox(height: 12),
+                Container(
+                  width: 44,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD6CB),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Header
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isUrdu ? "مزید مینیو و سہولیات" : "More Features",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: forestGreen,
+                                    height: 1.4,
+                                  )
+                                : GoogleFonts.cormorantGaramond(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w700,
+                                    color: forestGreen,
+                                  ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          "All tools and resources in one place",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: const Color(0xFF6B7A6C),
+                          const SizedBox(height: 2),
+                          Text(
+                            isUrdu
+                                ? "تمام ٹولز اور معلوماتی وسائل ایک جگہ"
+                                : "All tools and resources in one place",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xFF6B7A6C),
+                                    height: 1.3,
+                                  )
+                                : GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xFF6B7A6C),
+                                  ),
                           ),
-                        ),
-                      ],
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded, color: forestGreen),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, color: forestGreen),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              const Divider(color: Color(0xFFE8E0D7), height: 1),
-              // Scrollable feature list
-              Flexible(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                  shrinkWrap: true,
-                  children: [
-                    _buildMoreSheetTile(
-                      ctx: ctx,
-                      icon: Icons.child_care_rounded,
-                      color: coralRose,
-                      title: "Baby Growth & Milestones",
-                      subtitle: "WHO weight & height curves with percentile alerts",
-                      target: const BabyGrowthScreen(initialSegment: TrackingSegment.infant),
-                    ),
-                    _buildMoreSheetTile(
-                      ctx: ctx,
-                      icon: Icons.medication_rounded,
-                      color: forestGreen,
-                      title: "Medications & Daily Routine",
-                      subtitle: "Medicine schedule, hydration & sleep tracking",
-                      target: const BabyGrowthScreen(initialSegment: TrackingSegment.routine),
-                    ),
-                    _buildMoreSheetTile(
-                      ctx: ctx,
-                      icon: Icons.assignment_outlined,
-                      color: matchaGreen,
-                      title: "EPDS Wellbeing Assessment",
-                      subtitle: "10-question postnatal clinical check-in",
-                      target: const EpdsQuizScreen(),
-                    ),
-                    _buildMoreSheetTile(
-                      ctx: ctx,
-                      icon: Icons.auto_stories_outlined,
-                      color: forestGreen,
-                      title: "Daily Journal",
-                      subtitle: "Private, comforting space for maternal thoughts",
-                      target: const JournalScreen(),
-                    ),
-                    _buildMoreSheetTile(
-                      ctx: ctx,
-                      icon: Icons.insights_rounded,
-                      color: coralRose,
-                      title: "Progress & Clinical Trends",
-                      subtitle: "Longitudinal mood, EPDS & recovery analysis",
-                      target: const ProgressDashboardScreen(),
-                    ),
-                    _buildMoreSheetTile(
-                      ctx: ctx,
-                      icon: Icons.menu_book_rounded,
-                      color: dustyRose,
-                      title: "Helpful Resources",
-                      subtitle: "Articles, guided audios & expert tips",
-                      target: const ResourcesScreen(),
-                    ),
-                    _buildMoreSheetTile(
-                      ctx: ctx,
-                      icon: Icons.person_outline_rounded,
-                      color: forestGreen,
-                      title: "Profile & Settings",
-                      subtitle: "Language (English/Urdu), account & notifications",
-                      target: const ProfileScreen(),
-                    ),
-                    _buildMoreSheetTile(
-                      ctx: ctx,
-                      icon: Icons.emergency_outlined,
-                      color: const Color(0xFFB32631),
-                      title: "Emergency SOS & Helplines",
-                      subtitle: "Dedicated SOS, 24/7 care & all emergency contacts",
-                      target: const SosEmergencyScreen(),
-                    ),
-                  ],
+                const SizedBox(height: 10),
+                const Divider(color: Color(0xFFE8E0D7), height: 1),
+                // Scrollable feature list
+                Flexible(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                    shrinkWrap: true,
+                    children: [
+                      _buildMoreSheetTile(
+                        ctx: ctx,
+                        icon: Icons.child_care_rounded,
+                        color: coralRose,
+                        title: isUrdu ? "بے بی کی نشوونما اور سنگ میل" : "Baby Growth & Milestones",
+                        subtitle: isUrdu
+                            ? "ڈبلیو ایچ او وزن اور قد کے چارٹس پرسنٹائل کے ساتھ"
+                            : "WHO weight & height curves with percentile alerts",
+                        target: const BabyGrowthScreen(initialSegment: TrackingSegment.infant),
+                        isUrdu: isUrdu,
+                      ),
+                      _buildMoreSheetTile(
+                        ctx: ctx,
+                        icon: Icons.medication_rounded,
+                        color: forestGreen,
+                        title: isUrdu ? "دوائیاں اور روزانہ کا معمول" : "Medications & Daily Routine",
+                        subtitle: isUrdu
+                            ? "دوائیوں کا شیڈول، پانی پینا اور نیند کا ریکارڈ"
+                            : "Medicine schedule, hydration & sleep tracking",
+                        target: const BabyGrowthScreen(initialSegment: TrackingSegment.routine),
+                        isUrdu: isUrdu,
+                      ),
+                      _buildMoreSheetTile(
+                        ctx: ctx,
+                        icon: Icons.assignment_outlined,
+                        color: matchaGreen,
+                        title: isUrdu ? "ای پی ڈی ایس ذہنی صحت کا جائزہ" : "EPDS Wellbeing Assessment",
+                        subtitle: isUrdu
+                            ? "10 آسان سوالات پر مشتمل زچگی کے بعد کا جذباتی جائزہ"
+                            : "10-question postnatal clinical check-in",
+                        target: const EpdsQuizScreen(),
+                        isUrdu: isUrdu,
+                      ),
+                      _buildMoreSheetTile(
+                        ctx: ctx,
+                        icon: Icons.auto_stories_outlined,
+                        color: forestGreen,
+                        title: isUrdu ? "روزانہ کی ڈائری" : "Daily Journal",
+                        subtitle: isUrdu
+                            ? "اپنے دل کی باتیں اور احساسات لکھنے کے لیے پرسکون گوشہ"
+                            : "Private, comforting space for maternal thoughts",
+                        target: const JournalScreen(),
+                        isUrdu: isUrdu,
+                      ),
+                      _buildMoreSheetTile(
+                        ctx: ctx,
+                        icon: Icons.insights_rounded,
+                        color: coralRose,
+                        title: isUrdu ? "پیش رفت اور طبی رجحانات" : "Progress & Clinical Trends",
+                        subtitle: isUrdu
+                            ? "موڈ اور بحالی کے تجزیاتی گراف اور تاریخی رپورٹس"
+                            : "Longitudinal mood, EPDS & recovery analysis",
+                        target: const ProgressDashboardScreen(),
+                        isUrdu: isUrdu,
+                      ),
+                      _buildMoreSheetTile(
+                        ctx: ctx,
+                        icon: Icons.menu_book_rounded,
+                        color: dustyRose,
+                        title: isUrdu ? "معاون معلوماتی وسائل" : "Helpful Resources",
+                        subtitle: isUrdu
+                            ? "مفید مضامین، آڈیو گائیڈز اور ڈاکٹرز کے اہم مشورے"
+                            : "Articles, guided audios & expert tips",
+                        target: const ResourcesScreen(),
+                        isUrdu: isUrdu,
+                      ),
+                      _buildMoreSheetTile(
+                        ctx: ctx,
+                        icon: Icons.person_outline_rounded,
+                        color: forestGreen,
+                        title: isUrdu ? "پروفائل اور ترتیبات" : "Profile & Settings",
+                        subtitle: isUrdu
+                            ? "زبان کا انتخاب (اردو/انگریزی)، اکاؤنٹ اور نوٹیفیکیشنز"
+                            : "Language (English/Urdu), account & notifications",
+                        target: const ProfileScreen(),
+                        isUrdu: isUrdu,
+                      ),
+                      _buildMoreSheetTile(
+                        ctx: ctx,
+                        icon: Icons.emergency_outlined,
+                        color: const Color(0xFFB32631),
+                        title: isUrdu ? "ہنگامی مدد اور ہیلپ لائنز" : "Emergency SOS & Helplines",
+                        subtitle: isUrdu
+                            ? "24 گھنٹے دستیاب ایمرجنسی رابطے اور فوری مدد"
+                            : "Dedicated SOS, 24/7 care & all emergency contacts",
+                        target: const SosEmergencyScreen(),
+                        isUrdu: isUrdu,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-            ],
+                const SizedBox(height: 16),
+              ],
+            ),
           ),
         );
       },
@@ -2744,6 +2941,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     required String title,
     required String subtitle,
     required Widget target,
+    bool isUrdu = false,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -2772,22 +2970,35 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         ),
         title: Text(
           title,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF1F241F),
-          ),
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF1F241F),
+                  height: 1.4,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF1F241F),
+                ),
         ),
         subtitle: Text(
           subtitle,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 11.5,
-            color: const Color(0xFF6B7A6C),
-          ),
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 10,
+                  color: const Color(0xFF6B7A6C),
+                  height: 1.3,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 11.5,
+                  color: const Color(0xFF6B7A6C),
+                ),
         ),
-        trailing: const Icon(
-          Icons.arrow_forward_ios_rounded,
-          color: Color(0xFF9EABA0),
+        trailing: Icon(
+          isUrdu ? Icons.arrow_back_ios_rounded : Icons.arrow_forward_ios_rounded,
+          color: const Color(0xFF9EABA0),
           size: 14,
         ),
         onTap: () async {
@@ -2799,6 +3010,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             _loadLatestEpds();
             _loadUpcomingMedication();
             _loadBabyVitals();
+            setState(() {
+              _activeNavIndex = 0;
+            });
           }
         },
       ),
