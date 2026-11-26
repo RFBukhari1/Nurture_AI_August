@@ -1293,7 +1293,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   Widget _buildNextMedicationCard([bool isUrdu = false]) {
     final hasMed = _upcomingMedicine != null;
     final medName = hasMed ? _upcomingMedicine!.name : (isUrdu ? "کوئی دوائی شامل نہیں" : "No Medication Added");
-    final medTime = hasMed ? _upcomingMedicineTime : "--:--";
+    final rawMedTime = hasMed ? _upcomingMedicineTime : "--:--";
+    final medTime = isUrdu
+        ? rawMedTime.replaceAll("AM", "صبح").replaceAll("PM", "شام")
+        : rawMedTime;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1842,17 +1845,21 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               ? "${diff.inMinutes}m ago"
               : (diff.inHours < 24 ? "${diff.inHours}h ago" : "${diff.inDays}d ago"));
       final bottleExtra = feed.type == FeedingType.bottle && feed.bottleAmountMl != null
-          ? " (${feed.bottleAmountMl!.toInt()} ml)"
+          ? (isUrdu ? " (${feed.bottleAmountMl!.toInt()} ملی لیٹر)" : " (${feed.bottleAmountMl!.toInt()} ml)")
           : "";
       feedingText = isUrdu ? "خوراک: $feedTime$bottleExtra" : "Feeding: $feedTime$bottleExtra";
     }
 
     // 2. Growth / Milestone description
     final weightStr = rec != null
-        ? "${rec.weightKg.toStringAsFixed(1)} kg"
+        ? (isUrdu ? "${rec.weightKg.toStringAsFixed(1)} کلو" : "${rec.weightKg.toStringAsFixed(1)} kg")
         : (isUrdu ? "ابھی درج نہیں" : "Not logged yet");
-    final lengthStr = rec != null && rec.lengthCm > 0 ? " • ${rec.lengthCm.toStringAsFixed(0)} cm" : "";
-    final percentileStr = rec != null && rec.weightPercentile > 0 ? " (${rec.weightPercentile}th)" : "";
+    final lengthStr = rec != null && rec.lengthCm > 0
+        ? (isUrdu ? " • ${rec.lengthCm.toStringAsFixed(0)} سینٹی میٹر" : " • ${rec.lengthCm.toStringAsFixed(0)} cm")
+        : "";
+    final percentileStr = rec != null && rec.weightPercentile > 0
+        ? (isUrdu ? " (${rec.weightPercentile}واں پرسنٹائل)" : " (${rec.weightPercentile}th)")
+        : "";
     final milestoneText = rec != null
         ? (isUrdu ? "مراحل: مہینہ ${rec.month}" : "Milestones: Month ${rec.month}")
         : (isUrdu ? "مراحل: اندراج کے لیے ٹیپ کریں" : "Milestones: Tap to track");
