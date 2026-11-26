@@ -111,6 +111,45 @@
       }
     }
 
+    function playUrduChunks(chunks, index) {
+      if (index >= chunks.length) {
+        if (currentAudio) currentAudio = null;
+        return;
+      }
+      const chunk = chunks[index].trim();
+      if (!chunk || chunk.length === 0) {
+        playUrduChunks(chunks, index + 1);
+        return;
+      }
+      // If chunk is too long (> 120 chars), sub-split by comma
+      if (chunk.length > 120) {
+        const subParts = chunk.split(/[,،]+/).map(s => s.trim()).filter(Boolean);
+        if (subParts.length > 1) {
+          chunks.splice(index, 1, ...subParts);
+          playUrduChunks(chunks, index);
+          return;
+        }
+      }
+
+      const url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=ur&client=tw-ob&q=' + encodeURIComponent(chunk);
+      const audio = new Audio();
+      audio.referrerPolicy = 'no-referrer';
+      audio.src = url;
+      currentAudio = audio;
+
+      audio.onended = () => {
+        playUrduChunks(chunks, index + 1);
+      };
+      audio.onerror = (err) => {
+        console.warn("[NurtureTTS] Chunk audio error, falling back to speech synthesis:", err);
+        fallbackSpeechSynthesis(chunks.slice(index).join(' '), true);
+      };
+      audio.play().catch(err => {
+        console.warn("[NurtureTTS] Play error, falling back to speech synthesis:", err);
+        fallbackSpeechSynthesis(chunks.slice(index).join(' '), true);
+      });
+    }
+
     window.nurtureSpeak = function(text, isUrdu) {
       try {
         console.log("[NurtureTTS] Speak called:", text, "isUrdu:", isUrdu);
@@ -118,28 +157,13 @@
         playChime();
 
         if (isUrdu) {
-          // Play high-quality native Urdu pronunciation audio directly
-          const url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=ur&client=tw-ob&q=' + encodeURIComponent(text);
-          const audio = document.createElement('audio');
-          audio.referrerPolicy = 'no-referrer';
-          audio.src = url;
-          currentAudio = audio;
-          audio.onplay = () => {
-            console.log("[NurtureTTS] Urdu audio playing...");
-          };
-          audio.onended = () => {
-            console.log("[NurtureTTS] Urdu audio ended");
-            if (currentAudio === audio) currentAudio = null;
-          };
-          audio.onerror = (e) => {
-            console.warn("[NurtureTTS] Urdu audio stream error, falling back:", e);
-            fallbackSpeechSynthesis(text, true);
-          };
-          audio.play().catch(err => {
-            console.warn("[NurtureTTS] Urdu audio play rejected:", err);
-            fallbackSpeechSynthesis(text, true);
-          });
-          return true;
+          // Clean emojis and decorative symbols for natural Urdu speech
+          const cleanedText = text.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}🌸🌿💊❤️✨🎉🔔]/gu, '').trim();
+          const chunks = cleanedText.split(/[۔!?\n]+/).map(s => s.trim()).filter(s => s.length > 0);
+          if (chunks.length > 0) {
+            playUrduChunks(chunks, 0);
+            return true;
+          }
         }
 
         // For English: standard SpeechSynthesis
@@ -199,6 +223,62 @@
 
     window.nurtureStop = function() {
       stopAllAudio();
+    };
+
+    // Speech-to-Text (STT) Recognition Bridge
+    window.nurtureSpeechTranscript = "";
+    window.nurtureSpeechStatus = "idle"; // "idle", "listening", "done", "error"
+
+    window.nurtureStartListening = function(isUrdu) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        console.warn("[NurtureSTT] SpeechRecognition not supported in this browser");
+        window.nurtureSpeechStatus = "not_supported";
+        return false;
+      }
+      try {
+        if (window._currentRecognition) {
+          try { window._currentRecognition.abort(); } catch(_) {}
+        }
+        const recognition = new SpeechRecognition();
+        recognition.lang = isUrdu ? 'ur-PK' : 'en-US';
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        window.nurtureSpeechTranscript = "";
+        window.nurtureSpeechStatus = "listening";
+
+        recognition.onresult = function(event) {
+          let finalStr = '';
+          for (let i = 0; i < event.results.length; ++i) {
+            finalStr += event.results[i][0].transcript;
+          }
+          window.nurtureSpeechTranscript = finalStr;
+          console.log("[NurtureSTT] Transcript:", finalStr);
+        };
+        recognition.onerror = function(event) {
+          console.warn("[NurtureSTT] Speech error:", event.error);
+          window.nurtureSpeechStatus = "error:" + event.error;
+        };
+        recognition.onend = function() {
+          console.log("[NurtureSTT] Recognition ended");
+          window.nurtureSpeechStatus = "done";
+        };
+        recognition.start();
+        window._currentRecognition = recognition;
+        return true;
+      } catch (e) {
+        console.error("[NurtureSTT] Start exception:", e);
+        window.nurtureSpeechStatus = "error:" + e;
+        return false;
+      }
+    };
+
+    window.nurtureStopListening = function() {
+      if (window._currentRecognition) {
+        try { window._currentRecognition.stop(); } catch(_) {}
+        window._currentRecognition = null;
+      }
+      window.nurtureSpeechStatus = "done";
     };
 
     // Pre-populate voices as soon as browser is ready

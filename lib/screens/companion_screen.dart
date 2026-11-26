@@ -64,6 +64,11 @@ class _CompanionScreenState extends State<CompanionScreen> {
   String? _lastFailedMessage;
   String? _errorMessage;
 
+  final TtsService _ttsService = TtsService();
+  bool _autoVoice = false;
+  String? _speakingMessageText;
+  Timer? _sttPollTimer;
+
   // Crisis detection keywords (English, Nastaliq Urdu & Roman Urdu)
   static const List<String> _crisisKeywords = [
     'suicide', 'hang myself', 'end my life', 'overdose', 'kill myself',
@@ -175,39 +180,76 @@ class _CompanionScreenState extends State<CompanionScreen> {
     }
   }
 
-  void _toggleAudioRecording() {
+  void _toggleAudioRecording([bool isUrdu = false]) {
+    if (_isRecording) {
+      _stopRecording();
+    } else {
+      _startRecording(isUrdu);
+    }
+  }
+
+  void _startRecording(bool isUrdu) {
+    _ttsService.stop();
+    _ttsService.startListening(isUrdu: isUrdu);
     setState(() {
-      _isRecording = !_isRecording;
+      _isRecording = true;
     });
 
-    if (_isRecording) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
         width: 340,
         content: Row(
-            children: [
-              const Icon(Icons.mic, color: Colors.white, size: 20),
-              const SizedBox(width: 10),
-              Text(
-                "Listening to your voice...",
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
+          children: [
+            const Icon(Icons.mic_rounded, color: Colors.white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                isUrdu ? "بولیں... آپ کی آواز سنی جا رہی ہے 🎙️" : "Listening to your voice...",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(fontSize: 11.5, color: Colors.white, height: 1.4)
+                    : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, color: Colors.white),
               ),
-            ],
-          ),
-          backgroundColor: const Color(0xFF3E5943),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            ),
+          ],
         ),
-      );
-    }
+        backgroundColor: const Color(0xFF3E5943),
+        duration: const Duration(seconds: 5),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      ),
+    );
+
+    _sttPollTimer?.cancel();
+    _sttPollTimer = Timer.periodic(const Duration(milliseconds: 120), (timer) {
+      final transcript = _ttsService.getSpeechTranscript();
+      if (transcript.isNotEmpty && mounted) {
+        setState(() {
+          _textController.text = transcript;
+          _canSend = true;
+        });
+      }
+      final status = _ttsService.getSpeechStatus();
+      if (status == 'done' || status.startsWith('error')) {
+        timer.cancel();
+        if (mounted && _isRecording) {
+          setState(() {
+            _isRecording = false;
+          });
+        }
+      }
+    });
+  }
+
+  void _stopRecording() {
+    _sttPollTimer?.cancel();
+    _ttsService.stopListening();
+    setState(() {
+      _isRecording = false;
+    });
   }
 
   bool _isCrisisMessage(String text) {
@@ -387,6 +429,11 @@ class _CompanionScreenState extends State<CompanionScreen> {
           _isSending = false;
         });
         _scrollToBottom();
+        if (_autoVoice) {
+          final isUrduResp = AppLanguageService.instance.isUrdu || _isUrduText(assistantReply);
+          _ttsService.stop();
+          _ttsService.speak(assistantReply, isUrdu: isUrduResp);
+        }
       }
 
       // Step G: Best-effort cloud persistence for assistant reply
@@ -475,6 +522,11 @@ class _CompanionScreenState extends State<CompanionScreen> {
         _replyIndex++;
       });
       _scrollToBottom();
+      if (_autoVoice) {
+        final isUrduResp = AppLanguageService.instance.isUrdu || _isUrduText(reply);
+        _ttsService.stop();
+        _ttsService.speak(reply, isUrdu: isUrduResp);
+      }
     });
   }
 
@@ -541,6 +593,8 @@ class _CompanionScreenState extends State<CompanionScreen> {
 
   @override
   void dispose() {
+    _sttPollTimer?.cancel();
+    _ttsService.stop();
     _messagesSubscription?.cancel();
     _textController.removeListener(_onTextChanged);
     _textController.dispose();
@@ -713,7 +767,58 @@ class _CompanionScreenState extends State<CompanionScreen> {
 
             // Bilingual Language Toggle Pill (EN / اردو)
             const LanguageTogglePill(isDarkHeader: false),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
+
+            // Auto-Voice Read-Aloud Toggle Button
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                setState(() {
+                  _autoVoice = !_autoVoice;
+                });
+                if (!_autoVoice) {
+                  _ttsService.stop();
+                } else {
+                  final lastMsg = _messages.reversed.firstWhere(
+                    (m) => !m.isUser,
+                    orElse: () => _messages.first,
+                  );
+                  _ttsService.speak(
+                    lastMsg.text,
+                    isUrdu: isUrdu || _isUrduText(lastMsg.text),
+                  );
+                }
+              },
+              child: Tooltip(
+                message: isUrdu ? (_autoVoice ? "آواز بند کریں" : "اردو آواز آن کریں") : (_autoVoice ? "Turn voice off" : "Auto voice on"),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: _autoVoice ? const Color(0xFFC84B59) : Colors.white.withValues(alpha: 0.88),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: _autoVoice ? const Color(0xFFC84B59) : Colors.white,
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 8,
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Icon(
+                      _autoVoice ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                      color: _autoVoice ? Colors.white : const Color(0xFF233B27),
+                      size: 18,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
 
             // Emergency SOS quick trigger button in header
             IconButton(
@@ -862,25 +967,75 @@ class _CompanionScreenState extends State<CompanionScreen> {
                   ),
                   if (!isUser) ...[
                     const SizedBox(height: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // TTS read-aloud option
-                        GestureDetector(
+                    // High-quality native Urdu Audio Playback Pill
+                    Builder(
+                      builder: (context) {
+                        final isSpeakingThis = _speakingMessageText == message.text && _ttsService.isSpeaking(message.text);
+                        return GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
-                            TtsService().speak(
-                              message.text,
-                              isUrdu: isUrduContent,
-                            );
+                            if (isSpeakingThis) {
+                              _ttsService.stop();
+                              setState(() {
+                                _speakingMessageText = null;
+                              });
+                            } else {
+                              _ttsService.stop();
+                              setState(() {
+                                _speakingMessageText = message.text;
+                              });
+                              _ttsService.speak(
+                                message.text,
+                                isUrdu: isUrduContent,
+                              );
+                            }
                           },
-                          child: const Icon(
-                            Icons.volume_up_outlined,
-                            size: 16,
-                            color: Color(0xFF758277),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: isSpeakingThis
+                                  ? const Color(0xFFC84B59).withValues(alpha: 0.14)
+                                  : const Color(0xFF3E5943).withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isSpeakingThis
+                                    ? const Color(0xFFC84B59).withValues(alpha: 0.5)
+                                    : const Color(0xFF3E5943).withValues(alpha: 0.22),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isSpeakingThis ? Icons.stop_rounded : Icons.volume_up_rounded,
+                                  size: 16,
+                                  color: isSpeakingThis ? const Color(0xFFC84B59) : const Color(0xFF3E5943),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  isSpeakingThis
+                                      ? (isUrduContent ? "روکیں ⏹" : "Stop ⏹")
+                                      : (isUrduContent ? "اردو آواز سنیں 🔊" : "Listen 🔊"),
+                                  style: isUrduContent
+                                      ? GoogleFonts.notoNastaliqUrdu(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: isSpeakingThis ? const Color(0xFFC84B59) : const Color(0xFF3E5943),
+                                          height: 1.3,
+                                        )
+                                      : GoogleFonts.plusJakartaSans(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: isSpeakingThis ? const Color(0xFFC84B59) : const Color(0xFF3E5943),
+                                        ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ],
                 ],
@@ -1013,7 +1168,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
               // Microphone Audio Input Button on the left
               GestureDetector(
                 key: const ValueKey('chat_mic_button'),
-                onTap: _toggleAudioRecording,
+                onTap: () => _toggleAudioRecording(isUrdu),
                 behavior: HitTestBehavior.opaque,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
@@ -1021,15 +1176,18 @@ class _CompanionScreenState extends State<CompanionScreen> {
                   height: 44,
                   decoration: BoxDecoration(
                     color: _isRecording
-                        ? const Color(0xFF3E5943).withValues(alpha: 0.14)
+                        ? const Color(0xFFC84B59).withValues(alpha: 0.18)
                         : Colors.transparent,
                     shape: BoxShape.circle,
+                    border: _isRecording
+                        ? Border.all(color: const Color(0xFFC84B59), width: 1.5)
+                        : null,
                   ),
                   child: Center(
                     child: Icon(
                       _isRecording ? Icons.mic_rounded : Icons.mic_none_rounded,
                       color: _isRecording
-                          ? const Color(0xFF3E5943)
+                          ? const Color(0xFFC84B59)
                           : const Color(0xFF758277),
                       size: 24,
                     ),

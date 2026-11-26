@@ -68,4 +68,9 @@ class TtsService {
   }
 
   bool isSpeaking(String text) => _currentlySpeakingText == text;
+
+  void startListening({bool isUrdu = true}) {}
+  void stopListening() {}
+  String getSpeechTranscript() => '';
+  String getSpeechStatus() => 'idle';
 }
