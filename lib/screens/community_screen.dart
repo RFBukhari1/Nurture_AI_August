@@ -1,7 +1,9 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../models/community_post.dart'; // also exports community_comment.dart and community_reply.dart
+import '../models/community_post.dart';
+import '../services/app_language_service.dart';
+import '../widgets/language_toggle_pill.dart'; // also exports community_comment.dart and community_reply.dart
 import '../services/community_moderation_service.dart';
 import '../services/community_service.dart';
 import 'crisis_contacts_screen.dart';
@@ -31,6 +33,72 @@ class CommunityScreen extends StatefulWidget {
 class _CommunityScreenState extends State<CommunityScreen> {
   // Collapsible Our Values state
   bool _isValuesExpanded = false;
+
+  String _getCategoryTitle(String title, bool isUrdu) {
+    if (!isUrdu) return title;
+    switch (title) {
+      case "All":
+        return "تمام";
+      case "General":
+        return "عام بات چیت";
+      case "Ask a Question":
+        return "سوال پوچھیں";
+      case "Words of Affirmation":
+        return "حوصلہ افزا کلمات";
+      case "Space to Vent":
+        return "دل کا بوجھ ہلکا کریں";
+      case "Motivational Quotes":
+        return "حوصلہ افزا اقوال";
+      case "Gratitude":
+        return "شکر گزاری";
+      case "Struggling Lately":
+        return "تکلیف یا آزمائش";
+      case "Combatting Loneliness":
+        return "تنہائی کا علاج";
+      default:
+        return title;
+    }
+  }
+
+  String _getCategorySubtitle(String subtitle, bool isUrdu) {
+    if (!isUrdu) return subtitle;
+    switch (subtitle) {
+      case "What's up?":
+        return "کیا حال چال ہے؟";
+      case "Get & give advice":
+        return "مشورہ لیں اور دیں";
+      case "Positive words to uplift":
+        return "دل کو تسلی دینے والی باتیں";
+      case "Get it out of your head":
+        return "اپنے دل کی بات کھل کر کہیں";
+      case "Words to inspire":
+        return "امید اور حوصلہ افزائی";
+      case "What do you appreciate?":
+        return "کن باتوں پر شکر گزار ہیں؟";
+      case "We've been there.":
+        return "ہم سب اس راہ سے گزرے ہیں";
+      case "You are not alone.":
+        return "آپ اکیلی نہیں ہیں";
+      default:
+        return subtitle;
+    }
+  }
+
+  String _formatTimeAgo(DateTime createdAt, bool isUrdu) {
+    final diff = DateTime.now().difference(createdAt);
+    if (!isUrdu) {
+      if (diff.inMinutes < 1) return 'just now';
+      if (diff.inMinutes < 60) return '${diff.inMinutes}m';
+      if (diff.inHours < 24) return '${diff.inHours}h';
+      if (diff.inDays < 7) return '${diff.inDays}d';
+      return '${createdAt.day}/${createdAt.month}';
+    }
+    if (diff.inMinutes < 1) return 'ابھی ابھی';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} منٹ پہلے';
+    if (diff.inHours < 24) return '${diff.inHours} گھنٹے پہلے';
+    if (diff.inDays < 7) return '${diff.inDays} دن پہلے';
+    return '${createdAt.day}/${createdAt.month}';
+  }
 
   // Text controllers for comments/replies
   final Map<String, TextEditingController> _commentControllers = {};
@@ -821,7 +889,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
-  void _openCreatePostModal() {
+  void _openCreatePostModal([bool isUrdu = false]) {
     final textController = TextEditingController();
     String selectedTag = "General";
 
@@ -866,12 +934,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        "create a post 🌸",
-                        style: GoogleFonts.cormorantGaramond(
-                          fontSize: 30,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF2C3E2D),
-                        ),
+                        isUrdu ? "نئی پوسٹ شیئر کریں 🌸" : "create a post 🌸",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF2C3E2D),
+                                height: 1.3,
+                              )
+                            : GoogleFonts.cormorantGaramond(
+                                fontSize: 30,
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF2C3E2D),
+                              ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -880,12 +955,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          "Anonymous 🔒",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF2C3E2D),
-                          ),
+                          isUrdu ? "پوشیدہ / گمنام 🔒" : "Anonymous 🔒",
+                          style: isUrdu
+                              ? GoogleFonts.notoNastaliqUrdu(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF2C3E2D),
+                                  height: 1.3,
+                                )
+                              : GoogleFonts.plusJakartaSans(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF2C3E2D),
+                                ),
                         ),
                       ),
                     ],
@@ -894,12 +976,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
                   // Tag dropdown selection
                   Text(
-                    "Select Category",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF5A665E),
-                    ),
+                    isUrdu ? "موضوع منتخب کریں" : "Select Category",
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF5A665E),
+                            height: 1.3,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF5A665E),
+                          ),
                   ),
                   const SizedBox(height: 8),
                   Container(
@@ -918,8 +1007,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
                           return DropdownMenuItem<String>(
                             value: cat.title,
                             child: Text(
-                              cat.title,
-                              style: GoogleFonts.plusJakartaSans(fontSize: 14, color: const Color(0xFF2C3E2D)),
+                              _getCategoryTitle(cat.title, isUrdu),
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, color: const Color(0xFF2C3E2D), height: 1.3)
+                                  : GoogleFonts.plusJakartaSans(fontSize: 14, color: const Color(0xFF2C3E2D)),
                             ),
                           );
                         }).toList(),
@@ -948,11 +1039,12 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       color: const Color(0xFF2C3E2D),
                     ),
                     decoration: InputDecoration(
-                      hintText: "What's on your mind today, mama?",
-                      hintStyle: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF9E9E9E),
-                        fontSize: 14,
-                      ),
+                      hintText: isUrdu
+                          ? "پیاری امی! دل کی بات کھل کر کہیں۔ یہاں آپ کی بات سننے والی مائیں موجود ہیں..."
+                          : "What's on your mind today, mama?",
+                      hintStyle: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(color: const Color(0xFF9E9E9E), fontSize: 11.5, height: 1.4)
+                          : GoogleFonts.plusJakartaSans(color: const Color(0xFF9E9E9E), fontSize: 14),
                       filled: true,
                       fillColor: Colors.white,
                       counterText: "",
@@ -974,12 +1066,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        "🛡️ Moderated for safety",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11.5,
-                          color: const Color(0xFF6B726E),
-                          fontStyle: FontStyle.italic,
-                        ),
+                        isUrdu ? "🛡️ محفوظ اور باوقار ماحول" : "🛡️ Moderated for safety",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 10,
+                                color: const Color(0xFF6B726E),
+                                fontStyle: FontStyle.italic,
+                                height: 1.3,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 11.5,
+                                color: const Color(0xFF6B726E),
+                                fontStyle: FontStyle.italic,
+                              ),
                       ),
                       Text(
                         "$currentLength / 500",
@@ -1044,12 +1143,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
                         ),
                       ),
                       child: Text(
-                        "Share to Feed",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
+                        isUrdu ? "گہوارے میں شیئر کریں" : "Share to Feed",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                height: 1.3,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                       ),
                     ),
                   ),
@@ -1067,7 +1173,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
     const backgroundColor = Color(0xFFFAF6EE);
     const textColor = Color(0xFF233B27); // Deep forest olive green
 
-    return DefaultTabController(
+    return ListenableBuilder(
+      listenable: AppLanguageService.instance,
+      builder: (context, _) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
+        return DefaultTabController(
       length: 3,
       child: Scaffold(
         backgroundColor: const Color(0xFFECE7DF),
@@ -1114,7 +1224,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Navigation Bar Header
-                      _buildHeaderNavigation(textColor),
+                      _buildHeaderNavigation(textColor, isUrdu),
 
                       // Lowercase serif title & description
                       Padding(
@@ -1123,23 +1233,39 @@ class _CommunityScreenState extends State<CommunityScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "community",
-                              style: GoogleFonts.cormorantGaramond(
-                                fontSize: 42,
-                                fontWeight: FontWeight.bold,
-                                height: 1.0,
-                                color: textColor,
-                                letterSpacing: -0.5,
-                              ),
+                              isUrdu ? "ماؤں کا گہوارہ" : "community",
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.35,
+                                      color: textColor,
+                                    )
+                                  : GoogleFonts.cormorantGaramond(
+                                      fontSize: 42,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.0,
+                                      color: textColor,
+                                      letterSpacing: -0.5,
+                                    ),
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              "Supporting each other",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF3A433C),
-                              ),
+                              isUrdu
+                                  ? "ایک دوسرے کا سہارا، ماں سے ماں تک"
+                                  : "Supporting each other",
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF3A433C),
+                                      height: 1.35,
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF3A433C),
+                                    ),
                             ),
                           ],
                         ),
@@ -1168,18 +1294,30 @@ class _CommunityScreenState extends State<CommunityScreen> {
                           indicatorSize: TabBarIndicatorSize.tab,
                           labelColor: textColor,
                           unselectedLabelColor: const Color(0xFF3A433C),
-                          labelStyle: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14.5,
-                          ),
-                          unselectedLabelStyle: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14.5,
-                          ),
-                          tabs: const [
-                            Tab(text: "Feed"),
-                            Tab(text: "Explore"),
-                            Tab(text: "Me"),
+                          labelStyle: isUrdu
+                              ? GoogleFonts.notoNastaliqUrdu(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  height: 1.3,
+                                )
+                              : GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14.5,
+                                ),
+                          unselectedLabelStyle: isUrdu
+                              ? GoogleFonts.notoNastaliqUrdu(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12,
+                                  height: 1.3,
+                                )
+                              : GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14.5,
+                                ),
+                          tabs: [
+                            Tab(text: isUrdu ? "چہل پہل / فیڈ" : "Feed"),
+                            Tab(text: isUrdu ? "موضوعات" : "Explore"),
+                            Tab(text: isUrdu ? "میری سرگرمیاں" : "Me"),
                           ],
                         ),
                       ),
@@ -1189,9 +1327,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                         child: TabBarView(
                           physics: const BouncingScrollPhysics(),
                           children: [
-                            _buildFeedTabContent(),
-                            _buildExploreTabContent(),
-                            _buildMeTabContent(),
+                            _buildFeedTabContent(isUrdu),
+                            _buildExploreTabContent(isUrdu),
+                            _buildMeTabContent(isUrdu),
                           ],
                         ),
                       ),
@@ -1204,7 +1342,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   bottom: 24,
                   right: 20,
                   child: FloatingActionButton(
-                    onPressed: _openCreatePostModal,
+                    onPressed: () => _openCreatePostModal(isUrdu),
                     backgroundColor: const Color(0xFFE07A7F), // Nurture Coral Pink
                     elevation: 6,
                     shape: const CircleBorder(),
@@ -1221,10 +1359,12 @@ class _CommunityScreenState extends State<CommunityScreen> {
         ),
       ),
     );
+      },
+    );
   }
 
   // --- Header Navigation & Statistics Pill Widgets ---
-  Widget _buildHeaderNavigation(Color textColor) {
+  Widget _buildHeaderNavigation(Color textColor, [bool isUrdu = false]) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
       child: Row(
@@ -1248,59 +1388,24 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   ),
                 ],
               ),
-              child: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: Color(0xFF233B27),
+              child: Icon(
+                isUrdu ? Icons.arrow_forward_ios_rounded : Icons.arrow_back_ios_new_rounded,
+                color: const Color(0xFF233B27),
                 size: 16,
               ),
             ),
           ),
 
-          // Streak statistics row
+          // Global Urdu Language Toggle Pill + Badges
           Row(
             children: [
+              const LanguageTogglePill(isDarkHeader: false),
+              const SizedBox(width: 8),
               _buildStatBadge("🔥", "0"),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               _buildStatBadge("⚡", "0"),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               _buildStatBadge("💎", "0/9"),
-              const SizedBox(width: 10),
-              // Upgrade Button
-              GestureDetector(
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-        width: 340,
-        content: Text("Upgrade premium features coming soon! 🌸", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
-                      backgroundColor: const Color(0xFF2C3E2D),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE07A7F),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFE07A7F).withValues(alpha: 0.25),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Text(
-                    "UPGRADE",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ],
@@ -1334,7 +1439,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
-  Widget _buildCategoryFilterChips() {
+  Widget _buildCategoryFilterChips([bool isUrdu = false]) {
     final categories = [
       'All',
       'General',
@@ -1378,12 +1483,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
               ),
               child: Center(
                 child: Text(
-                  cat,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                    color: isSelected ? Colors.white : const Color(0xFF2C3E2D),
-                  ),
+                  _getCategoryTitle(cat, isUrdu),
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 10.5,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                          color: isSelected ? Colors.white : const Color(0xFF2C3E2D),
+                          height: 1.3,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                          color: isSelected ? Colors.white : const Color(0xFF2C3E2D),
+                        ),
                 ),
               ),
             ),
@@ -1394,7 +1506,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   // --- 1. Feed Tab View (Single Scrollable Style 2 Container) ---
-  Widget _buildFeedTabContent() {
+  Widget _buildFeedTabContent([bool isUrdu = false]) {
     return Padding(
       padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 14.0, bottom: 24.0),
       child: Container(
@@ -1431,7 +1543,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     return Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _buildValuesSection(),
+                        _buildValuesSection(isUrdu),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16.0),
                           child: Divider(height: 1, thickness: 1, color: const Color(0xFF849467).withValues(alpha: 0.22)),
@@ -1442,7 +1554,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     return Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _buildWhatsOnYourMindCard(),
+                        _buildWhatsOnYourMindCard(isUrdu),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16.0),
                           child: Divider(height: 1, thickness: 1, color: const Color(0xFF849467).withValues(alpha: 0.22)),
@@ -1453,7 +1565,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     return Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _buildCategoryFilterChips(),
+                        _buildCategoryFilterChips(isUrdu),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16.0),
                           child: Divider(height: 1, thickness: 1, color: const Color(0xFF849467).withValues(alpha: 0.15)),
@@ -1498,7 +1610,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     return Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _buildPostCard(post),
+                        _buildPostCard(post, isUrdu),
                         if (!isLast)
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -1517,7 +1629,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   // Collapsible Our Values row inside unified container
-  Widget _buildValuesSection() {
+  Widget _buildValuesSection([bool isUrdu = false]) {
     return Column(
       children: [
         GestureDetector(
@@ -1534,12 +1646,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 const Text("❤️", style: TextStyle(fontSize: 16)),
                 const SizedBox(width: 8),
                 Text(
-                  "Our Values",
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF233B27),
-                  ),
+                  isUrdu ? "ہماری اقدار" : "Our Values",
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF233B27),
+                          height: 1.3,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF233B27),
+                        ),
                 ),
                 const Spacer(),
                 AnimatedRotation(
@@ -1564,11 +1683,29 @@ class _CommunityScreenState extends State<CommunityScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildValuePoint("🤝 Respect", "Treat all mothers with kindness, dignity, and warmth. We are a judgement-free zone."),
+                _buildValuePoint(
+                  isUrdu ? "🤝 احترام و ہمدردی" : "🤝 Respect",
+                  isUrdu
+                      ? "تمام ماؤں سے شفقت، عزت اور محبت سے پیش آئیں۔ یہاں کسی پر کوئی تنقید نہیں کی جاتی۔"
+                      : "Treat all mothers with kindness, dignity, and warmth. We are a judgement-free zone.",
+                  isUrdu,
+                ),
                 const SizedBox(height: 8),
-                _buildValuePoint("🔒 Safety", "We protect confidentiality. Please preserve user privacy at all times."),
+                _buildValuePoint(
+                  isUrdu ? "🔒 تحفظ و رازداری" : "🔒 Safety",
+                  isUrdu
+                      ? "ہم تمام ماؤں کے رازوں اور ذاتی معلومات کی مکمل حفاظت کرتے ہیں۔"
+                      : "We protect confidentiality. Please preserve user privacy at all times.",
+                  isUrdu,
+                ),
                 const SizedBox(height: 8),
-                _buildValuePoint("🌸 Support", "Lift up one another. Offer soft congrats, same feelings, or general comfort."),
+                _buildValuePoint(
+                  isUrdu ? "🌸 سہارا و تسلی" : "🌸 Support",
+                  isUrdu
+                      ? "ایک دوسرے کا حوصلہ بڑھائیں، مبارکباد دیں اور ہمدردی و سکون کا پیغام دیں۔"
+                      : "Lift up one another. Offer soft congrats, same feelings, or general comfort.",
+                  isUrdu,
+                ),
               ],
             ),
           ),
@@ -1577,7 +1714,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
-  Widget _buildValuePoint(String title, String desc) {
+  Widget _buildValuePoint(String title, String desc, [bool isUrdu = false]) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1602,10 +1739,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
-  Widget _buildWhatsOnYourMindCard() {
+  Widget _buildWhatsOnYourMindCard([bool isUrdu = false]) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: _openCreatePostModal,
+      onTap: () => _openCreatePostModal(isUrdu),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
@@ -1625,12 +1762,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                "What's on your mind?",
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF5A665E),
-                ),
+                isUrdu ? "پیاری امی! دل کی بات کھل کر کہیں۔.." : "What's on your mind?",
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF5A665E),
+                        height: 1.3,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF5A665E),
+                      ),
               ),
             ),
           ],
@@ -1639,7 +1783,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
-  Widget _buildPostCard(CommunityPost post) {
+  Widget _buildPostCard(CommunityPost post, [bool isUrdu = false]) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1665,28 +1809,42 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      post.userName,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF233B27),
-                      ),
+                      post.userName == "you" ? (isUrdu ? "آپ" : "you") : post.userName,
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF233B27),
+                              height: 1.3,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF233B27),
+                            ),
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      post.categoryTag,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF5D6E46),
-                      ),
+                      _getCategoryTitle(post.categoryTag, isUrdu),
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF5D6E46),
+                              height: 1.3,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF5D6E46),
+                            ),
                     ),
                   ],
                 ),
               ),
               // Time & Actions
               Text(
-                post.timeAgo,
+                _formatTimeAgo(post.createdAt, isUrdu),
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -1735,12 +1893,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
                             const Icon(Icons.edit_outlined, color: Color(0xFF233B27), size: 18),
                             const SizedBox(width: 8),
                             Text(
-                              "Edit Post",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF233B27),
-                              ),
+                              isUrdu ? "پوسٹ میں ترمیم" : "Edit Post",
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF233B27),
+                                      height: 1.3,
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF233B27),
+                                    ),
                             ),
                           ],
                         ),
@@ -1752,12 +1917,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
                             const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC6A73), size: 18),
                             const SizedBox(width: 8),
                             Text(
-                              "Delete Post",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFFDC6A73),
-                              ),
+                              isUrdu ? "پوسٹ حذف کریں" : "Delete Post",
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFFDC6A73),
+                                      height: 1.3,
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFFDC6A73),
+                                    ),
                             ),
                           ],
                         ),
@@ -1773,12 +1945,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
                           const Icon(Icons.flag_outlined, color: Color(0xFFDC6A73), size: 18),
                           const SizedBox(width: 8),
                           Text(
-                            "Report Post",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFFDC6A73),
-                            ),
+                            isUrdu ? "پوسٹ کی رپورٹ کریں" : "Report Post",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFFDC6A73),
+                                    height: 1.3,
+                                  )
+                                : GoogleFonts.plusJakartaSans(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFFDC6A73),
+                                  ),
                           ),
                         ],
                       ),
@@ -1815,7 +1994,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
               Expanded(
                 child: _buildReactionButton(
                   icon: "🙌",
-                  label: "support",
+                  label: isUrdu ? "سہارا" : "support",
                   count: post.supportCount,
                   isActive: post.isSupported,
                   onTap: () async {
@@ -1824,12 +2003,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       reactionType: 'support',
                     );
                   },
+                  isUrdu: isUrdu,
                 ),
               ),
               Expanded(
                 child: _buildReactionButton(
                   icon: "🎉",
-                  label: "congrats",
+                  label: isUrdu ? "مبارک" : "congrats",
                   count: post.congratsCount,
                   isActive: post.isCongratulated,
                   onTap: () async {
@@ -1838,12 +2018,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       reactionType: 'congrats',
                     );
                   },
+                  isUrdu: isUrdu,
                 ),
               ),
               Expanded(
                 child: _buildReactionButton(
                   icon: "❤️",
-                  label: "same!",
+                  label: isUrdu ? "میرے ساتھ بھی" : "same!",
                   count: post.sameCount,
                   isActive: post.isSame,
                   onTap: () async {
@@ -1852,12 +2033,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       reactionType: 'same',
                     );
                   },
+                  isUrdu: isUrdu,
                 ),
               ),
               Expanded(
                 child: _buildReactionButton(
                   icon: "💬",
-                  label: post.commentCount == 1 ? "reply" : "replies",
+                  label: isUrdu ? "جواب" : (post.commentCount == 1 ? "reply" : "replies"),
                   count: post.commentCount,
                   isActive: post.isCommentsExpanded,
                   onTap: () {
@@ -1865,6 +2047,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       post.isCommentsExpanded = !post.isCommentsExpanded;
                     });
                   },
+                  isUrdu: isUrdu,
                 ),
               ),
             ],
@@ -2156,11 +2339,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       color: const Color(0xFF233B27),
                     ),
                     decoration: InputDecoration(
-                      hintText: "Write a reply...",
-                      hintStyle: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF5A665E),
-                        fontSize: 12.5,
-                      ),
+                      hintText: isUrdu ? "پیار بھرا جواب لکھیں..." : "Write a reply...",
+                      hintStyle: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(color: const Color(0xFF5A665E), fontSize: 11, height: 1.3)
+                          : GoogleFonts.plusJakartaSans(color: const Color(0xFF5A665E), fontSize: 12.5),
                       filled: true,
                       fillColor: Colors.white.withValues(alpha: 0.65),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -2240,6 +2422,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     required int count,
     required bool isActive,
     required VoidCallback onTap,
+    bool isUrdu = false,
   }) {
     return TextButton(
       onPressed: onTap,
@@ -2271,7 +2454,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   // --- 2. Explore Tab View (Single Scrollable Style 2 Container) ---
-  Widget _buildExploreTabContent() {
+  Widget _buildExploreTabContent([bool isUrdu = false]) {
     return Padding(
       padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 14.0, bottom: 24.0),
       child: Container(
@@ -2300,14 +2483,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
           ),
           itemBuilder: (context, index) {
             final category = _exploreCategories[index];
-            return _buildExploreCategoryCard(category);
+            return _buildExploreCategoryCard(category, isUrdu);
           },
         ),
       ),
     );
   }
 
-  Widget _buildExploreCategoryCard(ExploreCategory category) {
+  Widget _buildExploreCategoryCard(ExploreCategory category, [bool isUrdu = false]) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       leading: Container(
@@ -2322,20 +2505,34 @@ class _CommunityScreenState extends State<CommunityScreen> {
         ),
       ),
       title: Text(
-        category.title,
-        style: GoogleFonts.plusJakartaSans(
-          fontSize: 14.5,
-          fontWeight: FontWeight.bold,
-          color: const Color(0xFF233B27),
-        ),
+        _getCategoryTitle(category.title, isUrdu),
+        style: isUrdu
+            ? GoogleFonts.notoNastaliqUrdu(
+                fontSize: 12.5,
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF233B27),
+                height: 1.3,
+              )
+            : GoogleFonts.plusJakartaSans(
+                fontSize: 14.5,
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF233B27),
+              ),
       ),
       subtitle: Text(
-        category.subtitle,
-        style: GoogleFonts.plusJakartaSans(
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: const Color(0xFF3A433C),
-        ),
+        _getCategorySubtitle(category.subtitle, isUrdu),
+        style: isUrdu
+            ? GoogleFonts.notoNastaliqUrdu(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF3A433C),
+                height: 1.3,
+              )
+            : GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF3A433C),
+              ),
       ),
       trailing: const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFF5A665E), size: 14),
       onTap: () {
@@ -2353,7 +2550,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   // --- 3. Me Tab View (Single Scrollable Style 2 Container) ---
-  Widget _buildMeTabContent() {
+  Widget _buildMeTabContent([bool isUrdu = false]) {
     final allPosts = CommunityService.instance.postsListenable.value;
     final currentUid = CommunityService.instance.currentUserId;
     final myPosts = allPosts.where((p) {
@@ -2392,31 +2589,53 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "YOUR COMMUNITY ACTIVITY",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF5D6E46),
-                        letterSpacing: 0.6,
-                      ),
+                      isUrdu ? "آپ کی کمیونٹی سرگرمیاں" : "YOUR COMMUNITY ACTIVITY",
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF5D6E46),
+                              height: 1.3,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF5D6E46),
+                              letterSpacing: 0.6,
+                            ),
                     ),
                     Divider(height: 18, color: const Color(0xFF849467).withValues(alpha: 0.22)),
                     Text(
-                      "You've made ${myPosts.length} posts. Keep it up! 🌸",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF233B27),
-                        height: 1.4,
-                      ),
+                      isUrdu
+                          ? "آپ نے ${myPosts.length} پوسٹس کیں۔ آپ کا ساتھ قابل قدر ہے! 🌸"
+                          : "You've made ${myPosts.length} posts. Keep it up! 🌸",
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF233B27),
+                              height: 1.3,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF233B27),
+                              height: 1.4,
+                            ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      "We're glad you're here!",
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
-                        color: const Color(0xFF3A433C),
-                      ),
+                      isUrdu ? "ہمیں آپ کے ہونے پر فخر ہے!" : "We're glad you're here!",
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 11,
+                              color: const Color(0xFF3A433C),
+                              height: 1.3,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 12.5,
+                              color: const Color(0xFF3A433C),
+                            ),
                     ),
                   ],
                 ),
@@ -2435,8 +2654,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   ),
                   child: Row(
                     children: [
-                      Expanded(child: _buildMeToggleItem('posts', "My Posts")),
-                      Expanded(child: _buildMeToggleItem('replies', "My Replies")),
+                      Expanded(child: _buildMeToggleItem('posts', isUrdu ? "میری پوسٹس" : "My Posts", isUrdu)),
+                      Expanded(child: _buildMeToggleItem('replies', isUrdu ? "میرے جوابات" : "My Replies", isUrdu)),
                     ],
                   ),
                 ),
@@ -2455,24 +2674,40 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   const Text("🌸", style: TextStyle(fontSize: 48)),
                   const SizedBox(height: 12),
                   Text(
-                    "No posts, yet!",
-                    style: GoogleFonts.cormorantGaramond(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF233B27),
-                    ),
+                    isUrdu ? "ابھی کوئی پوسٹ نہیں کی!" : "No posts, yet!",
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF233B27),
+                            height: 1.3,
+                          )
+                        : GoogleFonts.cormorantGaramond(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF233B27),
+                          ),
                   ),
                   const SizedBox(height: 6),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24.0),
                     child: Text(
-                      "Tap the edit button below to share your first message.",
+                      isUrdu
+                          ? "اپنا پہلا پیغام شیئر کرنے کے لیے نیچے بٹن دبائیں۔"
+                          : "Tap the edit button below to share your first message.",
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF3A433C),
-                      ),
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF3A433C),
+                              height: 1.3,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF3A433C),
+                            ),
                     ),
                   ),
                 ] else ...[
@@ -2502,24 +2737,40 @@ class _CommunityScreenState extends State<CommunityScreen> {
                           const Text("🌸", style: TextStyle(fontSize: 48)),
                           const SizedBox(height: 12),
                           Text(
-                            "No replies, yet!",
-                            style: GoogleFonts.cormorantGaramond(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF233B27),
-                            ),
+                            isUrdu ? "ابھی کوئی جواب نہیں دیا!" : "No replies, yet!",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF233B27),
+                                    height: 1.3,
+                                  )
+                                : GoogleFonts.cormorantGaramond(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF233B27),
+                                  ),
                           ),
                           const SizedBox(height: 6),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 24.0),
                             child: Text(
-                              "Replied messages will show up here.",
+                              isUrdu
+                                  ? "آپ کے دیے گئے جوابات یہاں نظر آئیں گے۔"
+                                  : "Replied messages will show up here.",
                               textAlign: TextAlign.center,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w500,
-                                color: const Color(0xFF3A433C),
-                              ),
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                      color: const Color(0xFF3A433C),
+                                      height: 1.3,
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: const Color(0xFF3A433C),
+                                    ),
                             ),
                           ),
                         ],
@@ -2698,7 +2949,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
-  Widget _buildMeToggleItem(String value, String label) {
+  Widget _buildMeToggleItem(String value, String label, [bool isUrdu = false]) {
     final isActive = _myActivityTab == value;
     return GestureDetector(
       onTap: () {
@@ -2718,11 +2969,18 @@ class _CommunityScreenState extends State<CommunityScreen> {
         child: Center(
           child: Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: isActive ? const Color(0xFF233B27) : const Color(0xFF4A554D),
-            ),
+            style: isUrdu
+                ? GoogleFonts.notoNastaliqUrdu(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: isActive ? const Color(0xFF233B27) : const Color(0xFF4A554D),
+                    height: 1.3,
+                  )
+                : GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: isActive ? const Color(0xFF233B27) : const Color(0xFF4A554D),
+                  ),
           ),
         ),
       ),

@@ -2,6 +2,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'home_dashboard_screen.dart';
+import '../services/app_language_service.dart';
+import '../widgets/language_toggle_pill.dart';
 
 class JournalEntry {
   final String dateStr;
@@ -60,7 +62,21 @@ class _JournalScreenState extends State<JournalScreen> {
     }
   }
 
-  String _getMoodMeaning(String mood) {
+  String _getMoodMeaning(String mood, [bool isUrdu = false]) {
+    if (isUrdu) {
+      switch (mood) {
+        case "Calm / Peaceful":
+          return "پرسکون، مطمئن اور ٹھہراؤ کا احساس";
+        case "Happy / Loved":
+          return "خوشی، اپنائیت، پیار اور شادمانی";
+        case "Neutral / Okay":
+          return "معمول کا دن، پرسکون اور متوازن";
+        case "Sad / Difficult":
+          return "بوجھل لمحات، جذبات کو سنبھالنے کا وقت";
+        default:
+          return "";
+      }
+    }
     switch (mood) {
       case "Calm / Peaceful":
         return "Relaxed, grounded, content";
@@ -72,6 +88,22 @@ class _JournalScreenState extends State<JournalScreen> {
         return "Difficult moments, processing feelings";
       default:
         return "";
+    }
+  }
+
+  String _getMoodLabel(String mood, [bool isUrdu = false]) {
+    if (!isUrdu) return mood;
+    switch (mood) {
+      case "Calm / Peaceful":
+        return "پرسکون";
+      case "Happy / Loved":
+        return "خوشگوار و پرامید";
+      case "Neutral / Okay":
+        return "معمول کے مطابق";
+      case "Sad / Difficult":
+        return "بوجھل / اداس";
+      default:
+        return mood;
     }
   }
 
@@ -98,11 +130,11 @@ class _JournalScreenState extends State<JournalScreen> {
     }
   }
 
-  void _openEntryDetails(JournalEntry entry) {
+  void _openEntryDetails(JournalEntry entry, [bool isUrdu = false]) {
     showDialog(
       context: context,
       builder: (context) {
-        final meaning = _getMoodMeaning(entry.mood);
+        final meaning = _getMoodMeaning(entry.mood, isUrdu);
         return Center(
           child: Container(
             constraints: const BoxConstraints(maxWidth: 380),
@@ -143,12 +175,19 @@ class _JournalScreenState extends State<JournalScreen> {
                             Image.asset(entry.leafAsset, width: 18, height: 18),
                             const SizedBox(width: 6),
                             Text(
-                              entry.mood,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: _getMoodColor(entry.mood),
-                              ),
+                              _getMoodLabel(entry.mood, isUrdu),
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: _getMoodColor(entry.mood),
+                                      height: 1.3,
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: _getMoodColor(entry.mood),
+                                    ),
                             ),
                           ],
                         ),
@@ -170,11 +209,18 @@ class _JournalScreenState extends State<JournalScreen> {
                       padding: const EdgeInsets.only(left: 4),
                       child: Text(
                         meaning,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11.5,
-                          fontStyle: FontStyle.italic,
-                          color: const Color(0xFF8A918D),
-                        ),
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 10,
+                                fontStyle: FontStyle.italic,
+                                color: const Color(0xFF8A918D),
+                                height: 1.3,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 11.5,
+                                fontStyle: FontStyle.italic,
+                                color: const Color(0xFF8A918D),
+                              ),
                       ),
                     ),
                   ],
@@ -182,11 +228,18 @@ class _JournalScreenState extends State<JournalScreen> {
                   // Date
                   Text(
                     entry.dateStr,
-                    style: GoogleFonts.cormorantGaramond(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2C3E2D),
-                    ),
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2C3E2D),
+                            height: 1.3,
+                          )
+                        : GoogleFonts.cormorantGaramond(
+                            fontSize: 26,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2C3E2D),
+                          ),
                   ),
                   const SizedBox(height: 4),
                   // Divider
@@ -202,11 +255,17 @@ class _JournalScreenState extends State<JournalScreen> {
                   // Content
                   Text(
                     entry.content,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      height: 1.6,
-                      color: const Color(0xFF4A504C),
-                    ),
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 13,
+                            height: 1.6,
+                            color: const Color(0xFF4A504C),
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 15,
+                            height: 1.6,
+                            color: const Color(0xFF4A504C),
+                          ),
                   ),
                   const SizedBox(height: 8),
                 ],
@@ -241,10 +300,17 @@ class _JournalScreenState extends State<JournalScreen> {
     }
   }
 
-  String _formatJournalDate(DateTime dt) {
+  String _formatJournalDate(DateTime dt, [bool isUrdu = false]) {
     final now = DateTime.now();
     final isToday = dt.year == now.year && dt.month == now.month && dt.day == now.day;
     final isYesterday = dt.year == now.year && dt.month == now.month && dt.day == now.day - 1;
+    if (isUrdu) {
+      const urduMonths = ["جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"];
+      final m = urduMonths[dt.month - 1];
+      if (isToday) return "آج، ${dt.day} $m";
+      if (isYesterday) return "کل، ${dt.day} $m";
+      return "${dt.day} $m، ${dt.year}";
+    }
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     final m = months[dt.month - 1];
     if (isToday) return "Today, $m ${dt.day}";
@@ -252,7 +318,7 @@ class _JournalScreenState extends State<JournalScreen> {
     return "$m ${dt.day}, ${dt.year}";
   }
 
-  void _showAddEntrySheet() {
+  void _showAddEntrySheet([bool isUrdu = false]) {
     final entryController = TextEditingController();
     String selectedMood = "Calm / Peaceful";
     int selectedShadeIndex = 1;
@@ -260,6 +326,20 @@ class _JournalScreenState extends State<JournalScreen> {
     DateTime selectedDate = DateTime.now();
 
     String getMoodExample(String mood) {
+      if (isUrdu) {
+        switch (mood) {
+          case "Calm / Peaceful":
+            return "”شام بہت پرسکون گزری۔“ • مطمئن اور پرسکون";
+          case "Happy / Loved":
+            return "”میری بچی نے آج مجھے کھلکھلا کر ہنسایا۔“ • خوشی و پیار";
+          case "Neutral / Okay":
+            return "”آج گھر کے کام نمٹائے۔“ • عام و معمول کا دن";
+          case "Sad / Difficult":
+            return "”آج طبیعت تھوڑی بوجھل محسوس ہوئی۔“ • دل سنبھالنے کے لمحات";
+          default:
+            return "";
+        }
+      }
       switch (mood) {
         case "Calm / Peaceful":
           return "“I had a peaceful evening.” • Relaxed, grounded, content";
@@ -316,19 +396,34 @@ class _JournalScreenState extends State<JournalScreen> {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    "New Memory 🌿",
-                    style: GoogleFonts.cormorantGaramond(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2C3E2D),
-                    ),
+                    isUrdu ? "نئی یاد 🌿" : "New Memory 🌿",
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2C3E2D),
+                            height: 1.3,
+                          )
+                        : GoogleFonts.cormorantGaramond(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2C3E2D),
+                          ),
                   ),
                   Text(
-                    "Add a memory leaf to your growing tree.",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      color: const Color(0xFF6B726E),
-                    ),
+                    isUrdu
+                        ? "اپنے یادوں کے درخت پر ایک نیا پتہ شامل کریں۔"
+                        : "Add a memory leaf to your growing tree.",
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 11,
+                            color: const Color(0xFF6B726E),
+                            height: 1.3,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            color: const Color(0xFF6B726E),
+                          ),
                   ),
                   const SizedBox(height: 14),
 
@@ -362,22 +457,38 @@ class _JournalScreenState extends State<JournalScreen> {
                               const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF6E7E64)),
                               const SizedBox(width: 8),
                               Text(
-                                "Date: ${_formatJournalDate(selectedDate)}",
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF2C3E2D),
-                                ),
+                                isUrdu
+                                    ? "تاریخ: ${_formatJournalDate(selectedDate, isUrdu)}"
+                                    : "Date: ${_formatJournalDate(selectedDate, isUrdu)}",
+                                style: isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF2C3E2D),
+                                        height: 1.3,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF2C3E2D),
+                                      ),
                               ),
                             ],
                           ),
                           Text(
-                            "Change 📅",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFFDC6A73),
-                            ),
+                            isUrdu ? "تبدیل کریں 📅" : "Change 📅",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFFDC6A73),
+                                    height: 1.3,
+                                  )
+                                : GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFFDC6A73),
+                                  ),
                           ),
                         ],
                       ),
@@ -397,9 +508,13 @@ class _JournalScreenState extends State<JournalScreen> {
                     child: TextField(
                       controller: entryController,
                       maxLines: null,
-                      decoration: const InputDecoration(
-                        hintText: "What are you feeling or thinking about today...",
-                        hintStyle: TextStyle(color: Color(0xFFB0B9B4), fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText: isUrdu
+                            ? "آج آپ کیسا محسوس کر رہی ہیں، دل کی بات یہاں لکھیں..."
+                            : "What are you feeling or thinking about today...",
+                        hintStyle: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(color: const Color(0xFFB0B9B4), fontSize: 11.5, height: 1.4)
+                            : const TextStyle(color: Color(0xFFB0B9B4), fontSize: 14),
                         border: InputBorder.none,
                       ),
                       style: GoogleFonts.plusJakartaSans(
@@ -412,12 +527,19 @@ class _JournalScreenState extends State<JournalScreen> {
 
                   // Leaf Color / Mood Selection
                   Text(
-                    "Choose Memory Color & Mood",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2C3E2D),
-                    ),
+                    isUrdu ? "یاد کا رنگ اور کیفیت منتخب کریں" : "Choose Memory Color & Mood",
+                    style: isUrdu
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2C3E2D),
+                            height: 1.3,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2C3E2D),
+                          ),
                   ),
                   const SizedBox(height: 10),
 
@@ -429,7 +551,7 @@ class _JournalScreenState extends State<JournalScreen> {
                             selectedMood = m;
                             selectedAsset = "assets/images/${_getMoodPrefix(m)}_$selectedShadeIndex.png";
                           });
-                        }),
+                        }, isUrdu),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -438,7 +560,7 @@ class _JournalScreenState extends State<JournalScreen> {
                             selectedMood = m;
                             selectedAsset = "assets/images/${_getMoodPrefix(m)}_$selectedShadeIndex.png";
                           });
-                        }),
+                        }, isUrdu),
                       ),
                     ],
                   ),
@@ -451,7 +573,7 @@ class _JournalScreenState extends State<JournalScreen> {
                             selectedMood = m;
                             selectedAsset = "assets/images/${_getMoodPrefix(m)}_$selectedShadeIndex.png";
                           });
-                        }),
+                        }, isUrdu),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -460,7 +582,7 @@ class _JournalScreenState extends State<JournalScreen> {
                             selectedMood = m;
                             selectedAsset = "assets/images/${_getMoodPrefix(m)}_$selectedShadeIndex.png";
                           });
-                        }),
+                        }, isUrdu),
                       ),
                     ],
                   ),
@@ -471,20 +593,34 @@ class _JournalScreenState extends State<JournalScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        "Memory Shade / Intensity",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF2C3E2D),
-                        ),
+                        isUrdu ? "یاد کی شدت اور گہرائی" : "Memory Shade / Intensity",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF2C3E2D),
+                                height: 1.3,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF2C3E2D),
+                              ),
                       ),
                       Text(
-                        "Strong ➔ Soft",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF8A918D),
-                        ),
+                        isUrdu ? "گہرا ➔ ہلکا" : "Strong ➔ Soft",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF8A918D),
+                                height: 1.3,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF8A918D),
+                              ),
                       ),
                     ],
                   ),
@@ -557,11 +693,18 @@ class _JournalScreenState extends State<JournalScreen> {
                     ),
                     child: Text(
                       getMoodExample(selectedMood),
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF4A504C),
-                      ),
+                      style: isUrdu
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF4A504C),
+                              height: 1.3,
+                            )
+                          : GoogleFonts.plusJakartaSans(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF4A504C),
+                            ),
                     ),
                   ),
 
@@ -596,11 +739,20 @@ class _JournalScreenState extends State<JournalScreen> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                             content: Text(
-                              "A new leaf has grown on your memory tree! 🌿",
-                              style: GoogleFonts.plusJakartaSans(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              isUrdu
+                                  ? "آپ کے یادوں کے درخت پر ایک نیا خوبصورت پتہ اگ آیا ہے! 🌿"
+                                  : "A new leaf has grown on your memory tree! 🌿",
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 11.5,
+                                      height: 1.3,
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                             ),
                           ),
                         );
@@ -613,12 +765,19 @@ class _JournalScreenState extends State<JournalScreen> {
                         ),
                       ),
                       child: Text(
-                        "Save Memory",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
+                        isUrdu ? "یاد محفوظ کریں" : "Save Memory",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                height: 1.3,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                       ),
                     ),
                   ),
@@ -634,7 +793,7 @@ class _JournalScreenState extends State<JournalScreen> {
     );
   }
 
-  Widget _buildMoodChip(StateSetter setModalState, String mood, String asset, String currentMood, Function(String, String) onSelect) {
+  Widget _buildMoodChip(StateSetter setModalState, String mood, String asset, String currentMood, Function(String, String) onSelect, [bool isUrdu = false]) {
     final isSelected = mood == currentMood;
     final themeColor = _getMoodColor(mood);
 
@@ -660,13 +819,20 @@ class _JournalScreenState extends State<JournalScreen> {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                mood,
+                _getMoodLabel(mood, isUrdu),
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11.5,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                  color: isSelected ? themeColor : const Color(0xFF6B726E),
-                ),
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 10,
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                        color: isSelected ? themeColor : const Color(0xFF6B726E),
+                        height: 1.3,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5,
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                        color: isSelected ? themeColor : const Color(0xFF6B726E),
+                      ),
               ),
             ),
           ],
@@ -680,7 +846,11 @@ class _JournalScreenState extends State<JournalScreen> {
     const backgroundColor = Color(0xFFFAF6EE);
     const textColor = Color(0xFF2C3E2D);
 
-    return Scaffold(
+    return ListenableBuilder(
+      listenable: AppLanguageService.instance,
+      builder: (context, _) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
+        return Scaffold(
       backgroundColor: const Color(0xFFECE7DF),
       body: Center(
         child: Container(
@@ -775,6 +945,7 @@ class _JournalScreenState extends State<JournalScreen> {
                               ),
                             ),
                           ),
+                          const LanguageTogglePill(isDarkHeader: false),
                         ],
                       ),
 
@@ -782,25 +953,41 @@ class _JournalScreenState extends State<JournalScreen> {
 
                       // Title
                       Text(
-                        "your\njournal",
-                        style: GoogleFonts.cormorantGaramond(
-                          fontSize: 48,
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                          height: 1.04,
-                          letterSpacing: -0.5,
-                        ),
+                        isUrdu ? "آپ کی\nڈائری" : "your\njournal",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold,
+                                color: textColor,
+                                height: 1.35,
+                              )
+                            : GoogleFonts.cormorantGaramond(
+                                fontSize: 48,
+                                fontWeight: FontWeight.bold,
+                                color: textColor,
+                                height: 1.04,
+                                letterSpacing: -0.5,
+                              ),
                       ),
                       const SizedBox(height: 8),
 
                       // Subtitle
                       Text(
-                        "Watch your memories grow.",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF6B726E),
-                        ),
+                        isUrdu
+                            ? "اپنی یادوں کے پودے کو پروان چڑھتے دیکھیں۔"
+                            : "Watch your memories grow.",
+                        style: isUrdu
+                            ? GoogleFonts.notoNastaliqUrdu(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF6B726E),
+                                height: 1.35,
+                              )
+                            : GoogleFonts.plusJakartaSans(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF6B726E),
+                              ),
                       ),
 
                       // Tree and leaves container
@@ -871,7 +1058,7 @@ class _JournalScreenState extends State<JournalScreen> {
                                         left: left + jitterX - 14, // offset half size (leaf size is 28)
                                         top: top + jitterY - 14,
                                         child: GestureDetector(
-                                          onTap: () => _openEntryDetails(entry),
+                                          onTap: () => _openEntryDetails(entry, isUrdu),
                                           child: MouseRegion(
                                             cursor: SystemMouseCursors.click,
                                             child: AnimatedContainer(
@@ -907,7 +1094,7 @@ class _JournalScreenState extends State<JournalScreen> {
                 bottom: 36,
                 right: 28,
                 child: FloatingActionButton(
-                  onPressed: _showAddEntrySheet,
+                  onPressed: () => _showAddEntrySheet(isUrdu),
                   backgroundColor: const Color(0xFFE07A7F), // Coral/pink FAB
                   elevation: 6,
                   shape: const CircleBorder(),
@@ -918,6 +1105,8 @@ class _JournalScreenState extends State<JournalScreen> {
           ),
         ),
       ),
+    );
+      },
     );
   }
 }
