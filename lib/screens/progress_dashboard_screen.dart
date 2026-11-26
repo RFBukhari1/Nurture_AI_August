@@ -10,6 +10,8 @@ import '../repositories/epds_repository.dart';
 import '../repositories/initial_questionnaire_repository.dart';
 import '../services/epds_service.dart';
 import '../services/progress_pdf_service.dart';
+import '../services/app_language_service.dart';
+import '../widgets/language_toggle_pill.dart';
 import 'activities_screen.dart';
 import 'epds_quiz_screen.dart';
 import 'epds_result_screen.dart';
@@ -211,288 +213,332 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: true,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          _navigateBackToHome();
-        }
-      },
-      child: Scaffold(
-        backgroundColor: const Color(0xFFECE7DF),
-        body: Center(
-          child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 430,
-            maxHeight: 932,
-          ),
-          width: double.infinity,
-          height: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 25,
-                offset: const Offset(0, 8),
+    return ListenableBuilder(
+      listenable: AppLanguageService.instance,
+      builder: (context, _) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
+        return PopScope(
+          canPop: true,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) {
+              _navigateBackToHome();
+            }
+          },
+          child: Scaffold(
+            backgroundColor: const Color(0xFFECE7DF),
+            body: Center(
+              child: Container(
+              constraints: const BoxConstraints(
+                maxWidth: 430,
+                maxHeight: 932,
               ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              // LAYER 1: Top Background Organic Blob Vector
-              Positioned(
-                top: -30,
-                left: -30,
-                width: 320,
-                height: 320,
-                child: Opacity(
-                  opacity: 0.35,
-                  child: Image.asset(
-                    'assets/images/organic_blobs.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.topLeft,
+              width: double.infinity,
+              height: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 25,
+                    offset: const Offset(0, 8),
                   ),
-                ),
+                ],
               ),
-
-              // LAYER 2: Top Right Botanical Leaves Vector
-              Positioned(
-                top: 30,
-                right: 10,
-                height: 250,
-                child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/botanical_leaves.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.topRight,
-                  ),
-                ),
-              ),
-
-              // LAYER 3: Bottom Right Organic Blob Vector
-              Positioned(
-                bottom: -20,
-                right: -20,
-                width: 300,
-                height: 300,
-                child: Opacity(
-                  opacity: 0.25,
-                  child: IgnorePointer(
-                    child: Image.asset(
-                      'assets/images/organic_blobs.png',
-                      fit: BoxFit.contain,
-                      alignment: Alignment.bottomRight,
+              child: Stack(
+                children: [
+                  // LAYER 1: Top Background Organic Blob Vector
+                  Positioned(
+                    top: -30,
+                    left: -30,
+                    width: 320,
+                    height: 320,
+                    child: Opacity(
+                      opacity: 0.35,
+                      child: Image.asset(
+                        'assets/images/organic_blobs.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.topLeft,
+                      ),
                     ),
                   ),
-                ),
-              ),
 
-              // LAYER 4: Main Content Column
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 52),
+                  // LAYER 2: Top Right Botanical Leaves Vector
+                  Positioned(
+                    top: 30,
+                    right: 10,
+                    height: 250,
+                    child: IgnorePointer(
+                      child: Image.asset(
+                        'assets/images/botanical_leaves.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.topRight,
+                      ),
+                    ),
+                  ),
 
-                      // Header Headline with optional Quick Action
-                      Row(
+                  // LAYER 3: Bottom Right Organic Blob Vector
+                  Positioned(
+                    bottom: -20,
+                    right: -20,
+                    width: 300,
+                    height: 300,
+                    child: Opacity(
+                      opacity: 0.25,
+                      child: IgnorePointer(
+                        child: Image.asset(
+                          'assets/images/organic_blobs.png',
+                          fit: BoxFit.contain,
+                          alignment: Alignment.bottomRight,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // LAYER 4: Main Content Column
+                  SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Expanded(
-                            child: Text(
-                              "your\nprogress",
-                              style: GoogleFonts.cormorantGaramond(
-                                fontSize: 38,
-                                fontWeight: FontWeight.w700,
-                                color: forestGreen,
-                                height: 1.05,
-                                letterSpacing: -0.4,
+                          const SizedBox(height: 12),
+
+                          // Top Navigation Bar: Clean Back Button (Left), Urdu Toggle (Right)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _InteractiveIconButton(
+                                icon: Icons.arrow_back_ios_new_rounded,
+                                onTap: _navigateBackToHome,
                               ),
-                            ),
+                              const LanguageTogglePill(isDarkHeader: false),
+                            ],
                           ),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8.0),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // Export PDF button
-                                GestureDetector(
-                                  onTap: _isExportingPdf ? null : _exportDoctorReport,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(
-                                        color: matchaGreen.withValues(alpha: 0.35),
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.04),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
+
+                          const SizedBox(height: 14),
+
+                          // Header Headline with Quick Actions (Export PDF, New Test)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  isUrdu ? "آپ کی\nپیش رفت" : "your\nprogress",
+                                  style: isUrdu
+                                      ? GoogleFonts.notoNastaliqUrdu(
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.w700,
+                                          color: forestGreen,
+                                          height: 1.5,
+                                        )
+                                      : GoogleFonts.cormorantGaramond(
+                                          fontSize: 38,
+                                          fontWeight: FontWeight.w700,
+                                          color: forestGreen,
+                                          height: 1.05,
+                                          letterSpacing: -0.4,
                                         ),
-                                      ],
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (_isExportingPdf)
-                                          const SizedBox(
-                                            width: 13,
-                                            height: 13,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: forestGreen,
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6.0),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // Export PDF button
+                                    GestureDetector(
+                                      onTap: _isExportingPdf ? null : _exportDoctorReport,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(20),
+                                          border: Border.all(
+                                            color: matchaGreen.withValues(alpha: 0.35),
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(alpha: 0.04),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 2),
                                             ),
-                                          )
-                                        else
-                                          const Icon(
-                                            Icons.picture_as_pdf_outlined,
-                                            size: 15,
-                                            color: forestGreen,
+                                          ],
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (_isExportingPdf)
+                                              const SizedBox(
+                                                width: 13,
+                                                height: 13,
+                                                child: CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: forestGreen,
+                                                ),
+                                              )
+                                            else
+                                              const Icon(
+                                                Icons.picture_as_pdf_outlined,
+                                                size: 15,
+                                                color: forestGreen,
+                                              ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              _isExportingPdf
+                                                  ? (isUrdu ? "تیار ہو رہی ہے..." : "Exporting...")
+                                                  : (isUrdu ? "پی ڈی ایف" : "Export PDF"),
+                                              style: isUrdu
+                                                  ? GoogleFonts.notoNastaliqUrdu(
+                                                      fontSize: 10.5,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: forestGreen,
+                                                      height: 1.3,
+                                                    )
+                                                  : GoogleFonts.plusJakartaSans(
+                                                      fontSize: 11.5,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: forestGreen,
+                                                    ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    if (_selectedView == 0) ...[
+                                      const SizedBox(width: 8),
+                                      GestureDetector(
+                                        onTap: () async {
+                                          await Navigator.of(context).push(
+                                            MaterialPageRoute(builder: (context) => const EpdsQuizScreen()),
+                                          );
+                                          _loadDashboardData();
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                          decoration: BoxDecoration(
+                                            color: roseMist,
+                                            borderRadius: BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color: coralRose.withValues(alpha: 0.3),
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: coralRose.withValues(alpha: 0.08),
+                                                blurRadius: 8,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ],
                                           ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          _isExportingPdf ? "Exporting..." : "Export PDF",
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: forestGreen,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.add_circle_outline_rounded,
+                                                size: 15,
+                                                color: coralRose,
+                                              ),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                isUrdu ? "نیا ٹیسٹ" : "New Test",
+                                                style: isUrdu
+                                                    ? GoogleFonts.notoNastaliqUrdu(
+                                                        fontSize: 11,
+                                                        fontWeight: FontWeight.w700,
+                                                        color: coralRose,
+                                                        height: 1.3,
+                                                      )
+                                                    : GoogleFonts.plusJakartaSans(
+                                                        fontSize: 12,
+                                                        fontWeight: FontWeight.w700,
+                                                        color: coralRose,
+                                                      ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 10),
+
+                          // Subtitle
+                          Text(
+                            isUrdu
+                                ? "آپ اپنے لیے وقت نکال رہی ہیں، یہی سب سے اہم ہے۔"
+                                : "You are showing up.\nThat matters.",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF2B302C),
+                                    height: 1.6,
+                                  )
+                                : GoogleFonts.plusJakartaSans(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF2B302C),
+                                    height: 1.35,
+                                  ),
+                          ),
+
+                          const SizedBox(height: 14),
+
+                          // Segmented View Switcher: [ EPDS Clinical Trend | Questionnaire Result ]
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEDE6DC),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _buildViewTabButton(
+                                    index: 0,
+                                    label: isUrdu ? "ای پی ڈی ایس رجحان" : "EPDS Clinical Trend",
+                                    icon: Icons.insights_rounded,
+                                    isUrdu: isUrdu,
                                   ),
                                 ),
-                                if (_selectedView == 0) ...[
-                                  const SizedBox(width: 8),
-                                  GestureDetector(
-                                    onTap: () async {
-                                      await Navigator.of(context).push(
-                                        MaterialPageRoute(builder: (context) => const EpdsQuizScreen()),
-                                      );
-                                      _loadDashboardData();
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                                      decoration: BoxDecoration(
-                                        color: roseMist,
-                                        borderRadius: BorderRadius.circular(20),
-                                        border: Border.all(
-                                          color: coralRose.withValues(alpha: 0.3),
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: coralRose.withValues(alpha: 0.08),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(
-                                            Icons.add_circle_outline_rounded,
-                                            size: 15,
-                                            color: coralRose,
-                                          ),
-                                          const SizedBox(width: 5),
-                                          Text(
-                                            "New Test",
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: coralRose,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: _buildViewTabButton(
+                                    index: 1,
+                                    label: isUrdu ? "سوالنامے کا نتیجہ" : "Questionnaire Result",
+                                    icon: Icons.assignment_outlined,
+                                    isUrdu: isUrdu,
                                   ),
-                                ],
+                                ),
                               ],
                             ),
                           ),
+
+                          const SizedBox(height: 14),
+
+                          // Active View Container
+                          Expanded(
+                            child: _selectedView == 0
+                                ? _buildEpdsTrendView()
+                                : _buildInitialQuestionnaireView(),
+                          ),
                         ],
                       ),
-
-                      const SizedBox(height: 10),
-
-                      // Subtitle
-                      Text(
-                        "You are showing up.\nThat matters.",
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF2B302C),
-                          height: 1.35,
-                        ),
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      // Segmented View Switcher: [ EPDS Clinical Trend | Questionnaire Result ]
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEDE6DC),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _buildViewTabButton(
-                                index: 0,
-                                label: "EPDS Clinical Trend",
-                                icon: Icons.insights_rounded,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: _buildViewTabButton(
-                                index: 1,
-                                label: "Questionnaire Result",
-                                icon: Icons.assignment_outlined,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      // Active View Container
-                      Expanded(
-                        child: _selectedView == 0
-                            ? _buildEpdsTrendView()
-                            : _buildInitialQuestionnaireView(),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
-
-              // LAYER 5: Floating Top Back Button (last in Stack so it's always tappable)
-              Positioned(
-                top: 45,
-                left: 24,
-                child: _InteractiveIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  onTap: _navigateBackToHome,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -501,6 +547,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
     required int index,
     required String label,
     required IconData icon,
+    bool isUrdu = false,
   }) {
     final isSelected = _selectedView == index;
     return GestureDetector(
@@ -542,11 +589,18 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                  color: isSelected ? forestGreen : const Color(0xFF6E7570),
-                ),
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 11,
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                        color: isSelected ? forestGreen : const Color(0xFF6E7570),
+                        height: 1.3,
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                        color: isSelected ? forestGreen : const Color(0xFF6E7570),
+                      ),
               ),
             ),
           ],

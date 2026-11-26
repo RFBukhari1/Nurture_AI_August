@@ -24,6 +24,7 @@ import '../services/emergency_sos_service.dart';
 import '../services/medicine_service.dart';
 import '../services/progress_pdf_service.dart';
 import '../widgets/language_toggle_pill.dart';
+import '../services/app_language_service.dart';
 import '../localization/app_strings.dart';
 
 /// Screen: Home Dashboard
@@ -771,33 +772,37 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: outerCanvas,
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 430,
-            maxHeight: 932,
-          ),
-          width: double.infinity,
-          height: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: pageCanvas,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 30,
-                offset: const Offset(0, 10),
+    return ListenableBuilder(
+      listenable: AppLanguageService.instance,
+      builder: (context, _) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
+        return Scaffold(
+          backgroundColor: outerCanvas,
+          body: Center(
+            child: Container(
+              constraints: const BoxConstraints(
+                maxWidth: 430,
+                maxHeight: 932,
               ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              // --- SCROLLABLE MAIN CONTENT ---
-              SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Column(
+              width: double.infinity,
+              height: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: pageCanvas,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 30,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Stack(
+                children: [
+                  // --- SCROLLABLE MAIN CONTENT ---
+                  SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // --- TOP LUSH BOTANICAL MATCHA GREEN HEADER ---
@@ -923,12 +928,19 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                               children: [
                                 Text(
                                   context.tr('greeting_subtitle'),
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 13.5,
-                                    fontStyle: FontStyle.italic,
-                                    fontWeight: FontWeight.w500,
-                                    color: const Color(0xFFFDECEE),
-                                  ),
+                                  style: isUrdu
+                                      ? GoogleFonts.notoNastaliqUrdu(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: const Color(0xFFFDECEE),
+                                          height: 1.5,
+                                        )
+                                      : GoogleFonts.plusJakartaSans(
+                                          fontSize: 13.5,
+                                          fontStyle: FontStyle.italic,
+                                          fontWeight: FontWeight.w500,
+                                          color: const Color(0xFFFDECEE),
+                                        ),
                                 ),
                                 const SizedBox(width: 5),
                                 const Text("🌸", style: TextStyle(fontSize: 14)),
@@ -937,12 +949,19 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                             const SizedBox(height: 4),
                             Text(
                               context.tr('greeting_title'),
-                              style: GoogleFonts.cormorantGaramond(
-                                fontSize: 32,
-                                fontWeight: FontWeight.bold,
-                                height: 1.15,
-                                color: Colors.white,
-                              ),
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.5,
+                                      color: Colors.white,
+                                    )
+                                  : GoogleFonts.cormorantGaramond(
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.15,
+                                      color: Colors.white,
+                                    ),
                             ),
                           ],
                         ),
@@ -1157,26 +1176,31 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         index: 0,
                         icon: Icons.home_rounded,
                         label: context.tr('nav_home'),
+                        isUrdu: isUrdu,
                       ),
                       _buildNavTab(
                         index: 1,
                         icon: Icons.psychology_rounded,
-                        label: "Companion",
+                        label: isUrdu ? "ساتھی" : "Companion",
+                        isUrdu: isUrdu,
                       ),
                       _buildNavTab(
                         index: 2,
                         icon: Icons.groups_rounded,
                         label: context.tr('nav_community'),
+                        isUrdu: isUrdu,
                       ),
                       _buildNavTab(
                         index: 3,
                         icon: Icons.spa_rounded,
                         label: context.tr('nav_toolkit'),
+                        isUrdu: isUrdu,
                       ),
                       _buildNavTab(
                         index: 4,
                         icon: Icons.grid_view_rounded,
-                        label: "More",
+                        label: isUrdu ? "مزید" : "More",
+                        isUrdu: isUrdu,
                       ),
                     ],
                   ),
@@ -1186,6 +1210,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           ),
         ),
       ),
+    );
+      },
     );
   }
 
@@ -2239,6 +2265,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     required int index,
     required IconData icon,
     required String label,
+    bool isUrdu = false,
   }) {
     final isSelected = _activeNavIndex == index;
     final unselectedColor = Colors.white.withValues(alpha: 0.52);
@@ -2259,11 +2286,18 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             const SizedBox(height: 3),
             Text(
               label,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 10.5,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                color: isSelected ? navBeige : unselectedColor,
-              ),
+              style: isUrdu
+                  ? GoogleFonts.notoNastaliqUrdu(
+                      fontSize: 9.5,
+                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                      color: isSelected ? navBeige : unselectedColor,
+                      height: 1.2,
+                    )
+                  : GoogleFonts.plusJakartaSans(
+                      fontSize: 10.5,
+                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                      color: isSelected ? navBeige : unselectedColor,
+                    ),
             ),
           ],
         ),

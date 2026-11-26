@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../services/app_language_service.dart';
+import '../widgets/language_toggle_pill.dart';
 import 'home_dashboard_screen.dart';
 
 /// Screen: Emergency Helplines Screen
@@ -35,6 +37,9 @@ class EmergencyDirectoryContact {
   final bool is24x7;
   final String description;
   final bool isSms;
+  final String? titleUrdu;
+  final String? subtitleUrdu;
+  final String? descriptionUrdu;
 
   const EmergencyDirectoryContact({
     required this.title,
@@ -46,7 +51,14 @@ class EmergencyDirectoryContact {
     this.is24x7 = true,
     required this.description,
     this.isSms = false,
+    this.titleUrdu,
+    this.subtitleUrdu,
+    this.descriptionUrdu,
   });
+
+  String localizedTitle(bool isUrdu) => (isUrdu && titleUrdu != null) ? titleUrdu! : title;
+  String localizedSubtitle(bool isUrdu) => (isUrdu && subtitleUrdu != null) ? subtitleUrdu! : subtitle;
+  String localizedDescription(bool isUrdu) => (isUrdu && descriptionUrdu != null) ? descriptionUrdu! : description;
 }
 
 class SosEmergencyScreen extends StatefulWidget {
@@ -73,6 +85,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       is24x7: true,
       description:
           "Free, confidential 24/7 mental health counseling and crisis support tailored for mothers in Pakistan.",
+      titleUrdu: "امنگ ذہنی صحت ہیلپ لائن",
+      subtitleUrdu: "24 گھنٹے مفت اور پرائیویٹ نفسیاتی رہنمائی",
+      descriptionUrdu: "ماؤں کے لیے مفت، رازدارانہ اور 24 گھنٹے ذہنی صحت کی تسلی اور مدد۔",
     ),
     EmergencyDirectoryContact(
       title: "Rescue 1122 Ambulance",
@@ -83,6 +98,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       icon: Icons.local_hospital_rounded,
       is24x7: true,
       description: "Immediate emergency paramedic dispatch and patient transport across Pakistan.",
+      titleUrdu: "ریسکیو 1122 ایمبولینس سروس",
+      subtitleUrdu: "قومی ایمرجنسی طبی و ریسکیو امداد",
+      descriptionUrdu: "کسی بھی ہنگامی طبی حالت میں فوری ایمبولینس اور تربیت یافتہ عملہ۔",
     ),
     EmergencyDirectoryContact(
       title: "Rozan Women Counseling Line",
@@ -94,6 +112,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       is24x7: true,
       description:
           "Specialized emotional wellness support for new mothers, perinatal mood changes, and domestic safety.",
+      titleUrdu: "روزن خواتین کونسلنگ لائن",
+      subtitleUrdu: "پیدائش کے بعد ماں کے ڈپریشن کے لیے مدد",
+      descriptionUrdu: "نئی ماؤں کے موڈ میں تبدیلی اور ذہنی سکون کے لیے ماہرین سے گفتگو۔",
     ),
     EmergencyDirectoryContact(
       title: "National Health Helpline (Govt)",
@@ -104,6 +125,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       icon: Icons.support_agent_rounded,
       is24x7: true,
       description: "Official Ministry of National Health Services 24/7 emergency toll-free helpline.",
+      titleUrdu: "قومی صحت ہیلپ لائن (حکومتی)",
+      subtitleUrdu: "ہنگامی طبی معلومات اور ویکسینیشن رہنمائی",
+      descriptionUrdu: "وزارتِ صحت کی جانب سے 24 گھنٹے مفت رہنمائی اور معتبر مشورے۔",
     ),
     EmergencyDirectoryContact(
       title: "Police Emergency",
@@ -114,6 +138,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       icon: Icons.local_police_rounded,
       is24x7: true,
       description: "National emergency police assistance dispatch.",
+      titleUrdu: "پولیس ایمرجنسی ہیلپ لائن",
+      subtitleUrdu: "فوری تحفظ اور پولیس امداد",
+      descriptionUrdu: "کسی بھی فوری سیکیورٹی ایمرجنسی میں پولیس سے رابطہ کریں۔",
     ),
     EmergencyDirectoryContact(
       title: "988 Suicide & Crisis Lifeline",
@@ -124,6 +151,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       icon: Icons.ring_volume_rounded,
       is24x7: true,
       description: "Immediate confidential support for individuals in suicidal distress or acute crisis.",
+      titleUrdu: "988 لائف لائن (ذہنی بحران)",
+      subtitleUrdu: "24 گھنٹے مفت کال یا میسج کی سہولت",
+      descriptionUrdu: "جب دل بہت زیادہ گھبرا رہا ہو، تو فوراً تسلی اور مدد کے لیے رابطہ کریں۔",
     ),
     EmergencyDirectoryContact(
       title: "Crisis SMS Counselor",
@@ -135,6 +165,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       is24x7: true,
       description: "Discreet SMS counseling available 24 hours a day for maternal anxiety or panic.",
       isSms: true,
+      titleUrdu: "کرائسس ایس ایم ایس کاؤنسلر",
+      subtitleUrdu: "خاموشی سے ٹیکسٹ میسج پر بات چیت",
+      descriptionUrdu: "اگر آپ بول نہیں سکتیں تو میسج پر تسلی بخش گفتگو اور مدد حاصل کریں۔",
     ),
     EmergencyDirectoryContact(
       title: "Postpartum Support International",
@@ -145,6 +178,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       icon: Icons.volunteer_activism_rounded,
       is24x7: true,
       description: "Global maternal mental health lifeline offering compassionate expert guidance.",
+      titleUrdu: "پوسٹ پارٹم سپورٹ انٹرنیشنل",
+      subtitleUrdu: "نئی ماؤں کے لیے خصوصی رہنمائی لائن",
+      descriptionUrdu: "پیدائش کے بعد بے چینی اور اداسی سے نمٹنے کے لیے دنیا بھر میں معتبر فورم۔",
     ),
     EmergencyDirectoryContact(
       title: "Edhi Ambulance Service",
@@ -155,6 +191,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       icon: Icons.emergency_rounded,
       is24x7: true,
       description: "Largest nationwide volunteer ambulance fleet for rapid maternal hospitalization.",
+      titleUrdu: "ایدھی ایمبولینس سروس",
+      subtitleUrdu: "24 گھنٹے ہنگامی طبی منتقلی",
+      descriptionUrdu: "پورے پاکستان میں ہسپتال فوری پہنچنے کے لیے ایدھی ایمبولینس سروس۔",
     ),
   ];
 
@@ -253,6 +292,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
   }
 
   void _showSafetyNetModal() {
+    final isUrdu = AppLanguageService.instance.isUrdu;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -304,19 +344,32 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            "My Safety Net",
-                            style: GoogleFonts.cormorantGaramond(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF2C3E2D),
-                            ),
+                            isUrdu ? "میرا حفاظتی نیٹ ورک" : "My Safety Net",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF2C3E2D),
+                                    height: 1.4,
+                                  )
+                                : GoogleFonts.cormorantGaramond(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF2C3E2D),
+                                  ),
                           ),
                           Text(
-                            "Personal Emergency Circle",
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12,
-                              color: const Color(0xFF6B726E),
-                            ),
+                            isUrdu ? "ذاتی ایمرجنسی رابطے" : "Personal Emergency Circle",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 11,
+                                    color: const Color(0xFF6B726E),
+                                    height: 1.4,
+                                  )
+                                : GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    color: const Color(0xFF6B726E),
+                                  ),
                           ),
                         ],
                       ),
@@ -380,12 +433,19 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
-                                      "PRIMARY",
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w800,
-                                        color: const Color(0xFF4A7250),
-                                      ),
+                                      isUrdu ? "خاص رابطہ" : "PRIMARY",
+                                      style: isUrdu
+                                          ? GoogleFonts.notoNastaliqUrdu(
+                                              fontSize: 8.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: const Color(0xFF4A7250),
+                                              height: 1.2,
+                                            )
+                                          : GoogleFonts.plusJakartaSans(
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w800,
+                                              color: const Color(0xFF4A7250),
+                                            ),
                                     ),
                                   ),
                                 ],
@@ -422,7 +482,19 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                           Navigator.pop(ctx);
                           _triggerPersonalContactAction(contact);
                         },
-                        child: const Text("Call"),
+                        child: Text(
+                          isUrdu ? "کال کریں" : "Call",
+                          style: isUrdu
+                              ? GoogleFonts.notoNastaliqUrdu(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.2,
+                                )
+                              : GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                        ),
                       ),
                     ],
                   ),
@@ -437,331 +509,390 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final contacts = _filteredContacts;
+    return ListenableBuilder(
+      listenable: AppLanguageService.instance,
+      builder: (context, _) {
+        final isUrdu = AppLanguageService.instance.isUrdu;
+        final contacts = _filteredContacts;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        } else {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const HomeDashboardScreen()),
-          );
-        }
-      },
-      child: Scaffold(
-        body: Stack(
-        children: [
-          // LAYER 0: The requested meadow background clearly visible (pink sky & lush clover field)
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/sos_meadow_background.jpg',
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
-            ),
-          ),
-
-          // Ultra-subtle overlay: Kept minimal so the serene landscape remains completely clear & visible
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.15),
-                    Colors.transparent,
-                    Colors.black.withValues(alpha: 0.12),
-                  ],
-                  stops: const [0.0, 0.40, 1.0],
-                ),
-              ),
-            ),
-          ),
-
-          // LAYER 1: Foreground Content
-          SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) return;
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const HomeDashboardScreen()),
+              );
+            }
+          },
+          child: Scaffold(
+            body: Stack(
               children: [
-                // Top Header Bar
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                // LAYER 0: The requested meadow background clearly visible (pink sky & lush clover field)
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/images/sos_meadow_background.jpg',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                  ),
+                ),
+
+                // Ultra-subtle overlay: Kept minimal so the serene landscape remains completely clear & visible
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.15),
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.12),
+                        ],
+                        stops: const [0.0, 0.40, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+
+                // LAYER 1: Foreground Content
+                SafeArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Back Button
-                      GestureDetector(
-                        onTap: () {
-                          if (Navigator.of(context).canPop()) {
-                            Navigator.pop(context);
-                          } else {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(builder: (_) => const HomeDashboardScreen()),
-                            );
-                          }
-                        },
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.10),
-                                blurRadius: 10,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            color: Color(0xFF2C3E2D),
-                            size: 18,
-                          ),
-                        ),
-                      ),
-
-                      // Title pill
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.65),
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
+                      // Top Header Bar
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Icon(
-                              Icons.support_agent_rounded,
-                              color: Color(0xFF2C3E2D),
-                              size: 18,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              "Emergency Helplines",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFF2C3E2D),
+                            // Back Button
+                            GestureDetector(
+                              onTap: () {
+                                if (Navigator.of(context).canPop()) {
+                                  Navigator.pop(context);
+                                } else {
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(builder: (_) => const HomeDashboardScreen()),
+                                  );
+                                }
+                              },
+                              child: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.10),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  color: Color(0xFF2C3E2D),
+                                  size: 18,
+                                ),
                               ),
+                            ),
+
+                            // Title pill
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.55),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.75),
+                                  width: 1,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.05),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.support_agent_rounded,
+                                    color: Color(0xFF2C3E2D),
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    isUrdu ? "ایمرجنسی ہیلپ لائنز" : "Emergency Helplines",
+                                    style: isUrdu
+                                        ? GoogleFonts.notoNastaliqUrdu(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: const Color(0xFF2C3E2D),
+                                            height: 1.4,
+                                          )
+                                        : GoogleFonts.plusJakartaSans(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w800,
+                                            color: const Color(0xFF2C3E2D),
+                                          ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            // Right Action Bar: Language Toggle Pill + Safety Net Button
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const LanguageTogglePill(isDarkHeader: false),
+                                const SizedBox(width: 8),
+                                GestureDetector(
+                                  onTap: _showSafetyNetModal,
+                                  child: Container(
+                                    width: 42,
+                                    height: 42,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.85),
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.10),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.contact_phone_rounded,
+                                      color: Color(0xFF4A7250),
+                                      size: 20,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
 
-                      // Safety Net Contacts Button
-                      GestureDetector(
-                        onTap: _showSafetyNetModal,
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.10),
-                                blurRadius: 10,
-                                offset: const Offset(0, 2),
-                              ),
+                      // Category Filter Chips
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          child: Row(
+                            children: [
+                              _buildFilterChip(isUrdu ? "تمام ہیلپ لائنز" : "All Helplines", 0, isUrdu: isUrdu),
+                              const SizedBox(width: 8),
+                              _buildFilterChip(isUrdu ? "ماں اور ذہنی صحت" : "Maternal & Mental Health", 1, isUrdu: isUrdu),
+                              const SizedBox(width: 8),
+                              _buildFilterChip(isUrdu ? "ایمرجنسی سروسز" : "First Responders", 2, isUrdu: isUrdu),
                             ],
                           ),
-                          child: const Icon(
-                            Icons.contact_phone_rounded,
-                            color: Color(0xFF4A7250),
-                            size: 20,
+                        ),
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      // Scrollable List of Helplines (No white boxes, background completely visible)
+                      Expanded(
+                        child: ListView.separated(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
+                          itemCount: contacts.length,
+                          separatorBuilder: (context, index) => Divider(
+                            height: 22,
+                            thickness: 0.8,
+                            color: const Color(0xFF2C3E2D).withValues(alpha: 0.18),
                           ),
+                          itemBuilder: (context, index) {
+                            final item = contacts[index];
+                            final isMaternal = item.category == "Maternal Crisis";
+                            final primaryColor = isMaternal ? const Color(0xFF2C3E2D) : const Color(0xFFB32631);
+
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  // Icon container
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.50),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: primaryColor.withValues(alpha: 0.35),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Icon(item.icon, color: primaryColor, size: 22),
+                                  ),
+                                  const SizedBox(width: 14),
+
+                                  // Text details
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                item.localizedTitle(isUrdu),
+                                                style: isUrdu
+                                                    ? GoogleFonts.notoNastaliqUrdu(
+                                                        fontSize: 12.5,
+                                                        fontWeight: FontWeight.w700,
+                                                        color: const Color(0xFF1E2D20),
+                                                        height: 1.5,
+                                                        shadows: [
+                                                          Shadow(
+                                                            color: Colors.white.withValues(alpha: 0.8),
+                                                            blurRadius: 6,
+                                                          ),
+                                                        ],
+                                                      )
+                                                    : GoogleFonts.plusJakartaSans(
+                                                        fontSize: 14.5,
+                                                        fontWeight: FontWeight.w800,
+                                                        color: const Color(0xFF1E2D20),
+                                                        shadows: [
+                                                          Shadow(
+                                                            color: Colors.white.withValues(alpha: 0.8),
+                                                            blurRadius: 6,
+                                                          ),
+                                                        ],
+                                                      ),
+                                              ),
+                                            ),
+                                            if (item.is24x7)
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFF2C3E2D).withValues(alpha: 0.85),
+                                                  borderRadius: BorderRadius.circular(8),
+                                                ),
+                                                child: Text(
+                                                  isUrdu ? "24 گھنٹے" : "24/7",
+                                                  style: isUrdu
+                                                      ? GoogleFonts.notoNastaliqUrdu(
+                                                          fontSize: 8.5,
+                                                          fontWeight: FontWeight.w800,
+                                                          color: Colors.white,
+                                                          height: 1.2,
+                                                        )
+                                                      : GoogleFonts.plusJakartaSans(
+                                                          fontSize: 9.5,
+                                                          fontWeight: FontWeight.w800,
+                                                          color: Colors.white,
+                                                        ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          item.localizedSubtitle(isUrdu),
+                                          style: isUrdu
+                                              ? GoogleFonts.notoNastaliqUrdu(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w500,
+                                                  color: const Color(0xFF2C3E2D),
+                                                  height: 1.4,
+                                                  shadows: [
+                                                    Shadow(
+                                                      color: Colors.white.withValues(alpha: 0.7),
+                                                      blurRadius: 4,
+                                                    ),
+                                                  ],
+                                                )
+                                              : GoogleFonts.plusJakartaSans(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w500,
+                                                  color: const Color(0xFF2C3E2D),
+                                                  shadows: [
+                                                    Shadow(
+                                                      color: Colors.white.withValues(alpha: 0.7),
+                                                      blurRadius: 4,
+                                                    ),
+                                                  ],
+                                                ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          item.contactValue,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: primaryColor,
+                                            shadows: [
+                                              Shadow(
+                                                color: Colors.white.withValues(alpha: 0.7),
+                                                blurRadius: 4,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+
+                                  // Action button
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: primaryColor,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      elevation: 2,
+                                      shadowColor: Colors.black.withValues(alpha: 0.2),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                    ),
+                                    onPressed: () => _triggerContactAction(item),
+                                    child: Text(
+                                      item.isSms ? (isUrdu ? "میسج" : "SMS") : (isUrdu ? "کال" : "Call"),
+                                      style: isUrdu
+                                          ? GoogleFonts.notoNastaliqUrdu(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              height: 1.3,
+                                            )
+                                          : GoogleFonts.plusJakartaSans(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],
                   ),
                 ),
-
-                // Category Filter Chips
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    child: Row(
-                      children: [
-                        _buildFilterChip("All Helplines", 0),
-                        const SizedBox(width: 8),
-                        _buildFilterChip("Maternal & Mental Health", 1),
-                        const SizedBox(width: 8),
-                        _buildFilterChip("First Responders", 2),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 6),
-
-                // Scrollable List of Helplines (No white boxes, background completely visible)
-                Expanded(
-                  child: ListView.separated(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
-                    itemCount: contacts.length,
-                    separatorBuilder: (context, index) => Divider(
-                      height: 22,
-                      thickness: 0.8,
-                      color: const Color(0xFF2C3E2D).withValues(alpha: 0.18),
-                    ),
-                    itemBuilder: (context, index) {
-                      final item = contacts[index];
-                      final isMaternal = item.category == "Maternal Crisis";
-                      final primaryColor = isMaternal ? const Color(0xFF2C3E2D) : const Color(0xFFB32631);
-
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            // Icon container (clean subtle circle, no heavy box)
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.50),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: primaryColor.withValues(alpha: 0.35),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Icon(item.icon, color: primaryColor, size: 22),
-                            ),
-                            const SizedBox(width: 14),
-
-                            // Text details with subtle drop shadow for crisp legibility over nature art
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          item.title,
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 14.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: const Color(0xFF1E2D20),
-                                            shadows: [
-                                              Shadow(
-                                                color: Colors.white.withValues(alpha: 0.8),
-                                                blurRadius: 6,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      if (item.is24x7)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFF2C3E2D).withValues(alpha: 0.85),
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                          child: Text(
-                                            "24/7",
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 9.5,
-                                              fontWeight: FontWeight.w800,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    item.subtitle,
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      color: const Color(0xFF2C3E2D),
-                                      shadows: [
-                                        Shadow(
-                                          color: Colors.white.withValues(alpha: 0.7),
-                                          blurRadius: 4,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    item.contactValue,
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: primaryColor,
-                                      shadows: [
-                                        Shadow(
-                                          color: Colors.white.withValues(alpha: 0.7),
-                                          blurRadius: 4,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-
-                            // Action button
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: primaryColor,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                elevation: 2,
-                                shadowColor: Colors.black.withValues(alpha: 0.2),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                              ),
-                              onPressed: () => _triggerContactAction(item),
-                              child: Text(
-                                item.isSms ? "SMS" : "Call",
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
               ],
             ),
           ),
-        ],
-      ),
-    ),
-  );
-}
+        );
+      },
+    );
+  }
 
-  Widget _buildFilterChip(String label, int index) {
+  Widget _buildFilterChip(String label, int index, {bool isUrdu = false}) {
     final isSelected = _activeCategoryIndex == index;
     return GestureDetector(
       onTap: () => setState(() => _activeCategoryIndex = index),
@@ -789,11 +920,18 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
         ),
         child: Text(
           label,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-            color: isSelected ? Colors.white : const Color(0xFF1E2D20),
-          ),
+          style: isUrdu
+              ? GoogleFonts.notoNastaliqUrdu(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                  color: isSelected ? Colors.white : const Color(0xFF1E2D20),
+                  height: 1.4,
+                )
+              : GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                  color: isSelected ? Colors.white : const Color(0xFF1E2D20),
+                ),
         ),
       ),
     );
