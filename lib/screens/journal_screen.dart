@@ -1,25 +1,12 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'home_dashboard_screen.dart';
+import '../models/journal_entry.dart';
 import '../services/app_language_service.dart';
+import '../services/journal_service.dart';
 import '../widgets/language_toggle_pill.dart';
-
-class JournalEntry {
-  final DateTime dateTime;
-  final String dateStr;
-  final String content;
-  final String leafAsset;
-  final String mood; // e.g. "Gratitude", "Joy", "Peace", "Reflection"
-
-  JournalEntry({
-    DateTime? dateTime,
-    required this.dateStr,
-    required this.content,
-    required this.leafAsset,
-    required this.mood,
-  }) : dateTime = dateTime ?? DateTime.now();
-}
 
 class JournalScreen extends StatefulWidget {
   const JournalScreen({super.key});
@@ -44,7 +31,36 @@ class _JournalScreenState extends State<JournalScreen> {
     Point(0.677, 0.525), // 12. IR (2)
   ];
 
-  final List<JournalEntry> _entries = [];
+  List<JournalEntry> _entries = [];
+  StreamSubscription<List<JournalEntry>>? _journalSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadEntries();
+  }
+
+  @override
+  void dispose() {
+    _journalSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadEntries() async {
+    final loaded = await JournalService.instance.getEntries();
+    if (mounted) {
+      setState(() {
+        _entries = List.from(loaded);
+      });
+    }
+    _journalSub = JournalService.instance.entriesStream.listen((updated) {
+      if (mounted) {
+        setState(() {
+          _entries = List.from(updated);
+        });
+      }
+    });
+  }
 
   void _navigateBackToHome() {
     if (Navigator.of(context).canPop()) {
@@ -737,48 +753,53 @@ class _JournalScreenState extends State<JournalScreen> {
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
                         if (entryController.text.trim().isEmpty) return;
 
-                        setState(() {
-                          _entries.add(
-                            JournalEntry(
-                              dateTime: selectedDate,
-                              dateStr: _formatJournalDate(selectedDate, isUrdu),
-                              content: entryController.text.trim(),
-                              leafAsset: selectedAsset,
-                              mood: selectedMood,
+                        final newEntry = JournalEntry(
+                          createdAt: selectedDate,
+                          dateStr: _formatJournalDate(selectedDate, isUrdu),
+                          content: entryController.text.trim(),
+                          leafAsset: selectedAsset,
+                          mood: selectedMood,
+                        );
+
+                        await JournalService.instance.saveEntry(newEntry);
+                        if (mounted) {
+                          setState(() {
+                            _entries = List.from(JournalService.instance.currentEntries);
+                          });
+                        }
+
+                        if (context.mounted) {
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              width: 340,
+                              backgroundColor: const Color(0xFF2C3E2D),
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              content: Text(
+                                isUrdu
+                                    ? "آپ کے یادوں کے درخت پر ایک نیا خوبصورت پتہ اگ آیا ہے! 🌿"
+                                    : "A new leaf has grown on your memory tree! 🌿",
+                                style: isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 11.5,
+                                        height: 1.3,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                              ),
                             ),
                           );
-                        });
-
-                        Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFF2C3E2D),
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            content: Text(
-                              isUrdu
-                                  ? "آپ کے یادوں کے درخت پر ایک نیا خوبصورت پتہ اگ آیا ہے! 🌿"
-                                  : "A new leaf has grown on your memory tree! 🌿",
-                              style: isUrdu
-                                  ? GoogleFonts.notoNastaliqUrdu(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 11.5,
-                                      height: 1.3,
-                                    )
-                                  : GoogleFonts.plusJakartaSans(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                            ),
-                          ),
-                        );
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2C3E2D),

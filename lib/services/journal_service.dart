@@ -1,40 +1,137 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/journal_entry.dart';
 
+/// Offline-first Journal Service for Maternal Reflections
+/// Maintains persistent memories in SharedPreferences and syncs to Firestore.
 class JournalService {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  JournalService._();
+  static final JournalService instance = JournalService._();
+  factory JournalService() => instance;
 
-  Future<void> saveEntry(JournalEntry entry) async {
-    final User? user = _auth.currentUser;
-    if (user == null) {
-      throw Exception('unauthenticated');
+  static const String _prefsKeyJournal = 'nurture_journal_entries';
+
+  final List<JournalEntry> _memoryEntries = [];
+  bool _isLoaded = false;
+
+  List<JournalEntry> get currentEntries => List.unmodifiable(_memoryEntries);
+
+  final StreamController<List<JournalEntry>> _entriesController =
+      StreamController<List<JournalEntry>>.broadcast();
+
+  Stream<List<JournalEntry>> get entriesStream => _entriesController.stream;
+
+  FirebaseAuth? get _auth {
+    try {
+      if (Firebase.apps.isNotEmpty) return FirebaseAuth.instance;
+    } catch (_) {}
+    return null;
+  }
+
+  FirebaseFirestore? get _firestore {
+    try {
+      if (Firebase.apps.isNotEmpty) return FirebaseFirestore.instance;
+    } catch (_) {}
+    return null;
+  }
+
+  Future<List<JournalEntry>> getEntries() async {
+    if (!_isLoaded) {
+      await loadEntries();
+    }
+    return List.unmodifiable(_memoryEntries);
+  }
+
+  Future<void> loadEntries() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonStr = prefs.getString(_prefsKeyJournal);
+      if (jsonStr != null && jsonStr.isNotEmpty) {
+        final List<dynamic> decoded = jsonDecode(jsonStr);
+        _memoryEntries.clear();
+        for (final item in decoded) {
+          if (item is Map<String, dynamic>) {
+            _memoryEntries.add(JournalEntry.fromMap(item));
+          } else if (item is Map) {
+            _memoryEntries.add(JournalEntry.fromMap(Map<String, dynamic>.from(item)));
+          }
+        }
+      }
+      _isLoaded = true;
+      _entriesController.add(List.unmodifiable(_memoryEntries));
+    } catch (e) {
+      debugPrint('[JournalService] Load entries error: $e');
     }
 
-    await _firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('journal_entries')
-        .add(entry.toMap());
+    // Background sync with Firestore if authenticated
+    try {
+      final user = _auth?.currentUser;
+      if (user != null && _firestore != null) {
+        final snap = await _firestore!
+            .collection('users')
+            .doc(user.uid)
+            .collection('journal_entries')
+            .orderBy('createdAt', descending: false)
+            .get();
+        if (snap.docs.isNotEmpty) {
+          final firestoreEntries = snap.docs.map((doc) => JournalEntry.fromFirestore(doc)).toList();
+          if (firestoreEntries.isNotEmpty) {
+            _memoryEntries.clear();
+            _memoryEntries.addAll(firestoreEntries);
+            await _saveToPrefs();
+            _entriesController.add(List.unmodifiable(_memoryEntries));
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('[JournalService] Firestore sync error: $e');
+    }
+  }
+
+  Future<void> saveEntry(JournalEntry entry) async {
+    // 1. Immediately store in-memory so UI updates instantly
+    _memoryEntries.add(entry);
+    _isLoaded = true;
+    _entriesController.add(List.unmodifiable(_memoryEntries));
+
+    // 2. Persist to SharedPreferences (survives screen navigation, page refresh, app restart)
+    await _saveToPrefs();
+
+    // 3. Sync to Firestore in background
+    try {
+      final user = _auth?.currentUser;
+      if (user != null && _firestore != null) {
+        await _firestore!
+            .collection('users')
+            .doc(user.uid)
+            .collection('journal_entries')
+            .add({
+              ...entry.toMap(),
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+      }
+    } catch (e) {
+      debugPrint('[JournalService] Save Firestore error: $e');
+    }
+  }
+
+  Future<void> _saveToPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final data = _memoryEntries.map((e) => e.toMap()).toList();
+      await prefs.setString(_prefsKeyJournal, jsonEncode(data));
+    } catch (e) {
+      debugPrint('[JournalService] Save prefs error: $e');
+    }
   }
 
   Stream<List<JournalEntry>> getEntriesStream() {
-    final User? user = _auth.currentUser;
-    if (user == null) {
-      return Stream.value([]);
-    }
-
-    return _firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('journal_entries')
-        .orderBy('createdAt', descending: false)
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs
-          .map((doc) => JournalEntry.fromFirestore(doc))
-          .toList();
-    });
+    loadEntries();
+    return entriesStream;
   }
 }

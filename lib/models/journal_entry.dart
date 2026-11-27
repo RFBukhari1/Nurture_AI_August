@@ -14,28 +14,45 @@ class JournalEntry {
     required this.content,
     required this.leafAsset,
     required this.mood,
-    required this.createdAt,
-  });
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+
+  DateTime get dateTime => createdAt;
 
   Map<String, dynamic> toMap() {
     return {
+      if (id != null) 'id': id,
       'dateStr': dateStr,
       'content': content,
       'leafAsset': leafAsset,
       'mood': mood,
-      'createdAt': FieldValue.serverTimestamp(),
+      'createdAt': createdAt.toIso8601String(),
     };
   }
 
-  factory JournalEntry.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+  factory JournalEntry.fromMap(Map<String, dynamic> data) {
+    DateTime parsedDate;
+    final rawCreated = data['createdAt'];
+    if (rawCreated is String) {
+      parsedDate = DateTime.tryParse(rawCreated) ?? DateTime.now();
+    } else if (rawCreated is Timestamp) {
+      parsedDate = rawCreated.toDate();
+    } else {
+      parsedDate = DateTime.now();
+    }
+
     return JournalEntry(
-      id: doc.id,
+      id: data['id'] as String?,
       dateStr: data['dateStr'] as String? ?? '',
       content: data['content'] as String? ?? '',
       leafAsset: data['leafAsset'] as String? ?? 'assets/images/leaf_green_1.png',
       mood: data['mood'] as String? ?? 'Neutral / Okay',
-      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      createdAt: parsedDate,
     );
+  }
+
+  factory JournalEntry.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return JournalEntry.fromMap({...data, 'id': doc.id});
   }
 }
