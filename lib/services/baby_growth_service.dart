@@ -16,7 +16,8 @@ class BabyGrowthService {
   BabyGrowthService._privateConstructor() {
     _initAndSeed();
   }
-  static final BabyGrowthService instance = BabyGrowthService._privateConstructor();
+  static final BabyGrowthService instance =
+      BabyGrowthService._privateConstructor();
 
   final BabyRepository _repository = LocalBabyRepository();
 
@@ -55,10 +56,14 @@ class BabyGrowthService {
       return true;
     }
     // Check known dummy seed values (e.g. Month 7 with 8.2 kg and 70.8 cm or Month 0 with 3.4 kg)
-    if (r.month == 7 && (r.weightKg - 8.2).abs() < 0.05 && (r.lengthCm - 70.8).abs() < 0.5) {
+    if (r.month == 7 &&
+        (r.weightKg - 8.2).abs() < 0.05 &&
+        (r.lengthCm - 70.8).abs() < 0.5) {
       return true;
     }
-    if (r.month == 0 && (r.weightKg - 3.4).abs() < 0.05 && (r.lengthCm - 50.2).abs() < 0.5) {
+    if (r.month == 0 &&
+        (r.weightKg - 3.4).abs() < 0.05 &&
+        (r.lengthCm - 50.2).abs() < 0.5) {
       return true;
     }
     return false;
@@ -134,11 +139,17 @@ class BabyGrowthService {
   }
 
   CollectionReference<Map<String, dynamic>>? _growthCollection(String uid) {
-    return _firestore?.collection('users').doc(uid).collection('growth_records');
+    return _firestore
+        ?.collection('users')
+        .doc(uid)
+        .collection('growth_records');
   }
 
   CollectionReference<Map<String, dynamic>>? _feedingCollection(String uid) {
-    return _firestore?.collection('users').doc(uid).collection('feeding_sessions');
+    return _firestore
+        ?.collection('users')
+        .doc(uid)
+        .collection('feeding_sessions');
   }
 
   bool _isSeeded = false;
@@ -161,7 +172,11 @@ class BabyGrowthService {
       if (rawGrowth != null && rawGrowth.isNotEmpty) {
         final decoded = jsonDecode(rawGrowth) as List<dynamic>;
         final list = decoded
-            .map((item) => BabyGrowthRecord.fromMap(Map<String, dynamic>.from(item as Map)))
+            .map(
+              (item) => BabyGrowthRecord.fromMap(
+                Map<String, dynamic>.from(item as Map),
+              ),
+            )
             .where((r) => !isDummyRecord(r))
             .toList();
         _memoryRecords.clear();
@@ -175,7 +190,11 @@ class BabyGrowthService {
       if (rawFeed != null && rawFeed.isNotEmpty) {
         final decoded = jsonDecode(rawFeed) as List<dynamic>;
         final list = decoded
-            .map((item) => FeedingSession.fromMap(Map<String, dynamic>.from(item as Map)))
+            .map(
+              (item) => FeedingSession.fromMap(
+                Map<String, dynamic>.from(item as Map),
+              ),
+            )
             .where((s) => !isDummyFeedingSession(s))
             .toList();
         _memorySessions.clear();
@@ -187,7 +206,7 @@ class BabyGrowthService {
       // 3. Best-effort SQLite load & purge
       try {
         if (_repository is LocalBabyRepository) {
-          await (_repository as LocalBabyRepository).wipeDummyRecords();
+          await (_repository).wipeDummyRecords();
         }
         final records = await _repository.getGrowthRecords(userId: _currentUid);
         for (final r in records) {
@@ -197,7 +216,8 @@ class BabyGrowthService {
         }
         final feeds = await _repository.getFeedingSessions(userId: _currentUid);
         for (final f in feeds) {
-          if (!isDummyFeedingSession(f) && !_memorySessions.any((m) => m.id == f.id)) {
+          if (!isDummyFeedingSession(f) &&
+              !_memorySessions.any((m) => m.id == f.id)) {
             _memorySessions.add(f);
           }
         }
@@ -263,24 +283,30 @@ class BabyGrowthService {
       _growthCollection(uid)
           ?.orderBy('date', descending: true)
           .snapshots()
-          .listen((snapshot) async {
-        for (final doc in snapshot.docs) {
-          final cloudRec = BabyGrowthRecord.fromFirestore(doc.data(), doc.id);
-          if (isDummyRecord(cloudRec)) {
-            unawaited(doc.reference.delete().catchError((_) {}));
-            continue;
-          }
-          _memoryRecords.removeWhere((r) => r.id == cloudRec.id);
-          _memoryRecords.add(cloudRec);
-          _memoryRecords.sort((a, b) => a.month.compareTo(b.month));
-          await _repository.saveGrowthRecord(cloudRec);
-        }
-        _memoryRecords.removeWhere(isDummyRecord);
-        _saveRecordsToPrefs();
-        _growthController.add(List.from(_memoryRecords));
-      }, onError: (e) {
-        debugPrint('[BabyGrowthService] Cloud growth stream error: $e');
-      });
+          .listen(
+            (snapshot) async {
+              for (final doc in snapshot.docs) {
+                final cloudRec = BabyGrowthRecord.fromFirestore(
+                  doc.data(),
+                  doc.id,
+                );
+                if (isDummyRecord(cloudRec)) {
+                  unawaited(doc.reference.delete().catchError((_) {}));
+                  continue;
+                }
+                _memoryRecords.removeWhere((r) => r.id == cloudRec.id);
+                _memoryRecords.add(cloudRec);
+                _memoryRecords.sort((a, b) => a.month.compareTo(b.month));
+                await _repository.saveGrowthRecord(cloudRec);
+              }
+              _memoryRecords.removeWhere(isDummyRecord);
+              _saveRecordsToPrefs();
+              _growthController.add(List.from(_memoryRecords));
+            },
+            onError: (e) {
+              debugPrint('[BabyGrowthService] Cloud growth stream error: $e');
+            },
+          );
     }
 
     return _growthController.stream;
@@ -362,7 +388,9 @@ class BabyGrowthService {
     // 2. Best-effort SQLite & Firestore sync
     _repository.saveGrowthRecord(record).catchError((_) {});
     if (uid != null) {
-      _growthCollection(uid)?.doc(recordId).set(record.toFirestore()).catchError((_) {});
+      _growthCollection(
+        uid,
+      )?.doc(recordId).set(record.toFirestore()).catchError((_) {});
     }
 
     return record;
@@ -380,12 +408,11 @@ class BabyGrowthService {
     if (uid != null) {
       final col = _growthCollection(uid);
       if (col != null) {
-        unawaited(col
-            .doc(recordId)
-            .delete()
-            .catchError((e) {
-          debugPrint('[BabyGrowthService] Background delete error: $e');
-        }));
+        unawaited(
+          col.doc(recordId).delete().catchError((e) {
+            debugPrint('[BabyGrowthService] Background delete error: $e');
+          }),
+        );
       }
     }
   }
@@ -438,12 +465,11 @@ class BabyGrowthService {
     if (uid != null) {
       final col = _feedingCollection(uid);
       if (col != null) {
-        unawaited(col
-            .doc(session.id)
-            .set(session.toMap())
-            .catchError((e) {
-          debugPrint('[BabyGrowthService] Cloud feeding sync error: $e');
-        }));
+        unawaited(
+          col.doc(session.id).set(session.toMap()).catchError((e) {
+            debugPrint('[BabyGrowthService] Cloud feeding sync error: $e');
+          }),
+        );
       }
     }
   }
@@ -458,12 +484,11 @@ class BabyGrowthService {
     if (uid != null) {
       final col = _feedingCollection(uid);
       if (col != null) {
-        unawaited(col
-            .doc(sessionId)
-            .delete()
-            .catchError((e) {
-          debugPrint('[BabyGrowthService] Cloud feeding delete error: $e');
-        }));
+        unawaited(
+          col.doc(sessionId).delete().catchError((e) {
+            debugPrint('[BabyGrowthService] Cloud feeding delete error: $e');
+          }),
+        );
       }
     }
   }
@@ -472,7 +497,9 @@ class BabyGrowthService {
   // PART 3: GROWTH CALCULATIONS & TRENDS
   // ===========================================================================
 
-  GrowthCalculationResult calculateGrowthMetrics(List<BabyGrowthRecord> records) {
+  GrowthCalculationResult calculateGrowthMetrics(
+    List<BabyGrowthRecord> records,
+  ) {
     if (records.isEmpty) {
       return GrowthCalculationResult.empty();
     }
@@ -484,9 +511,15 @@ class BabyGrowthService {
     final latest = sorted.last;
     final previous = sorted.length >= 2 ? sorted[sorted.length - 2] : null;
 
-    final weightChange = previous != null ? (latest.weightKg - previous.weightKg) : 0.0;
-    final lengthChange = previous != null ? (latest.lengthCm - previous.lengthCm) : 0.0;
-    final headChange = previous != null ? (latest.headCircumferenceCm - previous.headCircumferenceCm) : 0.0;
+    final weightChange = previous != null
+        ? (latest.weightKg - previous.weightKg)
+        : 0.0;
+    final lengthChange = previous != null
+        ? (latest.lengthCm - previous.lengthCm)
+        : 0.0;
+    final headChange = previous != null
+        ? (latest.headCircumferenceCm - previous.headCircumferenceCm)
+        : 0.0;
 
     return GrowthCalculationResult(
       currentWeightKg: latest.weightKg,

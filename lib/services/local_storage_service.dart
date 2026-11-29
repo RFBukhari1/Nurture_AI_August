@@ -1,7 +1,5 @@
-﻿import 'dart:async';
-import 'dart:convert';
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/baby_tracking_models.dart';
 import '../models/companion_message.dart';
 import '../models/epds_assessment.dart';
+import '../models/initial_questionnaire_result.dart';
 import '../models/medicine_model.dart';
 import '../models/personal_contact.dart';
 import '../models/user_model.dart';
@@ -59,7 +58,8 @@ class PendingSyncItem {
     final map = Map<String, dynamic>.from(raw);
     DateTime parsedTime = DateTime.now();
     if (map['createdAt'] != null) {
-      parsedTime = DateTime.tryParse(map['createdAt'].toString()) ?? DateTime.now();
+      parsedTime =
+          DateTime.tryParse(map['createdAt'].toString()) ?? DateTime.now();
     }
     return PendingSyncItem(
       id: map['id'] as String? ?? '',
@@ -88,7 +88,8 @@ class PendingSyncItem {
 /// - Firestore remains the permanent cloud source of truth.
 class LocalStorageService {
   LocalStorageService._privateConstructor();
-  static final LocalStorageService instance = LocalStorageService._privateConstructor();
+  static final LocalStorageService instance =
+      LocalStorageService._privateConstructor();
 
   bool _isInitialized = false;
   String? _activeUid;
@@ -102,6 +103,7 @@ class LocalStorageService {
   static const String boxBabyGrowth = 'baby_growth_records';
   static const String boxSafetyContacts = 'safety_contacts';
   static const String boxDashboardCache = 'dashboard_cache';
+  static const String boxInitialQuestionnaire = 'initial_questionnaire';
   static const String boxSyncMetadata = 'sync_metadata';
 
   // In-memory cache of currently open Hive boxes to avoid reopening
@@ -152,13 +154,19 @@ class LocalStorageService {
 
     // Generate new 32-byte secure key
     final newKey = Hive.generateSecureKey();
-    final hexStr = newKey.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final hexStr = newKey
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
     await prefs.setString(keyPrefName, hexStr);
     return newKey;
   }
 
   /// Opens a box for the given [uid], applying AES-256 encryption for sensitive boxes.
-  Future<Box<dynamic>> _openBox(String baseName, String uid, {bool encrypt = false}) async {
+  Future<Box<dynamic>> _openBox(
+    String baseName,
+    String uid, {
+    bool encrypt = false,
+  }) async {
     if (!_isInitialized) {
       await initialize();
     }
@@ -183,15 +191,22 @@ class LocalStorageService {
           final cipherKey = await _getOrCreateUserCipherKey(uid);
           cipher = HiveAesCipher(cipherKey);
         } catch (e) {
-          debugPrint('[LocalStorageService] Cipher key generation fallback: $e');
+          debugPrint(
+            '[LocalStorageService] Cipher key generation fallback: $e',
+          );
         }
       }
 
-      final box = await Hive.openBox<dynamic>(boxName, encryptionCipher: cipher);
+      final box = await Hive.openBox<dynamic>(
+        boxName,
+        encryptionCipher: cipher,
+      );
       _openBoxes[boxName] = box;
       return box;
     } catch (e) {
-      debugPrint('[LocalStorageService] Could not open encrypted box $boxName, opening fallback: $e');
+      debugPrint(
+        '[LocalStorageService] Could not open encrypted box $boxName, opening fallback: $e',
+      );
       // If encryption failed or corrupted, open unencrypted or recover safely
       final box = await Hive.openBox<dynamic>(boxName);
       _openBoxes[boxName] = box;
@@ -205,12 +220,21 @@ class LocalStorageService {
     await Future.wait([
       _openBox(boxUserProfile, uid),
       _openBox(boxEpdsRecords, uid, encrypt: true), // Clinical data encrypted
-      _openBox(boxChatHistory, uid, encrypt: true), // Confidential chat encrypted
+      _openBox(
+        boxChatHistory,
+        uid,
+        encrypt: true,
+      ), // Confidential chat encrypted
       _openBox(boxMedicines, uid),
       _openBox(boxMedicineHistory, uid),
       _openBox(boxBabyGrowth, uid),
-      _openBox(boxSafetyContacts, uid, encrypt: true), // Emergency contacts encrypted
+      _openBox(
+        boxSafetyContacts,
+        uid,
+        encrypt: true,
+      ), // Emergency contacts encrypted
       _openBox(boxDashboardCache, uid),
+      _openBox(boxInitialQuestionnaire, uid, encrypt: true),
       _openBox(boxSyncMetadata, uid),
     ]);
     debugPrint('[LocalStorageService] All user boxes opened for UID: $uid');
@@ -220,7 +244,9 @@ class LocalStorageService {
   /// Protects against cross-user data leakage.
   Future<void> onUserSignOut(String uid) async {
     final prefix = '_$uid';
-    final keysToClose = _openBoxes.keys.where((k) => k.endsWith(prefix)).toList();
+    final keysToClose = _openBoxes.keys
+        .where((k) => k.endsWith(prefix))
+        .toList();
 
     for (final key in keysToClose) {
       try {
@@ -235,7 +261,9 @@ class LocalStorageService {
     if (_activeUid == uid) {
       _activeUid = null;
     }
-    debugPrint('[LocalStorageService] Closed all boxes for UID: $uid on logout.');
+    debugPrint(
+      '[LocalStorageService] Closed all boxes for UID: $uid on logout.',
+    );
   }
 
   /// Permanently deletes all local Hive boxes belonging to [uid].
@@ -250,6 +278,7 @@ class LocalStorageService {
       boxBabyGrowth,
       boxSafetyContacts,
       boxDashboardCache,
+      boxInitialQuestionnaire,
       boxSyncMetadata,
     ];
 
@@ -276,7 +305,9 @@ class LocalStorageService {
       await prefs.remove('nurture_hive_cipher_$uid');
     } catch (_) {}
 
-    debugPrint('[LocalStorageService] Permanently cleared all local cache for UID: $uid');
+    debugPrint(
+      '[LocalStorageService] Permanently cleared all local cache for UID: $uid',
+    );
   }
 
   /// Checks if any cached data exists locally for [uid].
@@ -288,6 +319,8 @@ class LocalStorageService {
       if (epdsBox.isNotEmpty) return true;
       final medsBox = await _openBox(boxMedicines, uid);
       if (medsBox.isNotEmpty) return true;
+      final qBox = await _openBox(boxInitialQuestionnaire, uid, encrypt: true);
+      if (qBox.isNotEmpty) return true;
     } catch (_) {}
     return false;
   }
@@ -342,7 +375,10 @@ class LocalStorageService {
   }
 
   /// Sets whether the user has completed the Initial Questionnaire.
-  Future<void> setInitialQuestionnaireCompleted(String uid, {bool completed = true}) async {
+  Future<void> setInitialQuestionnaireCompleted(
+    String uid, {
+    bool completed = true,
+  }) async {
     final box = await _openBox(boxUserProfile, uid);
     await box.put('has_completed_initial_questionnaire', completed);
     final prefs = await SharedPreferences.getInstance();
@@ -366,6 +402,43 @@ class LocalStorageService {
     }
   }
 
+  /// Caches the user's Initial Questionnaire result in an encrypted, UID-isolated Hive box.
+  Future<void> saveInitialQuestionnaireResult(
+    String uid,
+    InitialQuestionnaireResult result,
+  ) async {
+    if (!_isInitialized) return;
+    final box = await _openBox(boxInitialQuestionnaire, uid, encrypt: true);
+    final jsonMap = result.toJson();
+    await box.put('latest', jsonMap);
+    await box.put(result.questionnaireId, jsonMap);
+    await setInitialQuestionnaireCompleted(uid, completed: true);
+  }
+
+  /// Retrieves the cached Initial Questionnaire result for [uid] from Hive.
+  Future<InitialQuestionnaireResult?> getCachedInitialQuestionnaireResult(
+    String uid,
+  ) async {
+    if (!_isInitialized) return null;
+    try {
+      final box = await _openBox(boxInitialQuestionnaire, uid, encrypt: true);
+      final raw = box.get('latest');
+      if (raw is! Map) return null;
+      final parsed = InitialQuestionnaireResult.fromJson(raw);
+      if (parsed.userId != null &&
+          parsed.userId!.isNotEmpty &&
+          parsed.userId != uid) {
+        return null;
+      }
+      return parsed;
+    } catch (e) {
+      debugPrint(
+        '[LocalStorageService] Error reading cached initial questionnaire: $e',
+      );
+      return null;
+    }
+  }
+
   Future<UserModel?> getCachedUserProfile(String uid) async {
     try {
       final box = await _openBox(boxUserProfile, uid);
@@ -378,8 +451,12 @@ class LocalStorageService {
         email: map['email'] as String?,
         phoneNumber: map['phoneNumber'] as String?,
         authMethod: map['authMethod'] as String? ?? 'email',
-        createdAt: DateTime.tryParse(map['createdAt']?.toString() ?? '') ?? DateTime.now(),
-        updatedAt: DateTime.tryParse(map['updatedAt']?.toString() ?? '') ?? DateTime.now(),
+        createdAt:
+            DateTime.tryParse(map['createdAt']?.toString() ?? '') ??
+            DateTime.now(),
+        updatedAt:
+            DateTime.tryParse(map['updatedAt']?.toString() ?? '') ??
+            DateTime.now(),
       );
     } catch (e) {
       debugPrint('[LocalStorageService] Error reading cached user profile: $e');
@@ -391,7 +468,10 @@ class LocalStorageService {
   // 3b. NOTIFICATION PREFERENCES CACHE
   // ===========================================================================
 
-  Future<void> saveNotificationPreferences(String uid, NotificationPreferences prefs) async {
+  Future<void> saveNotificationPreferences(
+    String uid,
+    NotificationPreferences prefs,
+  ) async {
     final box = await _openBox(boxUserProfile, uid);
     await box.put('notification_preferences', prefs.toMap());
   }
@@ -404,7 +484,9 @@ class LocalStorageService {
         return NotificationPreferences.fromMap(raw);
       }
     } catch (e) {
-      debugPrint('[LocalStorageService] Error reading notification preferences: $e');
+      debugPrint(
+        '[LocalStorageService] Error reading notification preferences: $e',
+      );
     }
     return NotificationPreferences.defaults();
   }
@@ -427,7 +509,10 @@ class LocalStorageService {
   // 4. EPDS ASSESSMENTS CACHE
   // ===========================================================================
 
-  Future<void> saveEpdsAssessments(String uid, List<EpdsAssessment> assessments) async {
+  Future<void> saveEpdsAssessments(
+    String uid,
+    List<EpdsAssessment> assessments,
+  ) async {
     final box = await _openBox(boxEpdsRecords, uid, encrypt: true);
     final batch = <String, dynamic>{};
     for (final item in assessments) {
@@ -436,7 +521,10 @@ class LocalStorageService {
     await box.putAll(batch);
   }
 
-  Future<void> saveSingleEpdsAssessment(String uid, EpdsAssessment assessment) async {
+  Future<void> saveSingleEpdsAssessment(
+    String uid,
+    EpdsAssessment assessment,
+  ) async {
     final box = await _openBox(boxEpdsRecords, uid, encrypt: true);
     await box.put(assessment.assessmentId, assessment.toJson());
   }
@@ -453,7 +541,9 @@ class LocalStorageService {
       list.sort((a, b) => b.completedAt.compareTo(a.completedAt));
       return list;
     } catch (e) {
-      debugPrint('[LocalStorageService] Error reading cached EPDS assessments: $e');
+      debugPrint(
+        '[LocalStorageService] Error reading cached EPDS assessments: $e',
+      );
       return [];
     }
   }
@@ -467,7 +557,10 @@ class LocalStorageService {
   // 5. COMPANION CHAT HISTORY CACHE
   // ===========================================================================
 
-  Future<void> saveChatMessages(String uid, List<CompanionMessage> messages) async {
+  Future<void> saveChatMessages(
+    String uid,
+    List<CompanionMessage> messages,
+  ) async {
     final box = await _openBox(boxChatHistory, uid, encrypt: true);
     for (final msg in messages) {
       final key = msg.id ?? 'msg_${msg.createdAt.millisecondsSinceEpoch}';
@@ -481,7 +574,10 @@ class LocalStorageService {
     }
   }
 
-  Future<void> saveSingleChatMessage(String uid, CompanionMessage message) async {
+  Future<void> saveSingleChatMessage(
+    String uid,
+    CompanionMessage message,
+  ) async {
     final box = await _openBox(boxChatHistory, uid, encrypt: true);
     final key = message.id ?? 'msg_${message.createdAt.millisecondsSinceEpoch}';
     await box.put(key, {
@@ -500,19 +596,25 @@ class LocalStorageService {
       for (final raw in box.values) {
         if (raw is Map) {
           final m = Map<String, dynamic>.from(raw);
-          list.add(CompanionMessage(
-            id: m['id'] as String?,
-            text: m['text'] as String? ?? '',
-            role: m['role'] as String? ?? 'assistant',
-            createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
-            status: m['status'] as String?,
-          ));
+          list.add(
+            CompanionMessage(
+              id: m['id'] as String?,
+              text: m['text'] as String? ?? '',
+              role: m['role'] as String? ?? 'assistant',
+              createdAt:
+                  DateTime.tryParse(m['createdAt']?.toString() ?? '') ??
+                  DateTime.now(),
+              status: m['status'] as String?,
+            ),
+          );
         }
       }
       list.sort((a, b) => a.createdAt.compareTo(b.createdAt));
       return list;
     } catch (e) {
-      debugPrint('[LocalStorageService] Error reading cached chat messages: $e');
+      debugPrint(
+        '[LocalStorageService] Error reading cached chat messages: $e',
+      );
       return [];
     }
   }
@@ -580,26 +682,35 @@ class LocalStorageService {
         if (raw is Map) {
           final m = Map<String, dynamic>.from(raw);
           final rawTimes = m['scheduledTimes'];
-          final times = (rawTimes is List) ? rawTimes.map((e) => e.toString()).toList() : ['08:00 AM'];
+          final times = (rawTimes is List)
+              ? rawTimes.map((e) => e.toString()).toList()
+              : ['08:00 AM'];
           final now = DateTime.now();
 
-          list.add(MedicineModel(
-            medicineId: m['medicineId'] as String? ?? '',
-            userId: uid,
-            name: m['name'] as String? ?? '',
-            dosage: m['dosage'] as String? ?? '1',
-            unit: m['unit'] as String? ?? 'tablet',
-            frequency: m['frequency'] as String? ?? 'Once daily',
-            timing: m['timing'] as String? ?? 'After breakfast',
-            scheduledTimes: times,
-            startDate: DateTime.tryParse(m['startDate']?.toString() ?? '') ?? now,
-            endDate: m['endDate'] != null ? DateTime.tryParse(m['endDate'].toString()) : null,
-            notes: m['notes'] as String? ?? '',
-            iconType: m['iconType'] as String? ?? 'pillBottle',
-            isActive: m['isActive'] as bool? ?? true,
-            createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? now,
-            updatedAt: DateTime.tryParse(m['updatedAt']?.toString() ?? '') ?? now,
-          ));
+          list.add(
+            MedicineModel(
+              medicineId: m['medicineId'] as String? ?? '',
+              userId: uid,
+              name: m['name'] as String? ?? '',
+              dosage: m['dosage'] as String? ?? '1',
+              unit: m['unit'] as String? ?? 'tablet',
+              frequency: m['frequency'] as String? ?? 'Once daily',
+              timing: m['timing'] as String? ?? 'After breakfast',
+              scheduledTimes: times,
+              startDate:
+                  DateTime.tryParse(m['startDate']?.toString() ?? '') ?? now,
+              endDate: m['endDate'] != null
+                  ? DateTime.tryParse(m['endDate'].toString())
+                  : null,
+              notes: m['notes'] as String? ?? '',
+              iconType: m['iconType'] as String? ?? 'pillBottle',
+              isActive: m['isActive'] as bool? ?? true,
+              createdAt:
+                  DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? now,
+              updatedAt:
+                  DateTime.tryParse(m['updatedAt']?.toString() ?? '') ?? now,
+            ),
+          );
         }
       }
       list.sort((a, b) => a.name.compareTo(b.name));
@@ -610,7 +721,10 @@ class LocalStorageService {
     }
   }
 
-  Future<void> saveMedicineHistory(String uid, List<MedicineHistoryEntry> entries) async {
+  Future<void> saveMedicineHistory(
+    String uid,
+    List<MedicineHistoryEntry> entries,
+  ) async {
     final box = await _openBox(boxMedicineHistory, uid);
     final batch = <String, dynamic>{};
     for (final e in entries) {
@@ -631,7 +745,10 @@ class LocalStorageService {
     await box.putAll(batch);
   }
 
-  Future<void> saveSingleMedicineHistory(String uid, MedicineHistoryEntry e) async {
+  Future<void> saveSingleMedicineHistory(
+    String uid,
+    MedicineHistoryEntry e,
+  ) async {
     final box = await _openBox(boxMedicineHistory, uid);
     await box.put(e.historyId, {
       'historyId': e.historyId,
@@ -648,7 +765,9 @@ class LocalStorageService {
     });
   }
 
-  Future<List<MedicineHistoryEntry>> getCachedMedicineHistory(String uid) async {
+  Future<List<MedicineHistoryEntry>> getCachedMedicineHistory(
+    String uid,
+  ) async {
     try {
       final box = await _openBox(boxMedicineHistory, uid);
       final list = <MedicineHistoryEntry>[];
@@ -663,24 +782,31 @@ class LocalStorageService {
             orElse: () => DoseStatus.taken,
           );
 
-          list.add(MedicineHistoryEntry(
-            historyId: m['historyId'] as String? ?? '',
-            userId: uid,
-            medicineId: m['medicineId'] as String? ?? '',
-            medicineName: m['medicineName'] as String? ?? '',
-            scheduledDateStr: m['scheduledDateStr'] as String? ?? '',
-            scheduledTime: m['scheduledTime'] as String? ?? '',
-            status: status,
-            takenAt: m['takenAt'] != null ? DateTime.tryParse(m['takenAt'].toString()) : null,
-            notes: m['notes'] as String? ?? '',
-            iconType: m['iconType'] as String? ?? 'pillBottle',
-            createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? now,
-          ));
+          list.add(
+            MedicineHistoryEntry(
+              historyId: m['historyId'] as String? ?? '',
+              userId: uid,
+              medicineId: m['medicineId'] as String? ?? '',
+              medicineName: m['medicineName'] as String? ?? '',
+              scheduledDateStr: m['scheduledDateStr'] as String? ?? '',
+              scheduledTime: m['scheduledTime'] as String? ?? '',
+              status: status,
+              takenAt: m['takenAt'] != null
+                  ? DateTime.tryParse(m['takenAt'].toString())
+                  : null,
+              notes: m['notes'] as String? ?? '',
+              iconType: m['iconType'] as String? ?? 'pillBottle',
+              createdAt:
+                  DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? now,
+            ),
+          );
         }
       }
       return list;
     } catch (e) {
-      debugPrint('[LocalStorageService] Error reading cached medicine history: $e');
+      debugPrint(
+        '[LocalStorageService] Error reading cached medicine history: $e',
+      );
       return [];
     }
   }
@@ -689,7 +815,10 @@ class LocalStorageService {
   // 7. BABY GROWTH RECORDS CACHE
   // ===========================================================================
 
-  Future<void> saveBabyGrowthRecords(String uid, List<BabyGrowthRecord> records) async {
+  Future<void> saveBabyGrowthRecords(
+    String uid,
+    List<BabyGrowthRecord> records,
+  ) async {
     final box = await _openBox(boxBabyGrowth, uid);
     final batch = <String, dynamic>{};
     for (final rec in records) {
@@ -707,7 +836,10 @@ class LocalStorageService {
     await box.putAll(batch);
   }
 
-  Future<void> saveSingleBabyGrowthRecord(String uid, BabyGrowthRecord rec) async {
+  Future<void> saveSingleBabyGrowthRecord(
+    String uid,
+    BabyGrowthRecord rec,
+  ) async {
     final box = await _openBox(boxBabyGrowth, uid);
     await box.put(rec.id, {
       'id': rec.id,
@@ -730,22 +862,27 @@ class LocalStorageService {
       for (final raw in box.values) {
         if (raw is Map) {
           final m = Map<String, dynamic>.from(raw);
-          list.add(BabyGrowthRecord(
-            id: m['id'] as String? ?? '',
-            userId: uid,
-            month: (m['month'] as num?)?.toInt() ?? 0,
-            date: DateTime.tryParse(m['date']?.toString() ?? '') ?? now,
-            weightKg: (m['weightKg'] as num?)?.toDouble() ?? 0.0,
-            lengthCm: (m['lengthCm'] as num?)?.toDouble() ?? 0.0,
-            headCircumferenceCm: (m['headCircumferenceCm'] as num?)?.toDouble() ?? 0.0,
-            notes: m['notes'] as String? ?? '',
-          ));
+          list.add(
+            BabyGrowthRecord(
+              id: m['id'] as String? ?? '',
+              userId: uid,
+              month: (m['month'] as num?)?.toInt() ?? 0,
+              date: DateTime.tryParse(m['date']?.toString() ?? '') ?? now,
+              weightKg: (m['weightKg'] as num?)?.toDouble() ?? 0.0,
+              lengthCm: (m['lengthCm'] as num?)?.toDouble() ?? 0.0,
+              headCircumferenceCm:
+                  (m['headCircumferenceCm'] as num?)?.toDouble() ?? 0.0,
+              notes: m['notes'] as String? ?? '',
+            ),
+          );
         }
       }
       list.sort((a, b) => b.month.compareTo(a.month));
       return list;
     } catch (e) {
-      debugPrint('[LocalStorageService] Error reading cached baby growth records: $e');
+      debugPrint(
+        '[LocalStorageService] Error reading cached baby growth records: $e',
+      );
       return [];
     }
   }
@@ -754,7 +891,10 @@ class LocalStorageService {
   // 8. PERSONAL SAFETY CONTACTS CACHE
   // ===========================================================================
 
-  Future<void> saveSafetyContacts(String uid, List<PersonalContact> contacts) async {
+  Future<void> saveSafetyContacts(
+    String uid,
+    List<PersonalContact> contacts,
+  ) async {
     final box = await _openBox(boxSafetyContacts, uid, encrypt: true);
     await box.clear();
     for (final c in contacts) {
@@ -769,9 +909,13 @@ class LocalStorageService {
     }
   }
 
-  Future<void> saveSingleSafetyContact(String uid, PersonalContact contact) async {
+  Future<void> saveSingleSafetyContact(
+    String uid,
+    PersonalContact contact,
+  ) async {
     final box = await _openBox(boxSafetyContacts, uid, encrypt: true);
-    final key = contact.id ?? 'contact_${contact.createdAt.millisecondsSinceEpoch}';
+    final key =
+        contact.id ?? 'contact_${contact.createdAt.millisecondsSinceEpoch}';
     await box.put(key, {
       'id': contact.id,
       'name': contact.name,
@@ -795,19 +939,24 @@ class LocalStorageService {
       for (final raw in box.values) {
         if (raw is Map) {
           final m = Map<String, dynamic>.from(raw);
-          list.add(PersonalContact(
-            id: m['id'] as String?,
-            name: m['name'] as String? ?? '',
-            relationship: m['relationship'] as String? ?? '',
-            phoneNumber: m['phoneNumber'] as String? ?? '',
-            createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? now,
-          ));
+          list.add(
+            PersonalContact(
+              id: m['id'] as String?,
+              name: m['name'] as String? ?? '',
+              relationship: m['relationship'] as String? ?? '',
+              phoneNumber: m['phoneNumber'] as String? ?? '',
+              createdAt:
+                  DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? now,
+            ),
+          );
         }
       }
       list.sort((a, b) => a.createdAt.compareTo(b.createdAt));
       return list;
     } catch (e) {
-      debugPrint('[LocalStorageService] Error reading cached safety contacts: $e');
+      debugPrint(
+        '[LocalStorageService] Error reading cached safety contacts: $e',
+      );
       return [];
     }
   }
@@ -834,7 +983,9 @@ class LocalStorageService {
   Future<void> queuePendingSync(PendingSyncItem item) async {
     final box = await _openBox(boxSyncMetadata, item.uid);
     await box.put(item.id, item.toMap());
-    debugPrint('[LocalStorageService] Enqueued offline sync task: ${item.action} on ${item.collection}/${item.documentId}');
+    debugPrint(
+      '[LocalStorageService] Enqueued offline sync task: ${item.action} on ${item.collection}/${item.documentId}',
+    );
   }
 
   /// Retrieves all pending synchronization items for the user.
@@ -885,7 +1036,9 @@ class LocalStorageService {
     int syncedCount = 0;
     final firestore = FirebaseFirestore.instance;
 
-    debugPrint('[LocalStorageService] Synchronizing ${pendingItems.length} pending items for UID $uid...');
+    debugPrint(
+      '[LocalStorageService] Synchronizing ${pendingItems.length} pending items for UID $uid...',
+    );
 
     for (final item in pendingItems) {
       if (item.retryCount >= 5) {
@@ -896,7 +1049,11 @@ class LocalStorageService {
       }
 
       try {
-        final docRef = firestore.collection('users').doc(uid).collection(item.collection).doc(item.documentId);
+        final docRef = firestore
+            .collection('users')
+            .doc(uid)
+            .collection(item.collection)
+            .doc(item.documentId);
 
         if (item.action == 'create' || item.action == 'update') {
           // Convert ISO timestamps in payload to Firestore FieldValue or Timestamp
@@ -910,12 +1067,16 @@ class LocalStorageService {
         // Successfully synced — remove from queue
         await removePendingSync(uid, item.id);
         syncedCount++;
-        debugPrint('[LocalStorageService] Successfully synced ${item.collection}/${item.documentId}');
+        debugPrint(
+          '[LocalStorageService] Successfully synced ${item.collection}/${item.documentId}',
+        );
       } catch (e) {
         item.retryCount++;
         item.lastError = e.toString();
         await updatePendingSync(item);
-        debugPrint('[LocalStorageService] Sync attempt failed for ${item.id} (attempt ${item.retryCount}): $e');
+        debugPrint(
+          '[LocalStorageService] Sync attempt failed for ${item.id} (attempt ${item.retryCount}): $e',
+        );
       }
     }
 

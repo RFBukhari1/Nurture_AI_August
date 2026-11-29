@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Pre-configured color palettes for the fluid aura animation.
@@ -32,7 +31,8 @@ class FluidAuraBackground extends StatefulWidget {
   const FluidAuraBackground({
     super.key,
     this.child,
-    this.palette = AuraColorPalette.sunsetGold, // Default to reference pin colors
+    this.palette =
+        AuraColorPalette.sunsetGold, // Default to reference pin colors
     this.speed = 1.0,
     this.enableInteractiveTouch = true,
   });
@@ -60,8 +60,9 @@ class _FluidAuraBackgroundState extends State<FluidAuraBackground>
   void didUpdateWidget(FluidAuraBackground oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.speed != widget.speed) {
-      _controller.duration =
-          Duration(milliseconds: (10000 / widget.speed).round());
+      _controller.duration = Duration(
+        milliseconds: (10000 / widget.speed).round(),
+      );
       if (_controller.isAnimating) {
         _controller.repeat();
       }
@@ -193,7 +194,9 @@ class _AuraMeshPainter extends CustomPainter {
           // 5. BALANCED GOLDEN AMBER ORB (Warm, Visible & Soothing)
           // Soft buttery gold that glides around the left, bottom and right edges
           _AuraNode(
-            color: const Color(0xFFFFC84B), // Warm honey amber gold (gentle, not neon)
+            color: const Color(
+              0xFFFFC84B,
+            ), // Warm honey amber gold (gentle, not neon)
             center: Offset(
               size.width * (0.44 - 0.36 * math.cos(t) + 0.05 * math.sin(2 * t)),
               size.height * (0.56 + 0.30 * math.sin(t) - 0.07 * math.cos(t)),

@@ -1,9 +1,15 @@
+import 'package:firebase_auth/firebase_auth.dart';
+
 import '../models/activity.dart';
 import '../models/initial_questionnaire_result.dart';
+import '../models/mood_entry.dart';
 import '../repositories/activity_repository.dart';
 import '../repositories/epds_repository.dart';
 import '../repositories/initial_questionnaire_repository.dart';
 import 'initial_questionnaire_mapping_service.dart';
+import 'mood_service.dart';
+
+typedef MoodFetcher = Future<MoodEntry?> Function({String? userId});
 
 /// Wraps an activity with its explainable recommendation reason and internal ranking score.
 ///
@@ -101,6 +107,8 @@ class ActivityRecommendationService {
   final ActivityRepository _activityRepository;
   final InitialQuestionnaireRepository _questionnaireRepository;
   final EpdsRepository _epdsRepository;
+  final MoodFetcher? _moodFetcher;
+  final String? Function()? _currentUserIdProvider;
 
   // ---------------------------------------------------------------------------
   // Configurable Product Recommendation Weights
@@ -111,10 +119,13 @@ class ActivityRecommendationService {
   // ---------------------------------------------------------------------------
   double domainMatchWeight = 3.0;
   double goalMatchWeight = 4.0; // High personalization importance (explicit user goal)
-  double copingPreferenceMatchWeight = 3.0;
+  double copingPreferenceMatchWeight = 4.5;
   double supportNeedMatchWeight = 2.0;
   double triggerMatchWeight = 2.0;
-  double contextMatchWeight = 1.0;
+  double contextMatchWeight = 1.5;
+  double moodMatchWeight = 4.0;
+  double energyMatchWeight = 3.0;
+  double timeCompatibilityWeight = 3.5;
   double previouslyHelpfulWeight = 1.0;
 
   /// Recent completion window during which an activity is deprioritized from "For You"
@@ -125,27 +136,85 @@ class ActivityRecommendationService {
     ActivityRepository? activityRepository,
     InitialQuestionnaireRepository? questionnaireRepository,
     EpdsRepository? epdsRepository,
+    MoodFetcher? moodFetcher,
+    String? Function()? currentUserIdProvider,
   })  : _activityRepository = activityRepository ?? LocalActivityRepository(),
         _questionnaireRepository =
             questionnaireRepository ?? LocalInitialQuestionnaireRepository(),
-        _epdsRepository = epdsRepository ?? LocalEpdsRepository();
+        _epdsRepository = epdsRepository ?? LocalEpdsRepository(),
+        _moodFetcher = moodFetcher,
+        _currentUserIdProvider = currentUserIdProvider;
+
+  String? _resolveUserId(String? userId) {
+    if (userId != null && userId.isNotEmpty) return userId;
+    if (_currentUserIdProvider != null) {
+      return _currentUserIdProvider();
+    }
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<MoodEntry?> _fetchLatestMood({String? userId}) async {
+    try {
+      if (_moodFetcher != null) {
+        return await _moodFetcher(userId: userId);
+      }
+      return await MoodService.instance.getLatestMood(userId: userId);
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Evaluates and generates personalized activity recommendations for the user.
-  Future<ActivityRecommendationResult> getRecommendations({String? userId}) async {
-    // 1. Fetch latest assessment snapshots
+  ///
+  /// Combines three primary signal groups:
+  /// A. Current emotional state ([currentMood], [moodEntry], latest [MoodEntry], EPDS)
+  /// B. Current physical and practical capacity ([energyLevel], [availableTimeMinutes], Q8/Q13/Q14)
+  /// C. Long-term personal preferences (Initial Questionnaire goals, coping styles,
+  ///    social/solo & indoor/outdoor tendencies, triggers, context, interaction style)
+  Future<ActivityRecommendationResult> getRecommendations({
+    String? userId,
+    String? currentMood,
+    int? energyLevel,
+    int? availableTimeMinutes,
+    MoodEntry? moodEntry,
+  }) async {
+    final effectiveUserId = _resolveUserId(userId);
+
+    // 1. Fetch latest assessment snapshots & mood check-in
     final latestQuestionnaire =
-        await _questionnaireRepository.getLatestResult(userId: userId);
+        await _questionnaireRepository.getLatestResult(userId: effectiveUserId);
     final latestEpds =
-        await _epdsRepository.getLatestAssessment(userId: userId);
+        await _epdsRepository.getLatestAssessment(userId: effectiveUserId);
+    final latestMoodEntry = (moodEntry != null ||
+            (currentMood != null &&
+                energyLevel != null &&
+                availableTimeMinutes != null))
+        ? moodEntry
+        : (effectiveUserId != null
+            ? await _fetchLatestMood(userId: effectiveUserId)
+            : null);
+
+    final effectiveMood = (currentMood ?? latestMoodEntry?.mood)?.trim().toLowerCase();
+    final effectiveEnergy = energyLevel ??
+        latestMoodEntry?.energyLevel ??
+        _inferEnergyFromQuestionnaire(latestQuestionnaire);
+    final effectiveTime =
+        availableTimeMinutes ?? latestMoodEntry?.availableTimeMinutes;
 
     // 2. Fetch all candidate activities
     final allActivities = await _activityRepository.getAllActivities();
 
     // 3. User completions & helpfulness
-    final completionHistory =
-        await _activityRepository.getCompletionHistory(userId: userId, limit: 20);
+    final completionHistory = await _activityRepository.getCompletionHistory(
+      userId: effectiveUserId,
+      limit: 20,
+    );
     final helpfulIds =
-        await _activityRepository.getHelpfulActivityIds(userId: userId);
+        await _activityRepository.getHelpfulActivityIds(userId: effectiveUserId);
 
     // Map recent completions to check cooldown
     final now = DateTime.now();
@@ -201,8 +270,12 @@ class ActivityRecommendationService {
       );
     }
 
-    // 5. If neither questionnaire nor EPDS is completed: fallback starter activities
-    if (latestQuestionnaire == null && latestEpds == null) {
+    // 5. If no questionnaire, EPDS, mood, energy, or time is available: fallback starter activities
+    if (latestQuestionnaire == null &&
+        latestEpds == null &&
+        effectiveMood == null &&
+        effectiveEnergy == null &&
+        effectiveTime == null) {
       final defaultList = [
         allActivities.firstWhere((a) => a.id == 'one_small_thing', orElse: () => allActivities[0]),
         allActivities.firstWhere((a) => a.id == 'sixty_second_reset', orElse: () => allActivities[1]),
@@ -227,13 +300,19 @@ class ActivityRecommendationService {
       );
     }
 
-    // 6. Suitability Filtering & Relationship Safety Filter
+    // 6. Suitability Filtering & Practical Constraints
     final epdsRiskLevel = latestEpds != null
         ? latestEpds.riskLevel.name.toUpperCase()
         : 'LOW';
     final hasRelationshipStrain = _hasRelationshipFriction(latestQuestionnaire);
+    final rawQ = latestQuestionnaire?.rawResponses ?? const <int, int>{};
+    final hasNoPartner = rawQ[21] == 5 ||
+        (latestQuestionnaire?.contextFlags.contains('NO_PARTNER_CONTEXT') ?? false);
+    final hasPhysicalDiscomfort = (rawQ[13] ?? 0) >= 3 ||
+        (rawQ[14] ?? 0) >= 3 ||
+        (latestQuestionnaire?.contextFlags.contains('HEALTH_CONTEXT:CHRONIC_PROBLEM') ?? false);
 
-    final suitableActivities = allActivities.where((activity) {
+    var suitableActivities = allActivities.where((activity) {
       // Product-level suitability tier check
       if (!activity.suitableRiskLevels.contains(epdsRiskLevel)) {
         return false;
@@ -245,8 +324,23 @@ class ActivityRecommendationService {
         return false;
       }
 
+      // Partner-dependent relationship activities are inappropriate when user has no partner
+      if (hasNoPartner && activity.category == ActivityCategory.relationships) {
+        return false;
+      }
+
       return true;
     }).toList();
+
+    // Available-time constraint filtering (if >= 3 activities fit within availableTimeMinutes)
+    if (effectiveTime != null && effectiveTime > 0) {
+      final withinTime = suitableActivities
+          .where((a) => a.estimatedMinutes <= effectiveTime)
+          .toList();
+      if (withinTime.length >= 3) {
+        suitableActivities = withinTime;
+      }
+    }
 
     // 7. Extract normalized personalization signals from Initial Questionnaire (if available)
     final domainMap = latestQuestionnaire?.domainProfile.toMap() ?? {};
@@ -256,10 +350,8 @@ class ActivityRecommendationService {
     final rawCoping = (latestQuestionnaire?.copingPreferences ?? [])
         .map(InitialQuestionnaireMappingService.normalizeCopingPreference)
         .toSet();
-    // If user selected 'nothing_helps', do NOT use as preference match
-    final normalizedCoping = rawCoping.contains('nothing_helps')
-        ? <String>{}
-        : rawCoping;
+    final hasNothingHelps = rawCoping.contains('nothing_helps');
+    final normalizedCoping = hasNothingHelps ? <String>{} : rawCoping;
 
     final normalizedNeeds = (latestQuestionnaire?.supportNeeds ?? [])
         .map(InitialQuestionnaireMappingService.normalizeSupportNeed)
@@ -270,6 +362,18 @@ class ActivityRecommendationService {
     final contextTags = latestQuestionnaire != null
         ? InitialQuestionnaireMappingService.extractContextTags(latestQuestionnaire).toSet()
         : <String>{};
+
+    // Long-term preference flags derived from Q3, Q18, Q19, Q27, Q29, Q32
+    final prefersOutdoor = normalizedCoping.contains('outside');
+    final prefersSocial = normalizedCoping.contains('talking') ||
+        normalizedGoals.contains('feel_less_alone');
+    final prefersSoloOrIndoor = !prefersSocial &&
+        (normalizedCoping.contains('quiet') ||
+            normalizedCoping.contains('rest') ||
+            contextTags.contains('living_alone'));
+    final prefersCreative = normalizedCoping.contains('creative');
+    final interactionPref =
+        latestQuestionnaire?.personalizationSettings.interactionPreference ?? '';
 
     // 8. Extract EPDS symptom signals (if available)
     final epdsResponses = latestEpds?.responses ?? [];
@@ -315,7 +419,7 @@ class ActivityRecommendationService {
         }
       }
 
-      // C. Coping Preference Match
+      // C. Coping Preference Match (Q27)
       for (final pref in activity.copingPreferences) {
         if (normalizedCoping.contains(pref)) {
           score += copingPreferenceMatchWeight;
@@ -326,14 +430,36 @@ class ActivityRecommendationService {
         }
       }
 
-      // D. Support Need Match
+      // Special Q27 coping preferences ('spiritual', 'humor', 'nothing_helps')
+      if (normalizedCoping.contains('spiritual') &&
+          const {
+            'quiet_time',
+            'tiny_win_of_the_day',
+            'something_that_still_matters',
+            'good_enough_for_today',
+          }.contains(activity.id)) {
+        score += copingPreferenceMatchWeight * 0.8;
+      }
+      if (normalizedCoping.contains('humor') &&
+          const {
+            'one_small_thing',
+            'sing_together',
+            'five_minutes_for_me',
+          }.contains(activity.id)) {
+        score += copingPreferenceMatchWeight * 0.8;
+      }
+      if (hasNothingHelps && activity.estimatedMinutes <= 3) {
+        score += 3.0; // Micro, zero-pressure practices
+      }
+
+      // D. Support Need Match (Q20)
       for (final need in activity.supportNeeds) {
         if (normalizedNeeds.contains(need)) {
           score += supportNeedMatchWeight;
         }
       }
 
-      // E. Trigger Match
+      // E. Trigger Match (Q28)
       for (final trig in activity.triggers) {
         if (normalizedTriggers.contains(trig)) {
           score += triggerMatchWeight;
@@ -344,14 +470,106 @@ class ActivityRecommendationService {
         }
       }
 
-      // F. Context Match
+      // F. Context Match (Q1, Q2, Q3, Q11, Q12, Q18, Q19, Q21, Q22)
       for (final tag in activity.contextTags) {
         if (contextTags.contains(tag)) {
           score += contextMatchWeight;
         }
       }
 
-      // G. EPDS Symptom Signal Reinforcement (Dual-Signal Fusion)
+      // F2. Environment, Social/Solo, Creative & Interaction Style Alignment
+      final isTalkingPrimary = activity.copingPreferences.contains('talking') &&
+          !activity.copingPreferences.contains('quiet') &&
+          !activity.copingPreferences.contains('rest');
+      final isOutdoorMovement = activity.id == 'gentle_movement_break' ||
+          (activity.copingPreferences.contains('outside') &&
+              !activity.copingPreferences.contains('quiet'));
+
+      if (prefersSoloOrIndoor) {
+        if (activity.copingPreferences.contains('quiet') ||
+            activity.copingPreferences.contains('rest')) {
+          score += 2.0;
+        }
+        if (isTalkingPrimary && effectiveMood != 'lonely') {
+          score -= 5.0; // Respect preference for solo/quiet time
+        }
+        if (!prefersOutdoor && isOutdoorMovement) {
+          score -= 4.0; // Avoid outdoor-oriented movement when indoor/quiet is preferred
+        }
+      }
+
+      if (prefersOutdoor &&
+          activity.copingPreferences.contains('outside') &&
+          !hasPhysicalDiscomfort &&
+          (effectiveEnergy == null || effectiveEnergy >= 2)) {
+        score += 2.5;
+      }
+
+      if (prefersSocial &&
+          (activity.category == ActivityCategory.socialSupport ||
+              activity.copingPreferences.contains('talking'))) {
+        score += 3.0;
+      }
+
+      if (prefersCreative &&
+          (activity.copingPreferences.contains('creative') ||
+              activity.category == ActivityCategory.thoughts)) {
+        score += 2.0;
+      }
+
+      if (interactionPref == 'Listening' &&
+          (activity.requiresAudio || activity.copingPreferences.contains('music'))) {
+        score += 1.5;
+      } else if ((interactionPref == 'Typing' || interactionPref == 'Chatting') &&
+          const {
+            'brain_dump',
+            'today_later_not_mine',
+            'bedtime_mind_unload',
+            'send_one_message',
+            'worry_parking',
+          }.contains(activity.id)) {
+        score += 1.5;
+      }
+
+      // G. Current Emotional State — Mood Check-in Scoring
+      if (effectiveMood != null && effectiveMood.isNotEmpty) {
+        final moodDelta = _scoreMoodMatch(activity, effectiveMood);
+        score += moodDelta;
+        if (moodDelta >= 2.5 && matchedReasonsEn.length < 2) {
+          matchedReasonsEn.add(_moodReasonEn(effectiveMood));
+          matchedReasonsUr.add(_moodReasonUr(effectiveMood));
+        }
+      }
+
+      // G2. Current Physical & Practical Capacity — Energy, Time & Physical Constraints
+      if (effectiveEnergy != null) {
+        score += _scoreEnergyMatch(activity, effectiveEnergy);
+      }
+
+      if (hasPhysicalDiscomfort) {
+        if (activity.id == 'gentle_movement_break') {
+          score -= 8.0; // Avoid strenuous movement when physically uncomfortable
+        }
+        if (const {
+          'body_check_in',
+          'hydration_pause',
+          'rest_counts_too',
+          'sixty_second_reset',
+        }.contains(activity.id)) {
+          score += 2.5;
+        }
+      }
+
+      if (effectiveTime != null && effectiveTime > 0) {
+        if (activity.estimatedMinutes <= effectiveTime) {
+          score += timeCompatibilityWeight;
+        } else {
+          // Never rank an activity exceeding available time above compatible ones
+          score -= 25.0;
+        }
+      }
+
+      // G3. EPDS Symptom Signal Reinforcement (Dual-Signal Fusion)
       if (hasEpdsAnxiety &&
           (activity.domains.contains('anxiety') || activity.category == ActivityCategory.anxiety)) {
         score += 3.5;
@@ -432,25 +650,29 @@ class ActivityRecommendationService {
     // 10. Sort by internal ranking score descending
     scoredList.sort((a, b) => b.internalScore.compareTo(a.internalScore));
 
-    // Ensure category diversity in the top 3 (do not recommend 3 from the exact same category if alternatives exist)
+    // Ensure category diversity and no duplicates in the top 3
     final top3 = <RecommendedActivity>[];
     final selectedCategories = <ActivityCategory>{};
+    final selectedIds = <String>{};
 
     for (final rec in scoredList) {
       if (top3.length >= 3) break;
+      if (selectedIds.contains(rec.activity.id)) continue;
       if (!selectedCategories.contains(rec.activity.category) ||
           scoredList.length < 4) {
         top3.add(rec);
         selectedCategories.add(rec.activity.category);
+        selectedIds.add(rec.activity.id);
       }
     }
 
-    // If diversity pass yielded fewer than 3, fill in remaining best candidates
+    // If diversity pass yielded fewer than 3, fill in remaining best unique candidates
     if (top3.length < 3) {
       for (final rec in scoredList) {
         if (top3.length >= 3) break;
-        if (!top3.contains(rec)) {
+        if (!selectedIds.contains(rec.activity.id)) {
           top3.add(rec);
+          selectedIds.add(rec.activity.id);
         }
       }
     }
@@ -464,6 +686,184 @@ class ActivityRecommendationService {
       greetingEn: greetings['en']!,
       greetingUr: greetings['ur']!,
     );
+  }
+
+  // --- Helper: Infer baseline energy (1..5) from Initial Questionnaire Q8 ---
+  int? _inferEnergyFromQuestionnaire(InitialQuestionnaireResult? result) {
+    final q8 = result?.rawResponses[8];
+    if (q8 == null) return null;
+    switch (q8) {
+      case 0:
+        return 5; // Full
+      case 1:
+        return 4; // Mostly okay
+      case 2:
+        return 3; // Running low
+      case 3:
+        return 2; // Barely enough
+      case 4:
+        return 1; // Completely drained
+      default:
+        return null;
+    }
+  }
+
+  // --- Helper: Mood Match Scoring ---
+  double _scoreMoodMatch(Activity activity, String mood) {
+    switch (mood) {
+      case 'stressed':
+      case 'overwhelmed':
+        if (activity.domains.contains('overwhelm') ||
+            activity.domains.contains('anxiety') ||
+            activity.category == ActivityCategory.overwhelm ||
+            activity.evidenceFamily == 'breathing' ||
+            activity.evidenceFamily == 'grounding') {
+          return moodMatchWeight;
+        }
+        return 0.0;
+      case 'anxious':
+      case 'worried':
+        if (activity.domains.contains('anxiety') ||
+            activity.category == ActivityCategory.anxiety ||
+            activity.evidenceFamily == 'grounding' ||
+            activity.evidenceFamily == 'breathing') {
+          return moodMatchWeight;
+        }
+        return 0.0;
+      case 'sad':
+      case 'low':
+      case 'down':
+        if (activity.domains.contains('mood') ||
+            activity.category == ActivityCategory.mood ||
+            activity.evidenceFamily == 'self_compassion' ||
+            activity.copingPreferences.contains('creative')) {
+          return moodMatchWeight;
+        }
+        return 0.0;
+      case 'lonely':
+      case 'isolated':
+        if (activity.category == ActivityCategory.socialSupport ||
+            activity.domains.contains('social') ||
+            activity.goals.contains('feel_less_alone')) {
+          return moodMatchWeight * 1.4;
+        }
+        return 0.0;
+      case 'tired':
+      case 'exhausted':
+        if (activity.domains.contains('sleep') ||
+            activity.category == ActivityCategory.sleep ||
+            activity.copingPreferences.contains('rest') ||
+            activity.id == 'hydration_pause' ||
+            activity.id == 'body_check_in') {
+          return moodMatchWeight;
+        }
+        return 0.0;
+      case 'angry':
+      case 'irritated':
+      case 'frustrated':
+        if (activity.domains.contains('overwhelm') ||
+            activity.evidenceFamily == 'breathing' ||
+            activity.evidenceFamily == 'grounding' ||
+            activity.copingPreferences.contains('quiet')) {
+          return moodMatchWeight * 0.85;
+        }
+        return 0.0;
+      case 'calm':
+      case 'happy':
+      case 'peaceful':
+      case 'good':
+        if (activity.category == ActivityCategory.bonding ||
+            activity.category == ActivityCategory.maternalConfidence ||
+            activity.domains.contains('mood') ||
+            activity.copingPreferences.contains('creative')) {
+          return moodMatchWeight * 0.85;
+        }
+        return 0.0;
+      default:
+        return 0.0;
+    }
+  }
+
+  // --- Helper: Energy Level Suitability Scoring ---
+  double _scoreEnergyMatch(Activity activity, int energyLevel) {
+    if (energyLevel <= 2) {
+      // Low energy: prioritize brief, restorative, low-effort practices
+      if (activity.id == 'gentle_movement_break' ||
+          activity.estimatedMinutes > 6) {
+        return -energyMatchWeight * 1.5;
+      }
+      if (activity.estimatedMinutes <= 5 &&
+          (activity.copingPreferences.contains('rest') ||
+              activity.copingPreferences.contains('quiet') ||
+              activity.evidenceFamily == 'breathing' ||
+              activity.evidenceFamily == 'grounding' ||
+              activity.category == ActivityCategory.sleep)) {
+        return energyMatchWeight;
+      }
+      return 0.0;
+    } else if (energyLevel == 3) {
+      // Moderate energy: gentle balance
+      if (activity.estimatedMinutes <= 7) {
+        return energyMatchWeight * 0.4;
+      }
+      return 0.0;
+    } else {
+      // High energy (4..5): encourage active engagement, movement, creative, social
+      if (activity.id == 'gentle_movement_break' ||
+          activity.evidenceFamily == 'behavioral_activation' ||
+          activity.copingPreferences.contains('creative') ||
+          activity.copingPreferences.contains('talking') ||
+          activity.copingPreferences.contains('outside')) {
+        return energyMatchWeight * 0.85;
+      }
+      return 0.0;
+    }
+  }
+
+  String _moodReasonEn(String mood) {
+    switch (mood) {
+      case 'stressed':
+      case 'overwhelmed':
+        return 'Chosen to help ease stress and bring a calm pause right now.';
+      case 'anxious':
+      case 'worried':
+        return 'Chosen to gently settle anxious thoughts in this moment.';
+      case 'sad':
+      case 'low':
+      case 'down':
+        return 'Chosen to offer warmth and gentle comfort when you feel low.';
+      case 'lonely':
+      case 'isolated':
+        return 'Chosen to help you feel supported and connected right now.';
+      case 'tired':
+      case 'exhausted':
+        return 'Chosen to honor your low energy with gentle, restorative care.';
+      default:
+        return 'Tailored to support how you are feeling right now.';
+    }
+  }
+
+  String _moodReasonUr(String mood) {
+    switch (mood) {
+      case 'stressed':
+      case 'overwhelmed':
+        return 'اس وقت ذہنی دباؤ کم کرنے اور تھوڑا سکون پانے کے لیے چنا گیا۔';
+      case 'anxious':
+      case 'worried':
+        return 'اس وقت کی گھبراہٹ اور بے چینی کو نرمی سے کم کرنے کے لیے۔';
+      case 'sad':
+      case 'low':
+      case 'down':
+        return 'جب دل اداس ہو تو تھوڑا حوصلہ اور سکون دینے کے لیے۔';
+      case 'lonely':
+      case 'isolated':
+        return 'اس وقت آپ کو سہارا اور اپنوں کے ساتھ جڑاؤ محسوس کرانے کے لیے۔';
+      case 'tired':
+      case 'exhausted':
+        return 'آپ کی تھکن کا خیال رکھتے ہوئے ایک ہلکا اور آرام دہ قدم۔';
+      default:
+        return 'آپ کے اس وقت کے موڈ کو دیکھتے ہوئے چنا گیا۔';
+    }
   }
 
   // --- Helper: Relationship friction detection ---

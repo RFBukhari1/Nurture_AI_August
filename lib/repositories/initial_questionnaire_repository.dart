@@ -1,10 +1,13 @@
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/initial_questionnaire_result.dart';
 import '../services/database_helper.dart';
+import '../services/local_storage_service.dart';
 
 /// Abstract repository interface for Initial Questionnaire assessment results.
 ///
@@ -23,12 +26,42 @@ abstract class InitialQuestionnaireRepository {
   Future<void> clearHistory({String? userId});
 }
 
-/// SQLite-backed implementation of [InitialQuestionnaireRepository].
+/// SQLite, Hive, and Firestore-backed implementation of [InitialQuestionnaireRepository].
 class SqliteInitialQuestionnaireRepository implements InitialQuestionnaireRepository {
   final DatabaseHelper _dbHelper;
+  final FirebaseAuth? _customAuth;
+  final FirebaseFirestore? _customFirestore;
+  final LocalStorageService? _customLocalStorage;
 
-  SqliteInitialQuestionnaireRepository([DatabaseHelper? dbHelper])
-      : _dbHelper = dbHelper ?? DatabaseHelper.instance;
+  SqliteInitialQuestionnaireRepository([
+    DatabaseHelper? dbHelper,
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+    LocalStorageService? localStorage,
+  ])  : _dbHelper = dbHelper ?? DatabaseHelper.instance,
+        _customAuth = auth,
+        _customFirestore = firestore,
+        _customLocalStorage = localStorage;
+
+  String? _currentFirebaseUid() {
+    try {
+      return (_customAuth ?? FirebaseAuth.instance).currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  FirebaseFirestore? _firestoreOrNull() {
+    if (_customFirestore != null) return _customFirestore;
+    try {
+      return FirebaseFirestore.instance;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  LocalStorageService get _localStorage =>
+      _customLocalStorage ?? LocalStorageService.instance;
 
   Map<String, dynamic> _toMap(InitialQuestionnaireResult result) {
     return {
@@ -116,42 +149,119 @@ class SqliteInitialQuestionnaireRepository implements InitialQuestionnaireReposi
 
   @override
   Future<void> saveResult(InitialQuestionnaireResult result) async {
+    final effectiveUid =
+        (result.userId != null && result.userId!.isNotEmpty)
+            ? result.userId
+            : _currentFirebaseUid();
+
+    final normalizedResult =
+        (result.userId == null && effectiveUid != null)
+            ? InitialQuestionnaireResult(
+                questionnaireId: result.questionnaireId,
+                userId: effectiveUid,
+                completedAt: result.completedAt,
+                rawResponses: result.rawResponses,
+                domainProfile: result.domainProfile,
+                contextFlags: result.contextFlags,
+                historyFlags: result.historyFlags,
+                supportSource: result.supportSource,
+                supportNeeds: result.supportNeeds,
+                copingPreferences: result.copingPreferences,
+                triggers: result.triggers,
+                userGoals: result.userGoals,
+                personalizationSettings: result.personalizationSettings,
+                safetyState: result.safetyState,
+                questionnaireVersion: result.questionnaireVersion,
+                scoringVersion: result.scoringVersion,
+                createdAt: result.createdAt,
+              )
+            : result;
+
     try {
       final db = await _dbHelper.database;
       await db.insert(
         DatabaseHelper.tableInitialQuestionnaire,
-        _toMap(result),
+        _toMap(normalizedResult),
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     } catch (e) {
       debugPrint('[InitialQuestionnaireRepository] SQLite insert error: $e');
     }
 
-    // Always mirror to SharedPreferences for Web reliability & immediate availability
+    // Mirror to SharedPreferences (strictly UID-scoped when authenticated)
     try {
       final prefs = await SharedPreferences.getInstance();
-      final jsonStr = jsonEncode(_toMap(result));
-      await prefs.setString(_prefsLatestKey, jsonStr);
-      if (result.userId != null && result.userId!.isNotEmpty) {
-        await prefs.setString('$_prefsUserPrefix${result.userId}', jsonStr);
+      final jsonStr = jsonEncode(_toMap(normalizedResult));
+      if (effectiveUid != null && effectiveUid.isNotEmpty) {
+        await prefs.setString('$_prefsUserPrefix$effectiveUid', jsonStr);
+      } else {
+        await prefs.setString(_prefsLatestKey, jsonStr);
       }
     } catch (e) {
       debugPrint('[InitialQuestionnaireRepository] SharedPreferences mirror error: $e');
+    }
+
+    // Persist in UID-isolated encrypted Hive box + sync to Firestore (with offline queue fallback)
+    if (effectiveUid != null && effectiveUid.isNotEmpty) {
+      if (_localStorage.isInitialized) {
+        try {
+          await _localStorage.saveInitialQuestionnaireResult(
+            effectiveUid,
+            normalizedResult,
+          );
+        } catch (e) {
+          debugPrint('[InitialQuestionnaireRepository] Hive save error: $e');
+        }
+      }
+
+      final firestore = _firestoreOrNull();
+      final payload = normalizedResult.toJson();
+      if (firestore != null) {
+        try {
+          await firestore
+              .collection('users')
+              .doc(effectiveUid)
+              .collection('initial_questionnaire')
+              .doc(normalizedResult.questionnaireId)
+              .set({
+            ...payload,
+            'syncedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+        } catch (e) {
+          debugPrint('[InitialQuestionnaireRepository] Firestore save error (queuing offline sync): $e');
+          try {
+            await _localStorage.queuePendingSync(
+              PendingSyncItem(
+                id: 'iqr_${normalizedResult.questionnaireId}',
+                uid: effectiveUid,
+                collection: 'initial_questionnaire',
+                documentId: normalizedResult.questionnaireId,
+                action: 'create',
+                payload: payload,
+                createdAt: DateTime.now(),
+              ),
+            );
+          } catch (_) {}
+        }
+      }
     }
   }
 
   @override
   Future<InitialQuestionnaireResult?> getLatestResult({String? userId}) async {
-    // 1. Try SQLite
+    final effectiveUid =
+        (userId != null && userId.isNotEmpty) ? userId : _currentFirebaseUid();
+
+    // 1. Try SQLite (strictly isolated by effectiveUid when authenticated)
     try {
       final db = await _dbHelper.database;
       final List<Map<String, dynamic>> results;
 
-      if (userId != null && userId.isNotEmpty) {
+      if (effectiveUid != null && effectiveUid.isNotEmpty) {
         results = await db.query(
           DatabaseHelper.tableInitialQuestionnaire,
           where: '${DatabaseHelper.colIqrUserId} = ?',
-          whereArgs: [userId],
+          whereArgs: [effectiveUid],
           orderBy: '${DatabaseHelper.colIqrCompletedAt} DESC',
           limit: 1,
         );
@@ -170,21 +280,82 @@ class SqliteInitialQuestionnaireRepository implements InitialQuestionnaireReposi
       debugPrint('[InitialQuestionnaireRepository] SQLite query error: $e');
     }
 
-    // 2. Fallback to SharedPreferences (vital for web reloads)
+    // 2. Try UID-isolated Hive cache (offline-first primary store)
+    if (effectiveUid != null &&
+        effectiveUid.isNotEmpty &&
+        _localStorage.isInitialized) {
+      try {
+        final hiveResult =
+            await _localStorage.getCachedInitialQuestionnaireResult(effectiveUid);
+        if (hiveResult != null) {
+          return hiveResult;
+        }
+      } catch (e) {
+        debugPrint('[InitialQuestionnaireRepository] Hive query error: $e');
+      }
+    }
+
+    // 3. Fallback to SharedPreferences (strictly UID-isolated when authenticated)
     try {
       final prefs = await SharedPreferences.getInstance();
       String? rawJson;
-      if (userId != null && userId.isNotEmpty) {
-        rawJson = prefs.getString('$_prefsUserPrefix$userId');
+      if (effectiveUid != null && effectiveUid.isNotEmpty) {
+        rawJson = prefs.getString('$_prefsUserPrefix$effectiveUid');
+      } else {
+        rawJson = prefs.getString(_prefsLatestKey);
       }
-      rawJson ??= prefs.getString(_prefsLatestKey);
 
       if (rawJson != null && rawJson.isNotEmpty) {
         final map = jsonDecode(rawJson) as Map<String, dynamic>;
-        return _fromMap(map);
+        final parsed = _fromMap(map);
+        if (effectiveUid == null ||
+            parsed.userId == null ||
+            parsed.userId == effectiveUid) {
+          return parsed;
+        }
       }
     } catch (e) {
       debugPrint('[InitialQuestionnaireRepository] SharedPreferences fallback error: $e');
+    }
+
+    // 4. Fallback to Firestore when online and local cache is empty (e.g. fresh login/new device)
+    if (effectiveUid != null && effectiveUid.isNotEmpty) {
+      final firestore = _firestoreOrNull();
+      if (firestore != null) {
+        try {
+          final snapshot = await firestore
+              .collection('users')
+              .doc(effectiveUid)
+              .collection('initial_questionnaire')
+              .orderBy('completedAt', descending: true)
+              .limit(1)
+              .get();
+
+          if (snapshot.docs.isNotEmpty) {
+            final remote = InitialQuestionnaireResult.fromJson(
+              snapshot.docs.first.data(),
+            );
+            // Cache locally in SQLite + Hive for offline use
+            try {
+              final db = await _dbHelper.database;
+              await db.insert(
+                DatabaseHelper.tableInitialQuestionnaire,
+                _toMap(remote),
+                conflictAlgorithm: ConflictAlgorithm.replace,
+              );
+            } catch (_) {}
+            try {
+              await _localStorage.saveInitialQuestionnaireResult(
+                effectiveUid,
+                remote,
+              );
+            } catch (_) {}
+            return remote;
+          }
+        } catch (e) {
+          debugPrint('[InitialQuestionnaireRepository] Firestore fetch error: $e');
+        }
+      }
     }
 
     return null;

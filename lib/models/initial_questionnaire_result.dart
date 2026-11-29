@@ -247,15 +247,25 @@ class InitialQuestionnaireResult {
     };
   }
 
-  factory InitialQuestionnaireResult.fromJson(Map<String, dynamic> json) {
-    final rawMap = (json['rawResponses'] as Map<String, dynamic>?) ?? {};
+  factory InitialQuestionnaireResult.fromJson(Map<dynamic, dynamic> rawJson) {
+    final json = Map<String, dynamic>.from(rawJson);
+    final rawMap = json['rawResponses'] is Map
+        ? Map<String, dynamic>.from(json['rawResponses'] as Map)
+        : <String, dynamic>{};
     final parsedRawResponses = <int, int>{};
     rawMap.forEach((k, v) {
-      final keyInt = int.tryParse(k);
-      if (keyInt != null && v is int) {
-        parsedRawResponses[keyInt] = v;
+      final keyInt = int.tryParse(k.toString());
+      if (keyInt != null && v is num) {
+        parsedRawResponses[keyInt] = v.toInt();
       }
     });
+
+    Map<String, dynamic> asStringMap(dynamic value) {
+      if (value is Map) {
+        return Map<String, dynamic>.from(value);
+      }
+      return <String, dynamic>{};
+    }
 
     return InitialQuestionnaireResult(
       questionnaireId: json['questionnaireId'] as String,
@@ -263,25 +273,25 @@ class InitialQuestionnaireResult {
       completedAt: DateTime.parse(json['completedAt'] as String),
       rawResponses: parsedRawResponses,
       domainProfile: SupportDomainProfile.fromMap(
-        (json['domainProfile'] as Map<String, dynamic>?) ?? {},
+        asStringMap(json['domainProfile']),
       ),
-      contextFlags: (json['contextFlags'] as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
-      historyFlags: (json['historyFlags'] as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
+      contextFlags: (json['contextFlags'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+      historyFlags: (json['historyFlags'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       supportSource: json['supportSource'] as String? ?? 'NOT_SPECIFIED',
-      supportNeeds: (json['supportNeeds'] as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
-      copingPreferences: (json['copingPreferences'] as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
-      triggers: (json['triggers'] as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
-      userGoals: (json['userGoals'] as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
+      supportNeeds: (json['supportNeeds'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+      copingPreferences: (json['copingPreferences'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+      triggers: (json['triggers'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+      userGoals: (json['userGoals'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       personalizationSettings: PersonalizationSettings.fromMap(
-        (json['personalizationSettings'] as Map<String, dynamic>?) ?? {},
+        asStringMap(json['personalizationSettings']),
       ),
       safetyState: InitialQuestionnaireSafetyState.fromMap(
-        (json['safetyState'] as Map<String, dynamic>?) ?? {},
+        asStringMap(json['safetyState']),
       ),
       questionnaireVersion: json['questionnaireVersion'] as String? ?? '1.0',
       scoringVersion: json['scoringVersion'] as String? ?? '1.0',
       createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
+          ? DateTime.parse(json['createdAt'].toString())
           : DateTime.now(),
     );
   }

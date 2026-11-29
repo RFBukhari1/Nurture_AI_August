@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'activities_screen.dart';
@@ -11,7 +10,6 @@ import 'progress_dashboard_screen.dart';
 import 'profile_screen.dart';
 import 'baby_growth_screen.dart';
 import 'community_screen.dart';
-import 'crisis_contacts_screen.dart';
 import 'journal_screen.dart';
 import 'resources_screen.dart';
 import 'sos_emergency_screen.dart';
@@ -20,7 +18,6 @@ import '../models/epds_assessment.dart';
 import '../models/medicine_model.dart';
 import '../repositories/epds_repository.dart';
 import '../services/baby_growth_service.dart';
-import '../services/emergency_sos_service.dart';
 import '../services/medicine_service.dart';
 import '../services/progress_pdf_service.dart';
 import '../widgets/language_toggle_pill.dart';
@@ -77,7 +74,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     final clean = raw.trim();
     if (clean.isEmpty) return null;
 
-    final match12 = RegExp(r'^(\d{1,2}):(\d{2})\s*([aApP][mM])$').firstMatch(clean);
+    final match12 = RegExp(
+      r'^(\d{1,2}):(\d{2})\s*([aApP][mM])$',
+    ).firstMatch(clean);
     if (match12 != null) {
       int hour = int.parse(match12.group(1)!);
       final minute = int.parse(match12.group(2)!);
@@ -123,11 +122,19 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   Future<void> _loadBabyVitals() async {
     try {
       final growth = await BabyGrowthService.instance.getLatestGrowthRecord();
-      final feeding = await BabyGrowthService.instance.getLatestFeedingSession();
+      final feeding = await BabyGrowthService.instance
+          .getLatestFeedingSession();
       if (mounted) {
         setState(() {
-          _latestGrowthRecord = (growth != null && !BabyGrowthService.isDummyRecord(growth)) ? growth : null;
-          _latestFeedingSession = (feeding != null && !BabyGrowthService.isDummyFeedingSession(feeding)) ? feeding : null;
+          _latestGrowthRecord =
+              (growth != null && !BabyGrowthService.isDummyRecord(growth))
+              ? growth
+              : null;
+          _latestFeedingSession =
+              (feeding != null &&
+                  !BabyGrowthService.isDummyFeedingSession(feeding))
+              ? feeding
+              : null;
         });
       }
     } catch (e) {
@@ -152,7 +159,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       }
 
       final now = DateTime.now();
-      final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      final todayStr =
+          "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
       final currentMinutes = now.hour * 60 + now.minute;
 
       List<MedicineHistoryEntry> history = [];
@@ -163,18 +171,25 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       // Collect all candidate doses
       final List<_ScheduledDoseCandidate> allDoses = [];
       for (final med in meds) {
-        final times = med.scheduledTimes.isNotEmpty ? med.scheduledTimes : ["08:00 AM"];
+        final times = med.scheduledTimes.isNotEmpty
+            ? med.scheduledTimes
+            : ["08:00 AM"];
         for (final t in times) {
           final mins = _parseTimeToMinutes(t) ?? 480;
           final isTaken = history.any(
-            (h) => h.medicineId == med.medicineId && h.scheduledTime == t && h.isTaken,
+            (h) =>
+                h.medicineId == med.medicineId &&
+                h.scheduledTime == t &&
+                h.isTaken,
           );
-          allDoses.add(_ScheduledDoseCandidate(
-            medicine: med,
-            timeStr: t,
-            totalMinutes: mins,
-            isTaken: isTaken,
-          ));
+          allDoses.add(
+            _ScheduledDoseCandidate(
+              medicine: med,
+              timeStr: t,
+              totalMinutes: mins,
+              isTaken: isTaken,
+            ),
+          );
         }
       }
 
@@ -203,7 +218,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
         // If there is an upcoming untaken dose, take the earliest.
         // Otherwise, take the earliest untaken dose from earlier today (pending/due).
-        final nextDose = upcomingUntaken.isNotEmpty ? upcomingUntaken.first : untakenToday.first;
+        final nextDose = upcomingUntaken.isNotEmpty
+            ? upcomingUntaken.first
+            : untakenToday.first;
 
         if (mounted) {
           setState(() {
@@ -252,16 +269,20 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   }
 
   // Harmonious Pink & Green Palette
-  static const Color headerGreen = Color(0xFF4A7250); // Softer, lush botanical green
+  static const Color headerGreen = Color(
+    0xFF4A7250,
+  ); // Softer, lush botanical green
   static const Color forestGreen = Color(0xFF2C3E2D); // Deep forest green
   static const Color matchaGreen = Color(0xFF638466); // Mid sage / matcha
   static const Color toolkitPink = Color(0xFFEE8E98); // Richer, warm rose pink
-  static const Color dustyRose = Color(0xFFCE757C);   // Elegant dusty rose
-  static const Color coralRose = Color(0xFFDC6A73);   // Brand coral rose
-  static const Color roseMist = Color(0xFFFDF1F2);    // Delicate status card mist
-  static const Color petalLinen = Color(0xFFF7EFE8);  // Warm nature neutral
-  static const Color navBeige = Color(0xFFF7EEDB);    // Soft luminous botanical beige highlight
-  static const Color pageCanvas = Color(0xFFFAF6EE);  // Warm ivory canvas
+  static const Color dustyRose = Color(0xFFCE757C); // Elegant dusty rose
+  static const Color coralRose = Color(0xFFDC6A73); // Brand coral rose
+  static const Color roseMist = Color(0xFFFDF1F2); // Delicate status card mist
+  static const Color petalLinen = Color(0xFFF7EFE8); // Warm nature neutral
+  static const Color navBeige = Color(
+    0xFFF7EEDB,
+  ); // Soft luminous botanical beige highlight
+  static const Color pageCanvas = Color(0xFFFAF6EE); // Warm ivory canvas
   static const Color outerCanvas = Color(0xFFECE7DF); // Soft outer canvas
 
   String _formatRisk(EpdsRiskLevel level, {bool isUrdu = false}) {
@@ -356,7 +377,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   String _formatWeekday(DateTime dt, {bool isUrdu = false}) {
     if (isUrdu) {
-      const urduDays = ["پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ", "اتوار"];
+      const urduDays = [
+        "پیر",
+        "منگل",
+        "بدھ",
+        "جمعرات",
+        "جمعہ",
+        "ہفتہ",
+        "اتوار",
+      ];
       return urduDays[dt.weekday - 1];
     }
     const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
@@ -365,10 +394,36 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   String _formatShortDate(DateTime dt, {bool isUrdu = false}) {
     if (isUrdu) {
-      const urduMonths = ["جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"];
+      const urduMonths = [
+        "جنوری",
+        "فروری",
+        "مارچ",
+        "اپریل",
+        "مئی",
+        "جون",
+        "جولائی",
+        "اگست",
+        "ستمبر",
+        "اکتوبر",
+        "نومبر",
+        "دسمبر",
+      ];
       return "${dt.day} ${urduMonths[dt.month - 1]}";
     }
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
     return "${months[dt.month - 1]} ${dt.day}";
   }
 
@@ -376,9 +431,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     final isUrdu = AppLanguageService.instance.isUrdu;
     final emoji = _getSmileyEmoji(assessment.riskLevel);
     final status = _formatRisk(assessment.riskLevel, isUrdu: isUrdu);
-    final recommendation = _getRecommendationForRisk(assessment.riskLevel, isUrdu: isUrdu);
+    final recommendation = _getRecommendationForRisk(
+      assessment.riskLevel,
+      isUrdu: isUrdu,
+    );
     final dayName = _formatWeekday(assessment.completedAt, isUrdu: isUrdu);
-    final formattedDate = _formatShortDate(assessment.completedAt, isUrdu: isUrdu);
+    final formattedDate = _formatShortDate(
+      assessment.completedAt,
+      isUrdu: isUrdu,
+    );
 
     showModalBottomSheet(
       context: context,
@@ -471,7 +532,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          isUrdu ? "موڈ تجزیہ کے نتائج" : "Mood Analysis Result",
+                          isUrdu
+                              ? "موڈ تجزیہ کے نتائج"
+                              : "Mood Analysis Result",
                           style: isUrdu
                               ? GoogleFonts.notoNastaliqUrdu(
                                   fontSize: 11,
@@ -493,7 +556,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
                 // Elevated Card in App Colors: Forest Green
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 20,
+                    horizontal: 24,
+                  ),
                   decoration: BoxDecoration(
                     color: forestGreen,
                     borderRadius: BorderRadius.circular(20),
@@ -650,7 +716,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  isUrdu ? "ابھی تک کوئی جائزہ مکمل نہیں ہوا" : "No EPDS Assessment Yet",
+                  isUrdu
+                      ? "ابھی تک کوئی جائزہ مکمل نہیں ہوا"
+                      : "No EPDS Assessment Yet",
                   style: isUrdu
                       ? GoogleFonts.notoNastaliqUrdu(
                           fontSize: 17,
@@ -692,14 +760,22 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   label: Text(
                     isUrdu ? "جائزہ شروع کریں" : "Take EPDS Screening",
                     style: isUrdu
-                        ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, fontWeight: FontWeight.bold)
+                        ? GoogleFonts.notoNastaliqUrdu(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          )
                         : null,
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: forestGreen,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
                 ),
               ],
@@ -777,11 +853,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       Navigator.pop(context);
                       _navigateTo(const EpdsQuizScreen());
                     },
-                    icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                    icon: const Icon(
+                      Icons.add_circle_outline_rounded,
+                      size: 18,
+                    ),
                     label: Text(
                       isUrdu ? "نیا جائزہ شروع کریں" : "Take New Assessment",
                       style: isUrdu
-                          ? GoogleFonts.notoNastaliqUrdu(fontSize: 12, fontWeight: FontWeight.bold)
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            )
                           : null,
                     ),
                     style: ElevatedButton.styleFrom(
@@ -801,15 +883,21 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     onPressed: () {
                       Navigator.pop(context);
                       if (_latestEpdsAssessment != null) {
-                        _navigateTo(EpdsResultScreen(
-                          assessment: _latestEpdsAssessment,
-                          totalScore: _latestEpdsAssessment!.totalScore,
-                          anxietyScore: 0,
-                          q10Score: _latestEpdsAssessment!.item10Score,
-                        ));
+                        _navigateTo(
+                          EpdsResultScreen(
+                            assessment: _latestEpdsAssessment,
+                            totalScore: _latestEpdsAssessment!.totalScore,
+                            anxietyScore: 0,
+                            q10Score: _latestEpdsAssessment!.item10Score,
+                          ),
+                        );
                       }
                     },
-                    icon: const Icon(Icons.insights_rounded, size: 18, color: forestGreen),
+                    icon: const Icon(
+                      Icons.insights_rounded,
+                      size: 18,
+                      color: forestGreen,
+                    ),
                     label: Text(
                       isUrdu
                           ? "حالیہ نتیجہ دیکھیں (${_latestEpdsAssessment?.totalScore ?? 0}/30)"
@@ -850,9 +938,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       await Future.delayed(const Duration(milliseconds: 180));
     }
     if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => screen),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (context) => screen));
     // When returning back to Home Dashboard, refresh EPDS status, medication, baby vitals, and highlight Home tab
     if (mounted) {
       _loadLatestEpds();
@@ -907,9 +995,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     }
 
     if (targetScreen != null) {
-      await Navigator.of(context).push(
-        MaterialPageRoute(builder: (context) => targetScreen!),
-      );
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (context) => targetScreen!));
       // 4. Whenever the user clicks back, highlight the Home tab in the menu and refresh
       if (mounted) {
         _loadLatestEpds();
@@ -932,10 +1020,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           backgroundColor: outerCanvas,
           body: Center(
             child: Container(
-              constraints: const BoxConstraints(
-                maxWidth: 430,
-                maxHeight: 932,
-              ),
+              constraints: const BoxConstraints(maxWidth: 430, maxHeight: 932),
               width: double.infinity,
               height: double.infinity,
               clipBehavior: Clip.antiAlias,
@@ -955,444 +1040,520 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // --- TOP LUSH BOTANICAL MATCHA GREEN HEADER ---
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-                      decoration: const BoxDecoration(
-                        color: headerGreen,
-                        borderRadius: BorderRadius.vertical(
-                          bottom: Radius.circular(32),
-                        ),
-                      ),
-                      child: SafeArea(
-                        bottom: false,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Top Bar: Brand Title (left), Actions (right)
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // --- TOP LUSH BOTANICAL MATCHA GREEN HEADER ---
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                          decoration: const BoxDecoration(
+                            color: headerGreen,
+                            borderRadius: BorderRadius.vertical(
+                              bottom: Radius.circular(32),
+                            ),
+                          ),
+                          child: SafeArea(
+                            bottom: false,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                // Brand Title
+                                // Top Bar: Brand Title (left), Actions (right)
                                 Row(
-                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      "Nurture AI",
-                                      style: GoogleFonts.cormorantGaramond(
-                                        fontSize: 25,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
-                                        letterSpacing: 0.5,
-                                      ),
+                                    // Brand Title
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          "Nurture AI",
+                                          style: GoogleFonts.cormorantGaramond(
+                                            fontSize: 25,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                            letterSpacing: 0.5,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        const Text(
+                                          "🌿",
+                                          style: TextStyle(fontSize: 16),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(width: 5),
-                                    const Text("🌿", style: TextStyle(fontSize: 16)),
+
+                                    // Top Right Actions: Emergency SOS & Profile
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        // Bilingual Language Toggle Pill (EN / اردو)
+                                        const LanguageTogglePill(
+                                          isDarkHeader: true,
+                                        ),
+                                        const SizedBox(width: 8),
+
+                                        // 1-Tap Emergency SOS Quick Action Pill
+                                        GestureDetector(
+                                          onTap: () =>
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      const SosEmergencyScreen(),
+                                                ),
+                                              ),
+                                          behavior: HitTestBehavior.opaque,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 7,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: coralRose,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: coralRose.withValues(
+                                                    alpha: 0.4,
+                                                  ),
+                                                  blurRadius: 8,
+                                                  offset: const Offset(0, 2),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.emergency_rounded,
+                                                  color: Colors.white,
+                                                  size: 15,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  context.tr('sos_button'),
+                                                  style:
+                                                      GoogleFonts.plusJakartaSans(
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: Colors.white,
+                                                        letterSpacing: 0.4,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+
+                                        // Profile Icon Button
+                                        GestureDetector(
+                                          onTap: () => _navigateTo(
+                                            const ProfileScreen(),
+                                          ),
+                                          behavior: HitTestBehavior.opaque,
+                                          child: Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF3B6040),
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: const Color(0xFF5E8B65),
+                                                width: 1.2,
+                                              ),
+                                            ),
+                                            child: const Icon(
+                                              Icons.person_rounded,
+                                              color: Colors.white,
+                                              size: 20,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ],
                                 ),
+                                const SizedBox(height: 22),
 
-                                // Top Right Actions: Emergency SOS & Profile
+                                // Greeting with Soft Petal Pink Highlight
                                 Row(
-                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    // Bilingual Language Toggle Pill (EN / اردو)
-                                    const LanguageTogglePill(isDarkHeader: true),
-                                    const SizedBox(width: 8),
+                                    Text(
+                                      context.tr('greeting_subtitle'),
+                                      style: isUrdu
+                                          ? GoogleFonts.notoNastaliqUrdu(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: const Color(0xFFFDECEE),
+                                              height: 1.5,
+                                            )
+                                          : GoogleFonts.plusJakartaSans(
+                                              fontSize: 13.5,
+                                              fontStyle: FontStyle.italic,
+                                              fontWeight: FontWeight.w500,
+                                              color: const Color(0xFFFDECEE),
+                                            ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    const Text(
+                                      "🌸",
+                                      style: TextStyle(fontSize: 14),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  context.tr('greeting_title'),
+                                  style: isUrdu
+                                      ? GoogleFonts.notoNastaliqUrdu(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.bold,
+                                          height: 1.5,
+                                          color: Colors.white,
+                                        )
+                                      : GoogleFonts.cormorantGaramond(
+                                          fontSize: 32,
+                                          fontWeight: FontWeight.bold,
+                                          height: 1.15,
+                                          color: Colors.white,
+                                        ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
 
-                                    // 1-Tap Emergency SOS Quick Action Pill
-                                    GestureDetector(
-                                      onTap: () => Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => const SosEmergencyScreen(),
+                        // --- BODY CONTENT ON WARM CANVAS ---
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // --- HERO STATUS CARD (Soft Rose Mist with Coral Rose Badge) ---
+                              GestureDetector(
+                                onTap: () {
+                                  if (_latestEpdsAssessment != null) {
+                                    _showAssessmentOptionsModal();
+                                  } else {
+                                    _navigateTo(const EpdsQuizScreen());
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 18,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: roseMist,
+                                    borderRadius: BorderRadius.circular(22),
+                                    border: Border.all(
+                                      color: const Color(0xFFF5D6D9),
+                                      width: 1.2,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: coralRose.withValues(
+                                          alpha: 0.06,
+                                        ),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              isUrdu
+                                                  ? "موجودہ جذباتی کیفیت"
+                                                  : "Current EPDS Status",
+                                              style: isUrdu
+                                                  ? GoogleFonts.notoNastaliqUrdu(
+                                                      fontSize: 10.5,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: const Color(
+                                                        0xFF8A6E72,
+                                                      ),
+                                                      height: 1.4,
+                                                    )
+                                                  : GoogleFonts.plusJakartaSans(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: const Color(
+                                                        0xFF8A6E72,
+                                                      ),
+                                                    ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              _latestEpdsAssessment == null
+                                                  ? (isUrdu
+                                                        ? "ابھی جائزہ نہیں لیا گیا"
+                                                        : "Not Assessed")
+                                                  : _formatRisk(
+                                                      _latestEpdsAssessment!
+                                                          .riskLevel,
+                                                      isUrdu: isUrdu,
+                                                    ),
+                                              style: isUrdu
+                                                  ? GoogleFonts.notoNastaliqUrdu(
+                                                      fontSize: 16.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: forestGreen,
+                                                      height: 1.4,
+                                                    )
+                                                  : GoogleFonts.plusJakartaSans(
+                                                      fontSize: 21,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: forestGreen,
+                                                    ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              _latestEpdsAssessment == null
+                                                  ? (isUrdu
+                                                        ? "اپنا 10 سوالات کا دوستانہ جائزہ لیں"
+                                                        : "Tap to take your 10-question check")
+                                                  : (isUrdu
+                                                        ? "اسکور: ${_latestEpdsAssessment!.totalScore} / 30"
+                                                        : "Score: ${_latestEpdsAssessment!.totalScore} / 30"),
+                                              style: isUrdu
+                                                  ? GoogleFonts.notoNastaliqUrdu(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: const Color(
+                                                        0xFF5D665E,
+                                                      ),
+                                                      height: 1.4,
+                                                    )
+                                                  : GoogleFonts.plusJakartaSans(
+                                                      fontSize: 13,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: const Color(
+                                                        0xFF5D665E,
+                                                      ),
+                                                    ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 9,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: coralRose.withValues(
+                                                    alpha: 0.35,
+                                                  ),
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(
+                                                    Icons
+                                                        .notifications_active_rounded,
+                                                    color: coralRose,
+                                                    size: 13,
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    _latestEpdsAssessment ==
+                                                            null
+                                                        ? (isUrdu
+                                                              ? "ابتدائی جائزہ دستیاب ہے"
+                                                              : "Initial Check Available")
+                                                        : (isUrdu
+                                                              ? "جائزہ دستیاب ہے"
+                                                              : "Assessment Available"),
+                                                    style: isUrdu
+                                                        ? GoogleFonts.notoNastaliqUrdu(
+                                                            fontSize: 9.5,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            color: coralRose,
+                                                            height: 1.3,
+                                                          )
+                                                        : GoogleFonts.plusJakartaSans(
+                                                            fontSize: 11,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            color: coralRose,
+                                                          ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                      behavior: HitTestBehavior.opaque,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                      Container(
+                                        width: 50,
+                                        height: 50,
                                         decoration: BoxDecoration(
-                                          color: coralRose,
-                                          borderRadius: BorderRadius.circular(20),
+                                          color: Colors.white,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: coralRose.withValues(
+                                              alpha: 0.3,
+                                            ),
+                                            width: 1.5,
+                                          ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: coralRose.withValues(alpha: 0.4),
+                                              color: coralRose.withValues(
+                                                alpha: 0.12,
+                                              ),
                                               blurRadius: 8,
                                               offset: const Offset(0, 2),
                                             ),
                                           ],
                                         ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const Icon(
-                                              Icons.emergency_rounded,
-                                              color: Colors.white,
-                                              size: 15,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              context.tr('sos_button'),
-                                              style: GoogleFonts.plusJakartaSans(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w800,
-                                                color: Colors.white,
-                                                letterSpacing: 0.4,
-                                              ),
-                                            ),
-                                          ],
+                                        child: Icon(
+                                          _latestEpdsAssessment == null
+                                              ? Icons.arrow_forward_rounded
+                                              : Icons.check_rounded,
+                                          color: coralRose,
+                                          size: 26,
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 10),
-
-                                    // Profile Icon Button
-                                    GestureDetector(
-                                      onTap: () => _navigateTo(const ProfileScreen()),
-                                      behavior: HitTestBehavior.opaque,
-                                      child: Container(
-                                        width: 40,
-                                        height: 40,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF3B6040),
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: const Color(0xFF5E8B65),
-                                            width: 1.2,
-                                          ),
-                                        ),
-                                        child: const Icon(
-                                          Icons.person_rounded,
-                                          color: Colors.white,
-                                          size: 20,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 22),
-
-                            // Greeting with Soft Petal Pink Highlight
-                            Row(
-                              children: [
-                                Text(
-                                  context.tr('greeting_subtitle'),
-                                  style: isUrdu
-                                      ? GoogleFonts.notoNastaliqUrdu(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: const Color(0xFFFDECEE),
-                                          height: 1.5,
-                                        )
-                                      : GoogleFonts.plusJakartaSans(
-                                          fontSize: 13.5,
-                                          fontStyle: FontStyle.italic,
-                                          fontWeight: FontWeight.w500,
-                                          color: const Color(0xFFFDECEE),
-                                        ),
-                                ),
-                                const SizedBox(width: 5),
-                                const Text("🌸", style: TextStyle(fontSize: 14)),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              context.tr('greeting_title'),
-                              style: isUrdu
-                                  ? GoogleFonts.notoNastaliqUrdu(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                      height: 1.5,
-                                      color: Colors.white,
-                                    )
-                                  : GoogleFonts.cormorantGaramond(
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.bold,
-                                      height: 1.15,
-                                      color: Colors.white,
-                                    ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    // --- BODY CONTENT ON WARM CANVAS ---
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // --- HERO STATUS CARD (Soft Rose Mist with Coral Rose Badge) ---
-                          GestureDetector(
-                            onTap: () {
-                              if (_latestEpdsAssessment != null) {
-                                _showAssessmentOptionsModal();
-                              } else {
-                                _navigateTo(const EpdsQuizScreen());
-                              }
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                              decoration: BoxDecoration(
-                                color: roseMist,
-                                borderRadius: BorderRadius.circular(22),
-                                border: Border.all(
-                                  color: const Color(0xFFF5D6D9),
-                                  width: 1.2,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: coralRose.withValues(alpha: 0.06),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 4),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              const SizedBox(height: 16),
+
+                              // --- 2-COLUMN MASONRY / GRID LAYOUT ---
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  // === LEFT COLUMN ===
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(
-                                          isUrdu ? "موجودہ جذباتی کیفیت" : "Current EPDS Status",
-                                          style: isUrdu
-                                              ? GoogleFonts.notoNastaliqUrdu(
-                                                  fontSize: 10.5,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: const Color(0xFF8A6E72),
-                                                  height: 1.4,
-                                                )
-                                              : GoogleFonts.plusJakartaSans(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: const Color(0xFF8A6E72),
-                                                ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          _latestEpdsAssessment == null
-                                              ? (isUrdu ? "ابھی جائزہ نہیں لیا گیا" : "Not Assessed")
-                                              : _formatRisk(_latestEpdsAssessment!.riskLevel, isUrdu: isUrdu),
-                                          style: isUrdu
-                                              ? GoogleFonts.notoNastaliqUrdu(
-                                                  fontSize: 16.5,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: forestGreen,
-                                                  height: 1.4,
-                                                )
-                                              : GoogleFonts.plusJakartaSans(
-                                                  fontSize: 21,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: forestGreen,
-                                                ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          _latestEpdsAssessment == null
-                                              ? (isUrdu ? "اپنا 10 سوالات کا دوستانہ جائزہ لیں" : "Tap to take your 10-question check")
-                                              : (isUrdu
-                                                  ? "اسکور: ${_latestEpdsAssessment!.totalScore} / 30"
-                                                  : "Score: ${_latestEpdsAssessment!.totalScore} / 30"),
-                                          style: isUrdu
-                                              ? GoogleFonts.notoNastaliqUrdu(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: const Color(0xFF5D665E),
-                                                  height: 1.4,
-                                                )
-                                              : GoogleFonts.plusJakartaSans(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: const Color(0xFF5D665E),
-                                                ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius: BorderRadius.circular(12),
-                                            border: Border.all(
-                                              color: coralRose.withValues(alpha: 0.35),
-                                            ),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const Icon(
-                                                Icons.notifications_active_rounded,
-                                                color: coralRose,
-                                                size: 13,
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                _latestEpdsAssessment == null
-                                                    ? (isUrdu ? "ابتدائی جائزہ دستیاب ہے" : "Initial Check Available")
-                                                    : (isUrdu ? "جائزہ دستیاب ہے" : "Assessment Available"),
-                                                style: isUrdu
-                                                    ? GoogleFonts.notoNastaliqUrdu(
-                                                        fontSize: 9.5,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: coralRose,
-                                                        height: 1.3,
-                                                      )
-                                                    : GoogleFonts.plusJakartaSans(
-                                                        fontSize: 11,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: coralRose,
-                                                      ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
+                                        // 1. Next Medication Card (Deep Forest Pine)
+                                        _buildNextMedicationCard(isUrdu),
+                                        const SizedBox(height: 14),
+
+                                        // 2. Today's Toolkit Card (Rich Rose Pink)
+                                        _buildTodaysToolkitCard(isUrdu),
                                       ],
                                     ),
                                   ),
-                                  Container(
-                                    width: 50,
-                                    height: 50,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: coralRose.withValues(alpha: 0.3),
-                                        width: 1.5,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: coralRose.withValues(alpha: 0.12),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 2),
-                                        ),
+                                  const SizedBox(width: 14),
+
+                                  // === RIGHT COLUMN ===
+                                  Expanded(
+                                    child: Column(
+                                      children: [
+                                        // 1. My Progress Card (Matcha Sage Green)
+                                        _buildMyProgressCard(isUrdu),
+                                        const SizedBox(height: 14),
+
+                                        // 2. Baby's Vitals Card (Warm Petal Linen)
+                                        _buildBabysVitalsCard(isUrdu),
+                                        const SizedBox(height: 14),
+
+                                        // 3. Export Data Card (Dusty Rose Bloom)
+                                        _buildExportDataCard(isUrdu),
                                       ],
-                                    ),
-                                    child: Icon(
-                                      _latestEpdsAssessment == null ? Icons.arrow_forward_rounded : Icons.check_rounded,
-                                      color: coralRose,
-                                      size: 26,
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
+                              const SizedBox(height: 18),
 
-                          // --- 2-COLUMN MASONRY / GRID LAYOUT ---
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // === LEFT COLUMN ===
-                              Expanded(
-                                child: Column(
-                                  children: [
-                                    // 1. Next Medication Card (Deep Forest Pine)
-                                    _buildNextMedicationCard(isUrdu),
-                                    const SizedBox(height: 14),
-
-                                    // 2. Today's Toolkit Card (Rich Rose Pink)
-                                    _buildTodaysToolkitCard(isUrdu),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-
-                              // === RIGHT COLUMN ===
-                              Expanded(
-                                child: Column(
-                                  children: [
-                                    // 1. My Progress Card (Matcha Sage Green)
-                                    _buildMyProgressCard(isUrdu),
-                                    const SizedBox(height: 14),
-
-                                    // 2. Baby's Vitals Card (Warm Petal Linen)
-                                    _buildBabysVitalsCard(isUrdu),
-                                    const SizedBox(height: 14),
-
-                                    // 3. Export Data Card (Dusty Rose Bloom)
-                                    _buildExportDataCard(isUrdu),
-                                  ],
-                                ),
-                              ),
+                              // --- MOOD ANALYSIS CARD ---
+                              _buildMoodAnalysisCard(isUrdu),
                             ],
                           ),
-                          const SizedBox(height: 18),
+                        ),
+                      ],
+                    ),
+                  ),
 
-                          // --- MOOD ANALYSIS CARD ---
-                          _buildMoodAnalysisCard(isUrdu),
+                  // --- 5-TAB FLOATING BOTTOM NAVIGATION BAR ---
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: headerGreen,
+                        borderRadius: BorderRadius.circular(30),
+                        boxShadow: [
+                          BoxShadow(
+                            color: headerGreen.withValues(alpha: 0.38),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _buildNavTab(
+                            index: 0,
+                            icon: Icons.home_rounded,
+                            label: context.tr('nav_home'),
+                            isUrdu: isUrdu,
+                          ),
+                          _buildNavTab(
+                            index: 1,
+                            icon: Icons.psychology_rounded,
+                            label: isUrdu ? "ساتھی" : "Companion",
+                            isUrdu: isUrdu,
+                          ),
+                          _buildNavTab(
+                            index: 2,
+                            icon: Icons.groups_rounded,
+                            label: context.tr('nav_community'),
+                            isUrdu: isUrdu,
+                          ),
+                          _buildNavTab(
+                            index: 3,
+                            icon: Icons.spa_rounded,
+                            label: context.tr('nav_toolkit'),
+                            isUrdu: isUrdu,
+                          ),
+                          _buildNavTab(
+                            index: 4,
+                            icon: Icons.grid_view_rounded,
+                            label: isUrdu ? "مزید" : "More",
+                            isUrdu: isUrdu,
+                          ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-
-              // --- 5-TAB FLOATING BOTTOM NAVIGATION BAR ---
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: headerGreen,
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: [
-                      BoxShadow(
-                        color: headerGreen.withValues(alpha: 0.38),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _buildNavTab(
-                        index: 0,
-                        icon: Icons.home_rounded,
-                        label: context.tr('nav_home'),
-                        isUrdu: isUrdu,
-                      ),
-                      _buildNavTab(
-                        index: 1,
-                        icon: Icons.psychology_rounded,
-                        label: isUrdu ? "ساتھی" : "Companion",
-                        isUrdu: isUrdu,
-                      ),
-                      _buildNavTab(
-                        index: 2,
-                        icon: Icons.groups_rounded,
-                        label: context.tr('nav_community'),
-                        isUrdu: isUrdu,
-                      ),
-                      _buildNavTab(
-                        index: 3,
-                        icon: Icons.spa_rounded,
-                        label: context.tr('nav_toolkit'),
-                        isUrdu: isUrdu,
-                      ),
-                      _buildNavTab(
-                        index: 4,
-                        icon: Icons.grid_view_rounded,
-                        label: isUrdu ? "مزید" : "More",
-                        isUrdu: isUrdu,
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
+        );
       },
     );
   }
@@ -1400,7 +1561,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   // --- CARD 1: NEXT MEDICATION (Deep Forest Pine Green) ---
   Widget _buildNextMedicationCard([bool isUrdu = false]) {
     final hasMed = _upcomingMedicine != null;
-    final medName = hasMed ? _upcomingMedicine!.name : (isUrdu ? "کوئی دوائی شامل نہیں" : "No Medication Added");
+    final medName = hasMed
+        ? _upcomingMedicine!.name
+        : (isUrdu ? "کوئی دوائی شامل نہیں" : "No Medication Added");
     final rawMedTime = hasMed ? _upcomingMedicineTime : "--:--";
     final medTime = isUrdu
         ? rawMedTime.replaceAll("AM", "صبح").replaceAll("PM", "شام")
@@ -1513,7 +1676,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                           ? "آج کی تمام دوائیاں مکمل ہو چکی ہیں! 🌸"
                           : "All scheduled medications for today are already taken! 🌸",
                       style: isUrdu
-                          ? GoogleFonts.notoNastaliqUrdu(color: Colors.white, fontSize: 12)
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              color: Colors.white,
+                              fontSize: 12,
+                            )
                           : GoogleFonts.plusJakartaSans(color: Colors.white),
                     ),
                     duration: const Duration(seconds: 2),
@@ -1527,7 +1693,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
               try {
                 final now = DateTime.now();
-                final todayStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+                final todayStr =
+                    "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
                 await MedicineService.instance.markDoseTaken(
                   medicineId: med.medicineId,
                   medicineName: med.name,
@@ -1553,7 +1720,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                           ? "${med.name} لے لی گئی ہے! 🌸"
                           : "${med.name} marked as taken! 🌸",
                       style: isUrdu
-                          ? GoogleFonts.notoNastaliqUrdu(color: Colors.white, fontSize: 12)
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              color: Colors.white,
+                              fontSize: 12,
+                            )
                           : GoogleFonts.plusJakartaSans(color: Colors.white),
                     ),
                     duration: const Duration(seconds: 2),
@@ -1569,15 +1739,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 color: !hasMed
                     ? coralRose.withValues(alpha: 0.85)
                     : (_isUpcomingForTomorrow
-                        ? const Color(0xFF3E6F47)
-                        : coralRose),
+                          ? const Color(0xFF3E6F47)
+                          : coralRose),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: !hasMed
                       ? coralRose
                       : (_isUpcomingForTomorrow
-                          ? const Color(0xFF67A972)
-                          : coralRose),
+                            ? const Color(0xFF67A972)
+                            : coralRose),
                 ),
               ),
               child: Row(
@@ -1587,8 +1757,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     !hasMed
                         ? Icons.add_rounded
                         : (_isUpcomingForTomorrow
-                            ? Icons.check_circle_rounded
-                            : Icons.check_rounded),
+                              ? Icons.check_circle_rounded
+                              : Icons.check_rounded),
                     color: Colors.white,
                     size: 14,
                   ),
@@ -1597,8 +1767,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     !hasMed
                         ? (isUrdu ? "دوائی شامل کریں" : "Add Medication")
                         : (_isUpcomingForTomorrow
-                            ? (isUrdu ? "آج مکمل ہو گئی" : "All Done Today")
-                            : (isUrdu ? "لے لی ہے ✓" : "Mark as Taken")),
+                              ? (isUrdu ? "آج مکمل ہو گئی" : "All Done Today")
+                              : (isUrdu ? "لے لی ہے ✓" : "Mark as Taken")),
                     style: isUrdu
                         ? GoogleFonts.notoNastaliqUrdu(
                             fontSize: 10,
@@ -1685,7 +1855,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              isUrdu ? "آپ کے حالیہ جائزے کے مطابق:" : "Based on your recent check-in:",
+              isUrdu
+                  ? "آپ کے حالیہ جائزے کے مطابق:"
+                  : "Based on your recent check-in:",
               style: isUrdu
                   ? GoogleFonts.notoNastaliqUrdu(
                       fontSize: 9.5,
@@ -1701,7 +1873,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              isUrdu ? "5 منٹ کی پرسکون سانس کی مشق آزمائیں۔" : "Try a 5-minute breathing exercise.",
+              isUrdu
+                  ? "5 منٹ کی پرسکون سانس کی مشق آزمائیں۔"
+                  : "Try a 5-minute breathing exercise.",
               style: isUrdu
                   ? GoogleFonts.notoNastaliqUrdu(
                       fontSize: 11,
@@ -1731,10 +1905,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     ),
                     content: Text(
                       _isToolkitDone
-                          ? (isUrdu ? "پرسکون سانس کی مشق مکمل! 🌸" : "Mindful breathing completed! 🌸")
-                          : (isUrdu ? "سرگرمی منسوخ کر دی گئی۔" : "Activity marked as uncompleted."),
+                          ? (isUrdu
+                                ? "پرسکون سانس کی مشق مکمل! 🌸"
+                                : "Mindful breathing completed! 🌸")
+                          : (isUrdu
+                                ? "سرگرمی منسوخ کر دی گئی۔"
+                                : "Activity marked as uncompleted."),
                       style: isUrdu
-                          ? GoogleFonts.notoNastaliqUrdu(color: Colors.white, fontSize: 12)
+                          ? GoogleFonts.notoNastaliqUrdu(
+                              color: Colors.white,
+                              fontSize: 12,
+                            )
                           : GoogleFonts.plusJakartaSans(color: Colors.white),
                     ),
                     duration: const Duration(seconds: 2),
@@ -1744,12 +1925,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 10,
+                ),
                 decoration: BoxDecoration(
                   color: _isToolkitDone ? forestGreen : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: _isToolkitDone ? forestGreen : const Color(0xFFE27B86),
+                    color: _isToolkitDone
+                        ? forestGreen
+                        : const Color(0xFFE27B86),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -1763,7 +1949,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      _isToolkitDone ? Icons.check_circle_rounded : Icons.check_rounded,
+                      _isToolkitDone
+                          ? Icons.check_circle_rounded
+                          : Icons.check_rounded,
                       color: _isToolkitDone ? Colors.white : forestGreen,
                       size: 14,
                     ),
@@ -1776,13 +1964,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                           ? GoogleFonts.notoNastaliqUrdu(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: _isToolkitDone ? Colors.white : forestGreen,
+                              color: _isToolkitDone
+                                  ? Colors.white
+                                  : forestGreen,
                               height: 1.3,
                             )
                           : GoogleFonts.plusJakartaSans(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: _isToolkitDone ? Colors.white : forestGreen,
+                              color: _isToolkitDone
+                                  ? Colors.white
+                                  : forestGreen,
                             ),
                     ),
                   ],
@@ -1814,19 +2006,24 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       final latest = _epdsHistory[0].totalScore;
       final prev = _epdsHistory[1].totalScore;
       if (latest < prev) {
-        trendText = isUrdu ? "بہتری (-${prev - latest})" : "Improving (-${prev - latest})";
+        trendText = isUrdu
+            ? "بہتری (-${prev - latest})"
+            : "Improving (-${prev - latest})";
         trendIcon = Icons.trending_down_rounded;
       } else if (latest == prev) {
         trendText = isUrdu ? "مستحکم ($latest/30)" : "Steady ($latest/30)";
         trendIcon = Icons.trending_flat_rounded;
       } else {
-        trendText = isUrdu ? "پہلے سے زیادہ (+${latest - prev})" : "Elevated (+${latest - prev})";
+        trendText = isUrdu
+            ? "پہلے سے زیادہ (+${latest - prev})"
+            : "Elevated (+${latest - prev})";
         trendIcon = Icons.trending_up_rounded;
       }
     }
 
     return GestureDetector(
-      onTap: () => _navigateTo(const ProgressDashboardScreen(), highlightIndex: 4),
+      onTap: () =>
+          _navigateTo(const ProgressDashboardScreen(), highlightIndex: 4),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -1862,8 +2059,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             Text(
               _epdsHistory.isNotEmpty
                   ? (isUrdu
-                      ? "ای پی ڈی ایس: ${_epdsHistory.first.totalScore}/30 • ${_formatRisk(_epdsHistory.first.riskLevel, isUrdu: true)}"
-                      : "EPDS: ${_epdsHistory.first.totalScore}/30 • ${_formatRisk(_epdsHistory.first.riskLevel)}")
+                        ? "ای پی ڈی ایس: ${_epdsHistory.first.totalScore}/30 • ${_formatRisk(_epdsHistory.first.riskLevel, isUrdu: true)}"
+                        : "EPDS: ${_epdsHistory.first.totalScore}/30 • ${_formatRisk(_epdsHistory.first.riskLevel)}")
                   : (isUrdu ? "جذباتی اسکور کا تسلسل" : "EPDS Score Trend"),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -1885,7 +2082,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               height: 48,
               width: double.infinity,
               child: TweenAnimationBuilder<double>(
-                key: ValueKey('mini_chart_${scores.length}_${scores.isNotEmpty ? scores.first : 0}'),
+                key: ValueKey(
+                  'mini_chart_${scores.length}_${scores.isNotEmpty ? scores.first : 0}',
+                ),
                 tween: Tween<double>(begin: 0.0, end: 1.0),
                 duration: const Duration(milliseconds: 900),
                 curve: Curves.easeInOutCubic,
@@ -1903,11 +2102,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
             Row(
               children: [
-                Icon(
-                  trendIcon,
-                  color: const Color(0xFFFDECEE),
-                  size: 15,
-                ),
+                Icon(trendIcon, color: const Color(0xFFFDECEE), size: 15),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -1942,38 +2137,61 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     final feed = _latestFeedingSession;
 
     // 1. Feeding time description
-    String feedingText = isUrdu ? "خوراک: آج کوئی ریکارڈ نہیں" : "Feeding: Not logged today";
+    String feedingText = isUrdu
+        ? "خوراک: آج کوئی ریکارڈ نہیں"
+        : "Feeding: Not logged today";
     if (feed != null) {
       final diff = DateTime.now().difference(feed.startTime);
       final feedTime = isUrdu
           ? (diff.inMinutes < 60
-              ? "${diff.inMinutes} منٹ پہلے"
-              : (diff.inHours < 24 ? "${diff.inHours} گھنٹے پہلے" : "${diff.inDays} دن پہلے"))
+                ? "${diff.inMinutes} منٹ پہلے"
+                : (diff.inHours < 24
+                      ? "${diff.inHours} گھنٹے پہلے"
+                      : "${diff.inDays} دن پہلے"))
           : (diff.inMinutes < 60
-              ? "${diff.inMinutes}m ago"
-              : (diff.inHours < 24 ? "${diff.inHours}h ago" : "${diff.inDays}d ago"));
-      final bottleExtra = feed.type == FeedingType.bottle && feed.bottleAmountMl != null
-          ? (isUrdu ? " (${feed.bottleAmountMl!.toInt()} ملی لیٹر)" : " (${feed.bottleAmountMl!.toInt()} ml)")
+                ? "${diff.inMinutes}m ago"
+                : (diff.inHours < 24
+                      ? "${diff.inHours}h ago"
+                      : "${diff.inDays}d ago"));
+      final bottleExtra =
+          feed.type == FeedingType.bottle && feed.bottleAmountMl != null
+          ? (isUrdu
+                ? " (${feed.bottleAmountMl!.toInt()} ملی لیٹر)"
+                : " (${feed.bottleAmountMl!.toInt()} ml)")
           : "";
-      feedingText = isUrdu ? "خوراک: $feedTime$bottleExtra" : "Feeding: $feedTime$bottleExtra";
+      feedingText = isUrdu
+          ? "خوراک: $feedTime$bottleExtra"
+          : "Feeding: $feedTime$bottleExtra";
     }
 
     // 2. Growth / Milestone description
     final weightStr = rec != null
-        ? (isUrdu ? "${rec.weightKg.toStringAsFixed(1)} کلو" : "${rec.weightKg.toStringAsFixed(1)} kg")
+        ? (isUrdu
+              ? "${rec.weightKg.toStringAsFixed(1)} کلو"
+              : "${rec.weightKg.toStringAsFixed(1)} kg")
         : (isUrdu ? "ابھی درج نہیں" : "Not logged yet");
     final lengthStr = rec != null && rec.lengthCm > 0
-        ? (isUrdu ? " • ${rec.lengthCm.toStringAsFixed(0)} سینٹی میٹر" : " • ${rec.lengthCm.toStringAsFixed(0)} cm")
+        ? (isUrdu
+              ? " • ${rec.lengthCm.toStringAsFixed(0)} سینٹی میٹر"
+              : " • ${rec.lengthCm.toStringAsFixed(0)} cm")
         : "";
     final percentileStr = rec != null && rec.weightPercentile > 0
-        ? (isUrdu ? " (${rec.weightPercentile}واں پرسنٹائل)" : " (${rec.weightPercentile}th)")
+        ? (isUrdu
+              ? " (${rec.weightPercentile}واں پرسنٹائل)"
+              : " (${rec.weightPercentile}th)")
         : "";
     final milestoneText = rec != null
-        ? (isUrdu ? "مراحل: مہینہ ${rec.month}" : "Milestones: Month ${rec.month}")
-        : (isUrdu ? "مراحل: اندراج کے لیے ٹیپ کریں" : "Milestones: Tap to track");
+        ? (isUrdu
+              ? "مراحل: مہینہ ${rec.month}"
+              : "Milestones: Month ${rec.month}")
+        : (isUrdu
+              ? "مراحل: اندراج کے لیے ٹیپ کریں"
+              : "Milestones: Tap to track");
 
     return GestureDetector(
-      onTap: () => _navigateTo(const BabyGrowthScreen(initialSegment: TrackingSegment.infant)),
+      onTap: () => _navigateTo(
+        const BabyGrowthScreen(initialSegment: TrackingSegment.infant),
+      ),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -2027,7 +2245,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    isUrdu ? "وزن: $weightStr$lengthStr$percentileStr" : "Weight: $weightStr$lengthStr$percentileStr",
+                    isUrdu
+                        ? "وزن: $weightStr$lengthStr$percentileStr"
+                        : "Weight: $weightStr$lengthStr$percentileStr",
                     style: isUrdu
                         ? GoogleFonts.notoNastaliqUrdu(
                             fontSize: 9.5,
@@ -2075,11 +2295,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(
-                  Icons.flag_outlined,
-                  color: dustyRose,
-                  size: 13,
-                ),
+                const Icon(Icons.flag_outlined, color: dustyRose, size: 13),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -2158,7 +2374,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isUrdu ? "طبی ڈیٹا برآمد کریں" : "Export Clinical Data",
+                            isUrdu
+                                ? "طبی ڈیٹا برآمد کریں"
+                                : "Export Clinical Data",
                             style: isUrdu
                                 ? GoogleFonts.notoNastaliqUrdu(
                                     fontSize: 16,
@@ -2196,7 +2414,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 _buildExportOptionTile(
                   icon: Icons.picture_as_pdf_rounded,
                   color: coralRose,
-                  title: isUrdu ? "پی ڈی ایف ہیلتھ رپورٹ ڈاؤن لوڈ کریں" : "Download PDF Health Summary",
+                  title: isUrdu
+                      ? "پی ڈی ایف ہیلتھ رپورٹ ڈاؤن لوڈ کریں"
+                      : "Download PDF Health Summary",
                   subtitle: isUrdu
                       ? "اس میں ای پی ڈی ایس اسکور اور دوائیوں کا ریکارڈ شامل ہے"
                       : "Includes EPDS score trends & medication log",
@@ -2208,13 +2428,18 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         width: 340,
                         backgroundColor: forestGreen,
                         behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                         content: Row(
                           children: [
                             const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -2223,8 +2448,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                     ? "پرنٹ کے لیے تیار رپورٹ تیار کی جا رہی ہے..."
                                     : "Generating printable A4 Health Summary...",
                                 style: isUrdu
-                                    ? GoogleFonts.notoNastaliqUrdu(color: Colors.white, fontSize: 11)
-                                    : GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        color: Colors.white,
+                                        fontSize: 13,
+                                      ),
                               ),
                             ),
                           ],
@@ -2233,7 +2464,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       ),
                     );
                     try {
-                      await ProgressPdfService.instance.exportFullClinicalSummary(context);
+                      await ProgressPdfService.instance
+                          .exportFullClinicalSummary(context);
                     } catch (e) {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -2241,12 +2473,21 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                             width: 340,
                             backgroundColor: coralRose,
                             behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                             content: Text(
-                              isUrdu ? "پی ڈی ایف کھولنے میں مسئلہ: $e" : "Error opening PDF: $e",
+                              isUrdu
+                                  ? "پی ڈی ایف کھولنے میں مسئلہ: $e"
+                                  : "Error opening PDF: $e",
                               style: isUrdu
-                                  ? GoogleFonts.notoNastaliqUrdu(color: Colors.white, fontSize: 11)
-                                  : GoogleFonts.plusJakartaSans(color: Colors.white),
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      color: Colors.white,
+                                    ),
                             ),
                           ),
                         );
@@ -2317,7 +2558,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 ),
         ),
         trailing: Icon(
-          isUrdu ? Icons.arrow_back_ios_rounded : Icons.arrow_forward_ios_rounded,
+          isUrdu
+              ? Icons.arrow_back_ios_rounded
+              : Icons.arrow_forward_ios_rounded,
           size: 13,
           color: const Color(0xFFC0C7C1),
         ),
@@ -2362,7 +2605,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              isUrdu ? "اپنی پیش رفت رپورٹ ڈاکٹر سے شیئر کریں" : "Share your progress with your doctor",
+              isUrdu
+                  ? "اپنی پیش رفت رپورٹ ڈاکٹر سے شیئر کریں"
+                  : "Share your progress with your doctor",
               style: isUrdu
                   ? GoogleFonts.notoNastaliqUrdu(
                       fontSize: 9.5,
@@ -2404,8 +2649,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         ? _epdsHistory.sublist(0, 7).reversed.toList()
         : _epdsHistory.reversed.toList();
 
-    final EpdsAssessment? latestAssessment =
-        _epdsHistory.isNotEmpty ? _epdsHistory.first : null;
+    final EpdsAssessment? latestAssessment = _epdsHistory.isNotEmpty
+        ? _epdsHistory.first
+        : null;
 
     final String moodBadgeText = latestAssessment != null
         ? _getMoodLabel(latestAssessment.riskLevel, isUrdu: isUrdu)
@@ -2455,7 +2701,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   }
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: roseMist,
                     borderRadius: BorderRadius.circular(12),
@@ -2495,9 +2744,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               Text(
                 latestAssessment != null
                     ? (isUrdu
-                        ? "ای پی ڈی ایس: ${latestAssessment.totalScore}/30 • ${_formatRisk(latestAssessment.riskLevel, isUrdu: true)}"
-                        : "EPDS: ${latestAssessment.totalScore}/30 • ${_formatRisk(latestAssessment.riskLevel)}")
-                    : (isUrdu ? "ہفتہ وار جذباتی رجحان" : "EPDS Screening Trend"),
+                          ? "ای پی ڈی ایس: ${latestAssessment.totalScore}/30 • ${_formatRisk(latestAssessment.riskLevel, isUrdu: true)}"
+                          : "EPDS: ${latestAssessment.totalScore}/30 • ${_formatRisk(latestAssessment.riskLevel)}")
+                    : (isUrdu
+                          ? "ہفتہ وار جذباتی رجحان"
+                          : "EPDS Screening Trend"),
                 style: isUrdu
                     ? GoogleFonts.notoNastaliqUrdu(
                         fontSize: 10.5,
@@ -2551,9 +2802,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   // Map X to nearest assessment
                   const double leftMargin = 32.0;
                   final double rightMargin = chartWidth - 12.0;
-                  final double step = (rightMargin - leftMargin) / (chartAssessments.length - 1);
-                  final double x = details.localPosition.dx.clamp(leftMargin, rightMargin);
-                  final int idx = ((x - leftMargin) / step).round().clamp(0, chartAssessments.length - 1);
+                  final double step =
+                      (rightMargin - leftMargin) /
+                      (chartAssessments.length - 1);
+                  final double x = details.localPosition.dx.clamp(
+                    leftMargin,
+                    rightMargin,
+                  );
+                  final int idx = ((x - leftMargin) / step).round().clamp(
+                    0,
+                    chartAssessments.length - 1,
+                  );
                   setState(() {
                     _selectedMoodAssessmentIndex = idx;
                   });
@@ -2563,7 +2822,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   height: 125,
                   width: double.infinity,
                   child: TweenAnimationBuilder<double>(
-                    key: ValueKey('mood_spline_${chartAssessments.length}_${latestAssessment?.totalScore ?? 0}_${latestAssessment?.assessmentId ?? ""}'),
+                    key: ValueKey(
+                      'mood_spline_${chartAssessments.length}_${latestAssessment?.totalScore ?? 0}_${latestAssessment?.assessmentId ?? ""}',
+                    ),
                     tween: Tween<double>(begin: 0.0, end: 1.0),
                     duration: const Duration(milliseconds: 1000),
                     curve: Curves.easeInOutCubic,
@@ -2587,27 +2848,45 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           if (chartAssessments.isEmpty)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: (isUrdu
-                      ? const ["پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ", "اتوار"]
-                      : const ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"])
-                  .map((d) {
-                return Text(
-                  d,
-                  style: isUrdu
-                      ? GoogleFonts.notoNastaliqUrdu(
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFFB5BFB6),
-                          height: 1.2,
-                        )
-                      : GoogleFonts.plusJakartaSans(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
-                          color: const Color(0xFFB5BFB6),
-                        ),
-                );
-              }).toList(),
+              children:
+                  (isUrdu
+                          ? const [
+                              "پیر",
+                              "منگل",
+                              "بدھ",
+                              "جمعرات",
+                              "جمعہ",
+                              "ہفتہ",
+                              "اتوار",
+                            ]
+                          : const [
+                              "MON",
+                              "TUE",
+                              "WED",
+                              "THU",
+                              "FRI",
+                              "SAT",
+                              "SUN",
+                            ])
+                      .map((d) {
+                        return Text(
+                          d,
+                          style: isUrdu
+                              ? GoogleFonts.notoNastaliqUrdu(
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFFB5BFB6),
+                                  height: 1.2,
+                                )
+                              : GoogleFonts.plusJakartaSans(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.5,
+                                  color: const Color(0xFFB5BFB6),
+                                ),
+                        );
+                      })
+                      .toList(),
             )
           else if (chartAssessments.length == 1)
             Center(
@@ -2619,7 +2898,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   _showMoodAssessmentStatsModal(chartAssessments.first);
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFAF6EE),
                     borderRadius: BorderRadius.circular(10),
@@ -2658,21 +2940,32 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     _showMoodAssessmentStatsModal(a);
                   },
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 2,
+                    ),
                     child: Text(
                       _formatWeekday(a.completedAt, isUrdu: isUrdu),
                       style: isUrdu
                           ? GoogleFonts.notoNastaliqUrdu(
                               fontSize: 9,
-                              fontWeight: isSel ? FontWeight.w900 : FontWeight.w700,
-                              color: isSel ? forestGreen : const Color(0xFF8F9990),
+                              fontWeight: isSel
+                                  ? FontWeight.w900
+                                  : FontWeight.w700,
+                              color: isSel
+                                  ? forestGreen
+                                  : const Color(0xFF8F9990),
                               height: 1.2,
                             )
                           : GoogleFonts.plusJakartaSans(
                               fontSize: 10,
-                              fontWeight: isSel ? FontWeight.w900 : FontWeight.w700,
+                              fontWeight: isSel
+                                  ? FontWeight.w900
+                                  : FontWeight.w700,
                               letterSpacing: 0.5,
-                              color: isSel ? forestGreen : const Color(0xFF8F9990),
+                              color: isSel
+                                  ? forestGreen
+                                  : const Color(0xFF8F9990),
                             ),
                     ),
                   ),
@@ -2713,13 +3006,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               style: isUrdu
                   ? GoogleFonts.notoNastaliqUrdu(
                       fontSize: 9.5,
-                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w800
+                          : FontWeight.w500,
                       color: isSelected ? navBeige : unselectedColor,
                       height: 1.2,
                     )
                   : GoogleFonts.plusJakartaSans(
                       fontSize: 10.5,
-                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w800
+                          : FontWeight.w500,
                       color: isSelected ? navBeige : unselectedColor,
                     ),
             ),
@@ -2814,7 +3111,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         ],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, color: forestGreen),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: forestGreen,
+                        ),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -2825,36 +3125,49 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 // Scrollable feature list
                 Flexible(
                   child: ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 12,
+                    ),
                     shrinkWrap: true,
                     children: [
                       _buildMoreSheetTile(
                         ctx: ctx,
                         icon: Icons.child_care_rounded,
                         color: coralRose,
-                        title: isUrdu ? "بے بی کی نشوونما اور سنگ میل" : "Baby Growth & Milestones",
+                        title: isUrdu
+                            ? "بے بی کی نشوونما اور سنگ میل"
+                            : "Baby Growth & Milestones",
                         subtitle: isUrdu
                             ? "ڈبلیو ایچ او وزن اور قد کے چارٹس پرسنٹائل کے ساتھ"
                             : "WHO weight & height curves with percentile alerts",
-                        target: const BabyGrowthScreen(initialSegment: TrackingSegment.infant),
+                        target: const BabyGrowthScreen(
+                          initialSegment: TrackingSegment.infant,
+                        ),
                         isUrdu: isUrdu,
                       ),
                       _buildMoreSheetTile(
                         ctx: ctx,
                         icon: Icons.medication_rounded,
                         color: forestGreen,
-                        title: isUrdu ? "دوائیاں اور روزانہ کا معمول" : "Medications & Daily Routine",
+                        title: isUrdu
+                            ? "دوائیاں اور روزانہ کا معمول"
+                            : "Medications & Daily Routine",
                         subtitle: isUrdu
                             ? "دوائیوں کا شیڈول، پانی پینا اور نیند کا ریکارڈ"
                             : "Medicine schedule, hydration & sleep tracking",
-                        target: const BabyGrowthScreen(initialSegment: TrackingSegment.routine),
+                        target: const BabyGrowthScreen(
+                          initialSegment: TrackingSegment.routine,
+                        ),
                         isUrdu: isUrdu,
                       ),
                       _buildMoreSheetTile(
                         ctx: ctx,
                         icon: Icons.assignment_outlined,
                         color: matchaGreen,
-                        title: isUrdu ? "ای پی ڈی ایس ذہنی صحت کا جائزہ" : "EPDS Wellbeing Assessment",
+                        title: isUrdu
+                            ? "ای پی ڈی ایس ذہنی صحت کا جائزہ"
+                            : "EPDS Wellbeing Assessment",
                         subtitle: isUrdu
                             ? "10 آسان سوالات پر مشتمل زچگی کے بعد کا جذباتی جائزہ"
                             : "10-question postnatal clinical check-in",
@@ -2876,7 +3189,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         ctx: ctx,
                         icon: Icons.insights_rounded,
                         color: coralRose,
-                        title: isUrdu ? "پیش رفت اور طبی رجحانات" : "Progress & Clinical Trends",
+                        title: isUrdu
+                            ? "پیش رفت اور طبی رجحانات"
+                            : "Progress & Clinical Trends",
                         subtitle: isUrdu
                             ? "موڈ اور بحالی کے تجزیاتی گراف اور تاریخی رپورٹس"
                             : "Longitudinal mood, EPDS & recovery analysis",
@@ -2887,7 +3202,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         ctx: ctx,
                         icon: Icons.menu_book_rounded,
                         color: dustyRose,
-                        title: isUrdu ? "معاون معلوماتی وسائل" : "Helpful Resources",
+                        title: isUrdu
+                            ? "معاون معلوماتی وسائل"
+                            : "Helpful Resources",
                         subtitle: isUrdu
                             ? "مفید مضامین، آڈیو گائیڈز اور ڈاکٹرز کے اہم مشورے"
                             : "Articles, guided audios & expert tips",
@@ -2898,7 +3215,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         ctx: ctx,
                         icon: Icons.person_outline_rounded,
                         color: forestGreen,
-                        title: isUrdu ? "پروفائل اور ترتیبات" : "Profile & Settings",
+                        title: isUrdu
+                            ? "پروفائل اور ترتیبات"
+                            : "Profile & Settings",
                         subtitle: isUrdu
                             ? "زبان کا انتخاب (اردو/انگریزی)، اکاؤنٹ اور نوٹیفیکیشنز"
                             : "Language (English/Urdu), account & notifications",
@@ -2909,7 +3228,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         ctx: ctx,
                         icon: Icons.emergency_outlined,
                         color: const Color(0xFFB32631),
-                        title: isUrdu ? "ہنگامی مدد اور ہیلپ لائنز" : "Emergency SOS & Helplines",
+                        title: isUrdu
+                            ? "ہنگامی مدد اور ہیلپ لائنز"
+                            : "Emergency SOS & Helplines",
                         subtitle: isUrdu
                             ? "24 گھنٹے دستیاب ایمرجنسی رابطے اور فوری مدد"
                             : "Dedicated SOS, 24/7 care & all emergency contacts",
@@ -2997,15 +3318,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 ),
         ),
         trailing: Icon(
-          isUrdu ? Icons.arrow_back_ios_rounded : Icons.arrow_forward_ios_rounded,
+          isUrdu
+              ? Icons.arrow_back_ios_rounded
+              : Icons.arrow_forward_ios_rounded,
           color: const Color(0xFF9EABA0),
           size: 14,
         ),
         onTap: () async {
           Navigator.pop(ctx);
-          await Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => target),
-          );
+          await Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => target));
           if (mounted) {
             _loadLatestEpds();
             _loadUpcomingMedication();
@@ -3025,10 +3348,7 @@ class _ProgressMiniChartPainter extends CustomPainter {
   final List<int> scores;
   final double progress;
 
-  _ProgressMiniChartPainter({
-    this.scores = const [],
-    this.progress = 1.0,
-  });
+  _ProgressMiniChartPainter({this.scores = const [], this.progress = 1.0});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -3141,7 +3461,9 @@ class _ProgressMiniChartPainter extends CustomPainter {
     final totalWidth = points.last.dx - points.first.dx;
     for (int i = 0; i < points.length; i++) {
       final p = points[i];
-      final pointProgress = totalWidth == 0 ? 0.0 : (p.dx - points.first.dx) / totalWidth;
+      final pointProgress = totalWidth == 0
+          ? 0.0
+          : (p.dx - points.first.dx) / totalWidth;
       if (progress >= pointProgress && progress > 0.05) {
         canvas.drawCircle(p, 5.0, dotGlowPaint);
         canvas.drawCircle(p, 2.8, dotPaint);
@@ -3193,9 +3515,7 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
       ..color = const Color(0xFF638466).withValues(alpha: 0.35)
       ..strokeWidth = 1.2;
 
-    final textPainter = TextPainter(
-      textDirection: TextDirection.ltr,
-    );
+    final textPainter = TextPainter(textDirection: TextDirection.ltr);
 
     void drawYLabel(String text, double y, Color color) {
       textPainter.text = TextSpan(
@@ -3217,16 +3537,28 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
 
     // 13 (High threshold)
     final y13 = scoreToY(13);
-    canvas.drawLine(Offset(24, y13), Offset(size.width, y13), highThresholdPaint);
+    canvas.drawLine(
+      Offset(24, y13),
+      Offset(size.width, y13),
+      highThresholdPaint,
+    );
     drawYLabel("13", y13, const Color(0xFFDC6A73));
 
     // 10 (Moderate threshold)
     final y10 = scoreToY(10);
-    canvas.drawLine(Offset(24, y10), Offset(size.width, y10), modThresholdPaint);
+    canvas.drawLine(
+      Offset(24, y10),
+      Offset(size.width, y10),
+      modThresholdPaint,
+    );
     drawYLabel("10", y10, const Color(0xFF638466));
 
     // 0 (Bottom)
-    canvas.drawLine(Offset(24, bottomY), Offset(size.width, bottomY), gridLinePaint);
+    canvas.drawLine(
+      Offset(24, bottomY),
+      Offset(size.width, bottomY),
+      gridLinePaint,
+    );
     drawYLabel("0", bottomY, const Color(0xFF9EABA1));
 
     if (assessments.isEmpty) {
@@ -3262,9 +3594,12 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
       points.add(Offset((leftMargin + rightMargin) / 2, y));
       points.add(Offset(rightMargin, y));
     } else {
-      final double dxStep = (rightMargin - leftMargin) / (assessments.length - 1);
+      final double dxStep =
+          (rightMargin - leftMargin) / (assessments.length - 1);
       for (int i = 0; i < assessments.length; i++) {
-        points.add(Offset(leftMargin + i * dxStep, scoreToY(assessments[i].totalScore)));
+        points.add(
+          Offset(leftMargin + i * dxStep, scoreToY(assessments[i].totalScore)),
+        );
       }
     }
 
@@ -3358,14 +3693,18 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
       if (assessments.length == 1 && i != 1) continue;
 
       final p = points[i];
-      final pointProgress = totalWidth == 0 ? 0.0 : (p.dx - points.first.dx) / totalWidth;
+      final pointProgress = totalWidth == 0
+          ? 0.0
+          : (p.dx - points.first.dx) / totalWidth;
 
       if (progress >= pointProgress && progress > 0.05) {
         canvas.drawCircle(p, 8.0, dotGlowPaint);
         canvas.drawCircle(p, 4.5, dotPaint);
         canvas.drawCircle(p, 4.5, dotBorderPaint);
 
-        final assessment = assessments.length == 1 ? assessments.first : assessments[i];
+        final assessment = assessments.length == 1
+            ? assessments.first
+            : assessments[i];
         final score = assessment.totalScore;
 
         textPainter.text = TextSpan(
@@ -3401,7 +3740,10 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
 
         textPainter.paint(
           canvas,
-          Offset(p.dx - textPainter.width / 2, p.dy - 16 - textPainter.height / 2),
+          Offset(
+            p.dx - textPainter.width / 2,
+            p.dy - 16 - textPainter.height / 2,
+          ),
         );
       }
     }
@@ -3437,17 +3779,27 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.0,
       );
-      canvas.drawCircle(
-        pt,
-        3.5,
-        Paint()..color = const Color(0xFFDC6A73),
-      );
+      canvas.drawCircle(pt, 3.5, Paint()..color = const Color(0xFFDC6A73));
 
       // Tooltip bubble in Forest Green with white and matcha-green text
-      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const months = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
       const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
       final dayName = days[assessment.completedAt.weekday - 1];
-      final dateStr = "${months[assessment.completedAt.month - 1]} ${assessment.completedAt.day}";
+      final dateStr =
+          "${months[assessment.completedAt.month - 1]} ${assessment.completedAt.day}";
 
       final textSpan = TextSpan(
         children: [
@@ -3478,8 +3830,14 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
 
       final bubbleWidth = textPainter.width + 18;
       final bubbleHeight = textPainter.height + 10;
-      final bubbleX = pt.dx.clamp(bubbleWidth / 2 + 4, size.width - bubbleWidth / 2 - 4);
-      final bubbleY = (pt.dy - bubbleHeight / 2 - 20).clamp(bubbleHeight / 2 + 2, size.height - bubbleHeight / 2);
+      final bubbleX = pt.dx.clamp(
+        bubbleWidth / 2 + 4,
+        size.width - bubbleWidth / 2 - 4,
+      );
+      final bubbleY = (pt.dy - bubbleHeight / 2 - 20).clamp(
+        bubbleHeight / 2 + 2,
+        size.height - bubbleHeight / 2,
+      );
 
       final bubbleRect = RRect.fromRectAndRadius(
         Rect.fromCenter(
@@ -3496,14 +3854,14 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
         Paint()..color = const Color(0xFF2C3E2D).withValues(alpha: 0.25),
       );
       // Bubble background in Forest Green (app color!)
-      canvas.drawRRect(
-        bubbleRect,
-        Paint()..color = const Color(0xFF2C3E2D),
-      );
+      canvas.drawRRect(bubbleRect, Paint()..color = const Color(0xFF2C3E2D));
 
       textPainter.paint(
         canvas,
-        Offset(bubbleX - textPainter.width / 2, bubbleY - textPainter.height / 2),
+        Offset(
+          bubbleX - textPainter.width / 2,
+          bubbleY - textPainter.height / 2,
+        ),
       );
     }
   }
@@ -3515,4 +3873,3 @@ class _MoodAnalysisSplinePainter extends CustomPainter {
         oldDelegate.assessments != assessments;
   }
 }
-
