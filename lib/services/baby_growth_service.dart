@@ -235,7 +235,7 @@ class BabyGrowthService {
         }
       } catch (_) {}
 
-      // 4. Best-effort Firestore purge of dummy docs
+      // 4. Sync real records from Firestore for this UID & purge any dummy docs
       try {
         final uid = _currentUid;
         if (uid != null) {
@@ -245,6 +245,8 @@ class BabyGrowthService {
               final r = BabyGrowthRecord.fromFirestore(doc.data(), doc.id);
               if (isDummyRecord(r)) {
                 await doc.reference.delete();
+              } else if (!_memoryRecords.any((m) => m.id == r.id)) {
+                _memoryRecords.add(r);
               }
             }
           }
@@ -256,6 +258,8 @@ class BabyGrowthService {
               final f = FeedingSession.fromMap(data);
               if (isDummyFeedingSession(f)) {
                 await doc.reference.delete();
+              } else if (!_memorySessions.any((m) => m.id == f.id)) {
+                _memorySessions.add(f);
               }
             }
           }
@@ -264,6 +268,8 @@ class BabyGrowthService {
 
       _memoryRecords.removeWhere(isDummyRecord);
       _memorySessions.removeWhere(isDummyFeedingSession);
+      _memoryRecords.sort((a, b) => a.date.compareTo(b.date));
+      _memorySessions.sort((a, b) => b.startTime.compareTo(a.startTime));
       await _saveRecordsToPrefs();
       await _saveSessionsToPrefs();
 
