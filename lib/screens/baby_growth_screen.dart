@@ -1,5 +1,6 @@
 ﻿import 'dart:async';
 import 'dart:math' as math;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -261,9 +262,10 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
       final now = DateTime.now();
       final todayStr =
           "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
-      final savedSleep = prefs.getDouble('nurture_sleep_$todayStr');
+      final uidSuffix = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+      final savedSleep = prefs.getDouble('nurture_sleep_${todayStr}_$uidSuffix');
       if (savedSleep != null) _sleepHours = savedSleep;
-      final savedHydration = prefs.getInt('nurture_hydration_$todayStr');
+      final savedHydration = prefs.getInt('nurture_hydration_${todayStr}_$uidSuffix');
       if (savedHydration != null) _hydrationGlasses = savedHydration;
 
       try {
@@ -640,7 +642,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
       final now = DateTime.now();
       final todayStr =
           "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
-      await prefs.setInt('nurture_hydration_$todayStr', _hydrationGlasses);
+      final uidSuffix = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+      await prefs.setInt('nurture_hydration_${todayStr}_$uidSuffix', _hydrationGlasses);
     } catch (_) {}
   }
 
@@ -653,7 +656,8 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
       final now = DateTime.now();
       final todayStr =
           "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
-      await prefs.setDouble('nurture_sleep_$todayStr', _sleepHours);
+      final uidSuffix = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+      await prefs.setDouble('nurture_sleep_${todayStr}_$uidSuffix', _sleepHours);
     } catch (_) {}
   }
 

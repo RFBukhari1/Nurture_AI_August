@@ -23,6 +23,7 @@ class BabyGrowthService {
 
   static final List<BabyGrowthRecord> _memoryRecords = [];
   static final List<FeedingSession> _memorySessions = [];
+  static String? _loadedForUid;
   String get _prefsKeyGrowth => 'nurture_baby_growth_records_v5_${_currentUid ?? 'guest'}';
   String get _prefsKeyFeeding => 'nurture_baby_feeding_sessions_v4_${_currentUid ?? 'guest'}';
 
@@ -31,6 +32,9 @@ class BabyGrowthService {
     _memoryRecords.clear();
     _memorySessions.clear();
     _isSeeded = false;
+    _loadedForUid = null;
+    if (!_growthController.isClosed) _growthController.add(const []);
+    if (!_feedingController.isClosed) _feedingController.add(const []);
   }
 
   static bool isDummyRecord(BabyGrowthRecord r) {
@@ -163,18 +167,25 @@ class BabyGrowthService {
 
   Future<void> _initAndSeed() async {
     try {
+      final uid = _currentUid;
+      _loadedForUid = uid;
+      _memoryRecords.clear();
+      _memorySessions.clear();
+
       final prefs = await SharedPreferences.getInstance();
 
-      // Clean legacy dummy cache keys
+      // Clean legacy unscoped cache keys
       await prefs.remove('nurture_baby_growth_records');
       await prefs.remove('nurture_baby_growth_records_v2');
       await prefs.remove('nurture_baby_growth_records_v3');
       await prefs.remove('nurture_baby_growth_records_v4');
+      await prefs.remove('nurture_baby_growth_records_v5');
       await prefs.remove('nurture_baby_feeding_sessions');
       await prefs.remove('nurture_baby_feeding_sessions_v2');
       await prefs.remove('nurture_baby_feeding_sessions_v3');
+      await prefs.remove('nurture_baby_feeding_sessions_v4');
 
-      // 1. SharedPreferences check for records
+      // 1. SharedPreferences check for records (strictly UID-scoped)
       final rawGrowth = prefs.getString(_prefsKeyGrowth);
       if (rawGrowth != null && rawGrowth.isNotEmpty) {
         final decoded = jsonDecode(rawGrowth) as List<dynamic>;
@@ -186,13 +197,10 @@ class BabyGrowthService {
             )
             .where((r) => !isDummyRecord(r))
             .toList();
-        _memoryRecords.clear();
         _memoryRecords.addAll(list);
-      } else {
-        _memoryRecords.removeWhere(isDummyRecord);
       }
 
-      // 2. SharedPreferences check for feeding sessions
+      // 2. SharedPreferences check for feeding sessions (strictly UID-scoped)
       final rawFeed = prefs.getString(_prefsKeyFeeding);
       if (rawFeed != null && rawFeed.isNotEmpty) {
         final decoded = jsonDecode(rawFeed) as List<dynamic>;
@@ -204,10 +212,7 @@ class BabyGrowthService {
             )
             .where((s) => !isDummyFeedingSession(s))
             .toList();
-        _memorySessions.clear();
         _memorySessions.addAll(list);
-      } else {
-        _memorySessions.removeWhere(isDummyFeedingSession);
       }
 
       // 3. Best-effort SQLite load & purge
@@ -452,10 +457,9 @@ class BabyGrowthService {
   }
 
   Future<List<FeedingSession>> getFeedingSessions() async {
-    if (_memorySessions.isNotEmpty) {
-      return List.from(_memorySessions);
+    if (_loadedForUid != _currentUid || !_isSeeded) {
+      await _initAndSeed();
     }
-    await _initAndSeed();
     return List.from(_memorySessions);
   }
 
