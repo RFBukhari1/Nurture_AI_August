@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import '../services/app_language_service.dart';
+
+import '../services/profile_photo_service.dart';
 
 import '../widgets/language_toggle_pill.dart';
 
@@ -85,6 +89,129 @@ class _ProfileOptionItem {
 class _ProfileScreenState extends State<ProfileScreen> {
 
   static const String _profileBgAsset = 'assets/images/profile_custom_bg.jpg';
+
+  @override
+  void initState() {
+    super.initState();
+    ProfilePhotoService.instance.loadPhoto();
+  }
+
+  Future<void> _showPhotoOptions() async {
+    final isUrdu = AppLanguageService.instance.isUrdu;
+    final hasPhoto = ProfilePhotoService.instance.photoNotifier.value != null;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+        decoration: const BoxDecoration(
+          color: Color(0xFFFAF6EE),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 42,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFD6CEBF),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              isUrdu ? "پروفائل تصویر" : "Profile Picture",
+              style: isUrdu
+                  ? GoogleFonts.notoNastaliqUrdu(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF233B27),
+                    )
+                  : GoogleFonts.cormorantGaramond(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF233B27),
+                    ),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              tileColor: const Color(0xFF4A7250).withValues(alpha: 0.10),
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFF4A7250),
+                child: Icon(Icons.photo_library_rounded, color: Colors.white, size: 20),
+              ),
+              title: Text(
+                hasPhoto
+                    ? (isUrdu ? "نئی تصویر منتخب کریں" : "Change Profile Photo")
+                    : (isUrdu ? "پروفائل تصویر شامل کریں" : "Add Profile Photo"),
+                style: isUrdu
+                    ? GoogleFonts.notoNastaliqUrdu(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF233B27),
+                      )
+                    : GoogleFonts.plusJakartaSans(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF233B27),
+                      ),
+              ),
+              onTap: () async {
+                Navigator.pop(sheetCtx);
+                final saved = await ProfilePhotoService.instance.pickAndSavePhoto();
+                if (saved && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      width: 320,
+                      content: Text(
+                        isUrdu ? "پروفائل تصویر محفوظ ہو گئی" : "Profile photo updated!",
+                        style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+                      ),
+                      backgroundColor: const Color(0xFF3B6040),
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  );
+                }
+              },
+            ),
+            if (hasPhoto) ...[
+              const SizedBox(height: 10),
+              ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                tileColor: const Color(0xFFDC6A73).withValues(alpha: 0.10),
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFDC6A73),
+                  child: Icon(Icons.delete_outline_rounded, color: Colors.white, size: 20),
+                ),
+                title: Text(
+                  isUrdu ? "تصویر ہٹائیں" : "Remove Photo",
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF8B2B33),
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF8B2B33),
+                        ),
+                ),
+                onTap: () async {
+                  Navigator.pop(sheetCtx);
+                  await ProfilePhotoService.instance.removePhoto();
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
   void _navigateBackToHome() {
 
@@ -482,26 +609,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           ),
 
-          _ProfileOptionItem(
-
-            id: 'help_support',
-
-            title: isUrdu ? "رہنمائی اور ہیلپ لائنز" : 'Help & Support',
-
-            icon: Icons.help_outline_rounded,
-
-          ),
-
-          _ProfileOptionItem(
-
-            id: 'about_nurturem',
-
-            title: isUrdu ? "نرچر کے بارے میں" : 'About Nurture AI',
-
-            icon: Icons.favorite_outline_rounded,
-
-          ),
-
         ];
 
         return Directionality(
@@ -778,42 +885,70 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                                   // Profile Avatar
 
-                                  Container(
-
-                                    width: 64,
-
-                                    height: 64,
-
-                                    decoration: BoxDecoration(
-
-                                      shape: BoxShape.circle,
-
-                                      boxShadow: [
-
-                                        BoxShadow(
-
-                                          color: Colors.black.withValues(alpha: 0.10),
-
-                                          blurRadius: 8,
-
-                                          offset: const Offset(0, 2),
-
-                                        ),
-
-                                      ],
-
+                                  GestureDetector(
+                                    onTap: _showPhotoOptions,
+                                    behavior: HitTestBehavior.opaque,
+                                    child: ValueListenableBuilder<Uint8List?>(
+                                      valueListenable: ProfilePhotoService.instance.photoNotifier,
+                                      builder: (context, photoBytes, _) {
+                                        return Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            Container(
+                                              width: 68,
+                                              height: 68,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: Colors.white.withValues(alpha: 0.90),
+                                                  width: 2.0,
+                                                ),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: Colors.black.withValues(alpha: 0.10),
+                                                    blurRadius: 8,
+                                                    offset: const Offset(0, 2),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: ClipOval(
+                                                child: photoBytes != null
+                                                    ? Image.memory(
+                                                        photoBytes,
+                                                        fit: BoxFit.cover,
+                                                        width: 68,
+                                                        height: 68,
+                                                      )
+                                                    : CustomPaint(
+                                                        painter: _LandscapeAvatarPainter(),
+                                                      ),
+                                              ),
+                                            ),
+                                            Positioned(
+                                              right: -2,
+                                              bottom: -2,
+                                              child: Container(
+                                                width: 24,
+                                                height: 24,
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFF2C3E2D),
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color: Colors.white,
+                                                    width: 1.6,
+                                                  ),
+                                                ),
+                                                child: const Icon(
+                                                  Icons.camera_alt_rounded,
+                                                  color: Colors.white,
+                                                  size: 13,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        );
+                                      },
                                     ),
-
-                                    child: ClipOval(
-
-                                      child: CustomPaint(
-
-                                        painter: _LandscapeAvatarPainter(),
-
-                                      ),
-
-                                    ),
-
                                   ),
 
                                   const SizedBox(width: 14),

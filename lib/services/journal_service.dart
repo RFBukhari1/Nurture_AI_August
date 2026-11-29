@@ -134,4 +134,34 @@ class JournalService {
     loadEntries();
     return entriesStream;
   }
+
+  /// Permanently removes all journal entries from memory, SharedPreferences, and Firestore.
+  Future<void> clearAllEntries() async {
+    _memoryEntries.clear();
+    _isLoaded = true;
+    _entriesController.add(const []);
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefsKeyJournal);
+    } catch (e) {
+      debugPrint('[JournalService] Clear prefs error: $e');
+    }
+
+    try {
+      final user = _auth?.currentUser;
+      if (user != null && _firestore != null) {
+        final snap = await _firestore!
+            .collection('users')
+            .doc(user.uid)
+            .collection('journal_entries')
+            .get();
+        for (final doc in snap.docs) {
+          await doc.reference.delete();
+        }
+      }
+    } catch (e) {
+      debugPrint('[JournalService] Clear Firestore error: $e');
+    }
+  }
 }
