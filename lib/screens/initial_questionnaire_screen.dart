@@ -927,54 +927,80 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
           ),
           child: Stack(
             children: [
-              // --- Background Floral & Shapes Layers ---
-              Positioned(
-                top: -45,
-                left: -35,
-                width: 420,
-                height: 420,
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: 0.58,
-                    child: Image.asset(
-                      'assets/images/organic_blobs.png',
-                      fit: BoxFit.contain,
-                      alignment: Alignment.topLeft,
+              // --- Background Layer: Misty Blossom Valley on Results Views (2 & 3), Floral Shapes on Intro/Quiz ---
+              if (_viewState == 2 || _viewState == 3) ...[
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/images/results_blossom_valley_bg.jpg',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                  ),
+                ),
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.06),
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.10),
+                        ],
+                        stops: const [0.0, 0.45, 1.0],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                top: 150,
-                right: -15,
-                width: 320,
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: 0.85,
-                    child: Image.asset(
-                      'assets/images/lets_talk_top_vector.png',
-                      fit: BoxFit.contain,
-                      alignment: Alignment.bottomRight,
+              ] else ...[
+                Positioned(
+                  top: -45,
+                  left: -35,
+                  width: 420,
+                  height: 420,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: 0.58,
+                      child: Image.asset(
+                        'assets/images/organic_blobs.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.topLeft,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                height: 340,
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: 0.88,
-                    child: Image.asset(
-                      'assets/images/lets_talk_bottom_vector.png',
-                      fit: BoxFit.fill,
-                      alignment: Alignment.bottomCenter,
+                Positioned(
+                  top: 150,
+                  right: -15,
+                  width: 320,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: 0.85,
+                      child: Image.asset(
+                        'assets/images/lets_talk_top_vector.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomRight,
+                      ),
                     ),
                   ),
                 ),
-              ),
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  height: 340,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: 0.88,
+                      child: Image.asset(
+                        'assets/images/lets_talk_bottom_vector.png',
+                        fit: BoxFit.fill,
+                        alignment: Alignment.bottomCenter,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
 
               // --- Foreground content switch by ViewState ---
               SafeArea(
@@ -1870,9 +1896,13 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
           Container(
             width: 72,
             height: 72,
-            decoration: const BoxDecoration(
-              color: Color(0xFFF1F5EE),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.45),
               shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.70),
+                width: 1.2,
+              ),
             ),
             child: const Center(
               child: Text("🌸", style: TextStyle(fontSize: 32)),
@@ -1884,7 +1914,13 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             style: GoogleFonts.cormorantGaramond(
               fontSize: 32,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFF233B27),
+              color: const Color(0xFF1E2D20),
+              shadows: [
+                Shadow(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  blurRadius: 8,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
@@ -1893,28 +1929,26 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             textAlign: TextAlign.center,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 13.5,
-              color: const Color(0xFF3A433C),
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF1F2E21),
               height: 1.45,
+              shadows: [
+                Shadow(
+                  color: Colors.white.withValues(alpha: 0.8),
+                  blurRadius: 5,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 20),
 
-          // User baseline summary (Style 2: Soft Cream Gradient Veil)
+          // User baseline summary (Translucent Frosted Glass)
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  const Color(0xFFF0E3CC).withValues(alpha: 0.94),
-                  const Color(0xFFFAF3E6).withValues(alpha: 0.82),
-                  const Color(0xFFFAF6EE).withValues(alpha: 0.30),
-                ],
-                stops: const [0.0, 0.65, 1.0],
-              ),
+              color: Colors.white.withValues(alpha: 0.34),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.72), width: 1.1),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.62), width: 1.1),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2094,18 +2128,9 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [
-              const Color(0xFFF0E3CC).withValues(alpha: 0.94),
-              const Color(0xFFFAF3E6).withValues(alpha: 0.82),
-              const Color(0xFFFAF6EE).withValues(alpha: 0.30),
-            ],
-            stops: const [0.0, 0.65, 1.0],
-          ),
+          color: Colors.white.withValues(alpha: 0.34),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.72), width: 1.1),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.62), width: 1.1),
         ),
         child: Row(
           children: [
