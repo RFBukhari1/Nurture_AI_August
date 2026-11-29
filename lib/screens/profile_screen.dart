@@ -6,8 +6,6 @@ import 'package:flutter/material.dart';
 
 import 'package:google_fonts/google_fonts.dart';
 
-
-
 import 'home_dashboard_screen.dart';
 
 import 'splash_screen.dart';
@@ -25,8 +23,6 @@ import '../models/notification_preferences.dart';
 import '../services/notification_service.dart';
 
 import '../services/progress_pdf_service.dart';
-
-
 
 /// Screen 20: Profile & Settings ("my profile")
 
@@ -60,15 +56,11 @@ class ProfileScreen extends StatefulWidget {
 
   const ProfileScreen({super.key});
 
-
-
   @override
 
   State<ProfileScreen> createState() => _ProfileScreenState();
 
 }
-
-
 
 class _ProfileOptionItem {
 
@@ -77,8 +69,6 @@ class _ProfileOptionItem {
   final String title;
 
   final IconData icon;
-
-
 
   const _ProfileOptionItem({
 
@@ -91,8 +81,6 @@ class _ProfileOptionItem {
   });
 
 }
-
-
 
 class _ProfileScreenState extends State<ProfileScreen> {
 
@@ -112,15 +100,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   ];
 
-
-
   static const List<String> _bgTitlesEn = ["Willow", "Lotus", "Garden", "Meadow", "Forest"];
 
   static const List<String> _bgTitlesUr = ["ویلو", "کنول", "باغ", "میدان", "چھاؤں"];
 
   static const List<String> _bgIcons = ["🌿", "🪷", "🌸", "🌾", "🌲"];
-
-
 
   void _navigateBackToHome() {
 
@@ -155,8 +139,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
   }
-
-
 
   void _showLogoutDialog() {
 
@@ -290,19 +272,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   }
 
-
-
   bool _isExportingPdf = false;
-
-
 
   Future<void> _exportClinicalSummary() async {
 
     if (_isExportingPdf) return;
 
     setState(() => _isExportingPdf = true);
-
-
 
     if (mounted) {
 
@@ -364,8 +340,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     }
 
-
-
     try {
 
       await ProgressPdfService.instance.exportFullClinicalSummary(context);
@@ -402,8 +376,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   }
 
-
-
   void _onSelectOption(_ProfileOptionItem item) {
 
     if (item.id == 'export_clinical_summary') {
@@ -413,8 +385,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
 
     }
-
-
 
     if (item.id == 'privacy_security') {
 
@@ -435,8 +405,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
 
     }
-
-
 
     if (item.id == 'notifications_reminders') {
 
@@ -474,8 +442,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   }
 
-
-
   @override
 
   Widget build(BuildContext context) {
@@ -493,8 +459,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final userName = user?.displayName ?? (isUrdu ? "امینہ سارہ" : "Sarah Ahmed");
 
         final userEmail = user?.email ?? "sarah.ahmed@example.com";
-
-
 
         final List<_ProfileOptionItem> options = [
 
@@ -560,8 +524,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         ];
 
-
-
         return Directionality(
 
           textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
@@ -616,8 +578,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     ),
 
-
-
                     // LAYER 1: Subtle Vignette / Gradient Overlay (Kept ultra-minimal so landscape is fully visible)
 
                     Positioned.fill(
@@ -651,8 +611,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
 
                     ),
-
-
 
                     // LAYER 2: Foreground Content
 
@@ -725,8 +683,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
 
                                 ),
-
-
 
                                 // Screen Title Pill
 
@@ -818,8 +774,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                                 ),
 
-
-
                                 // Language Toggle Pill
 
                                 const LanguageTogglePill(isDarkHeader: false),
@@ -828,11 +782,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                             ),
 
-
-
                             const SizedBox(height: 14),
-
-
 
                             // PROFILE HERO HEADER (Floating gracefully over the sky)
 
@@ -1034,11 +984,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                             ),
 
-
-
                             const SizedBox(height: 12),
-
-
 
                             // NATURE BACKGROUND SELECTOR BAR (5 Backgrounds Switcher)
 
@@ -1152,11 +1098,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                             ),
 
-
-
                             const SizedBox(height: 12),
-
-
 
                             // OPTIONS LIST (SLEEK, COMPACT, TRANSLUCENT CARDS)
 
@@ -1188,11 +1130,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                             ),
 
-
-
                             const SizedBox(height: 10),
-
-
 
                             // LOG OUT BUTTON (SLEEK TRANSLUCENT CORAL PILL)
 
@@ -1296,8 +1234,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                             ),
 
-
-
                             const SizedBox(height: 4),
 
                           ],
@@ -1328,8 +1264,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
 }
 
-
-
 /// Interactive Option Tile Card (Compact, Transparent, Sleek)
 
 class _ProfileOptionTile extends StatefulWidget {
@@ -1337,8 +1271,6 @@ class _ProfileOptionTile extends StatefulWidget {
   final _ProfileOptionItem item;
 
   final VoidCallback onTap;
-
-
 
   const _ProfileOptionTile({
 
@@ -1348,21 +1280,15 @@ class _ProfileOptionTile extends StatefulWidget {
 
   });
 
-
-
   @override
 
   State<_ProfileOptionTile> createState() => _ProfileOptionTileState();
 
 }
 
-
-
 class _ProfileOptionTileState extends State<_ProfileOptionTile> {
 
   bool _isPressed = false;
-
-
 
   @override
 
@@ -1522,8 +1448,6 @@ class _ProfileOptionTileState extends State<_ProfileOptionTile> {
 
 }
 
-
-
 class _LandscapeAvatarPainter extends CustomPainter {
 
   @override
@@ -1533,8 +1457,6 @@ class _LandscapeAvatarPainter extends CustomPainter {
     final w = size.width;
 
     final h = size.height;
-
-
 
     // 1. Sun (Sage green circle at top center)
 
@@ -1546,8 +1468,6 @@ class _LandscapeAvatarPainter extends CustomPainter {
 
     canvas.drawCircle(Offset(w * 0.50, h * 0.42), 14.5, sunPaint);
 
-
-
     // 2. Upper Sage Green Rolling Wave Layer
 
     final wave1Paint = Paint()
@@ -1555,8 +1475,6 @@ class _LandscapeAvatarPainter extends CustomPainter {
       ..color = const Color(0xFF8C9C7B)
 
       ..style = PaintingStyle.fill;
-
-
 
     final path1 = Path();
 
@@ -1574,8 +1492,6 @@ class _LandscapeAvatarPainter extends CustomPainter {
 
     canvas.drawPath(path1, wave1Paint);
 
-
-
     // 3. Lower Light Sage Green Rolling Wave Layer
 
     final wave2Paint = Paint()
@@ -1583,8 +1499,6 @@ class _LandscapeAvatarPainter extends CustomPainter {
       ..color = const Color(0xFFC7D4B6)
 
       ..style = PaintingStyle.fill;
-
-
 
     final path2 = Path();
 
@@ -1604,17 +1518,11 @@ class _LandscapeAvatarPainter extends CustomPainter {
 
   }
 
-
-
   @override
 
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 
 }
-
-
-
-
 
 /// Bottom Sheet for Profile Option Details
 
@@ -1622,11 +1530,7 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
 
   final _ProfileOptionItem item;
 
-
-
   const _ProfileOptionDetailSheet({required this.item});
-
-
 
   @override
 
@@ -1696,8 +1600,6 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-
-
             // Header Row
 
             Row(
@@ -1751,8 +1653,6 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
             ),
 
             const SizedBox(height: 18),
-
-
 
             if (item.id == 'personal_info') ...[
 
@@ -1878,10 +1778,6 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
 
             ],
 
-
-
-
-
             SizedBox(
 
               width: double.infinity,
@@ -1936,8 +1832,6 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
 
   }
 
-
-
   Widget _buildInfoRow(String label, String value) {
 
     return Padding(
@@ -1990,11 +1884,7 @@ class _ProfileOptionDetailSheet extends StatelessWidget {
 
   }
 
-
-
 }
-
-
 
 /// Comprehensive Privacy, Security & Right to Erasure Modal Sheet (Clinical Protocol)
 
@@ -2002,15 +1892,11 @@ class _PrivacySecurityDetailSheet extends StatefulWidget {
 
   const _PrivacySecurityDetailSheet();
 
-
-
   @override
 
   State<_PrivacySecurityDetailSheet> createState() => _PrivacySecurityDetailSheetState();
 
 }
-
-
 
 class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet> {
 
@@ -2019,8 +1905,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
   bool _isLoading = true;
 
   bool _isErasing = false;
-
-
 
   @override
 
@@ -2031,8 +1915,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
     _loadSummary();
 
   }
-
-
 
   Future<void> _loadSummary() async {
 
@@ -2051,8 +1933,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
     }
 
   }
-
-
 
   Future<void> _confirmAndErase() async {
 
@@ -2204,8 +2084,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
 
     );
 
-
-
     if (confirmed == true && mounted) {
 
       setState(() => _isErasing = true);
@@ -2277,8 +2155,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
     }
 
   }
-
-
 
   Widget _buildMetricTile(String label, int count, IconData icon, Color color) {
 
@@ -2378,8 +2254,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
 
   }
 
-
-
   @override
 
   Widget build(BuildContext context) {
@@ -2393,8 +2267,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
     final feedingCount = _summary?['feeding'] ?? 0;
 
     final totalCount = _summary?['total'] ?? 0;
-
-
 
     return Container(
 
@@ -2461,8 +2333,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
               ),
 
               const SizedBox(height: 18),
-
-
 
               // Title Row
 
@@ -2552,8 +2422,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
 
               const SizedBox(height: 18),
 
-
-
               // Zero-Cloud Guarantee Card
 
               Container(
@@ -2616,8 +2484,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
 
               const SizedBox(height: 20),
 
-
-
               // Stored Records Header
 
               Row(
@@ -2678,8 +2544,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
 
               const SizedBox(height: 12),
 
-
-
               // Record Tiles
 
               _buildMetricTile('EPDS Screening Assessments', epdsCount, Icons.psychology_rounded, const Color(0xFF4A7250)),
@@ -2697,8 +2561,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
               _buildMetricTile('Infant Feeding Sessions', feedingCount, Icons.local_cafe_rounded, const Color(0xFF8C9C7B)),
 
               const SizedBox(height: 24),
-
-
 
               // Export Clinical Summary (A4 PDF for Doctor) Card
 
@@ -2839,8 +2701,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
               ),
 
               const SizedBox(height: 16),
-
-
 
               // Right to Erasure / Delete All Stored Data Action Card
 
@@ -2994,8 +2854,6 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
 
               const SizedBox(height: 18),
 
-
-
               // Close Button
 
               SizedBox(
@@ -3048,15 +2906,11 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
 
 }
 
-
-
 /// Bottom Sheet for Notifications & Offline Reminders Preferences
 
 class _NotificationPreferencesSheet extends StatefulWidget {
 
   const _NotificationPreferencesSheet();
-
-
 
   @override
 
@@ -3065,8 +2919,6 @@ class _NotificationPreferencesSheet extends StatefulWidget {
       _NotificationPreferencesSheetState();
 
 }
-
-
 
 class _NotificationPreferencesSheetState
 
@@ -3078,8 +2930,6 @@ class _NotificationPreferencesSheetState
 
   bool _isSendingTest = false;
 
-
-
   @override
 
   void initState() {
@@ -3089,8 +2939,6 @@ class _NotificationPreferencesSheetState
     _loadPreferences();
 
   }
-
-
 
   Future<void> _loadPreferences() async {
 
@@ -3110,8 +2958,6 @@ class _NotificationPreferencesSheetState
 
   }
 
-
-
   Future<void> _update(NotificationPreferences newPrefs) async {
 
     setState(() => _prefs = newPrefs);
@@ -3119,8 +2965,6 @@ class _NotificationPreferencesSheetState
     await NotificationService.instance.updatePreferences(newPrefs);
 
   }
-
-
 
   Future<void> _pickEpdsTime() async {
 
@@ -3133,8 +2977,6 @@ class _NotificationPreferencesSheetState
       minute: _prefs!.epdsReminderMinute,
 
     );
-
-
 
     final picked = await showTimePicker(
 
@@ -3168,8 +3010,6 @@ class _NotificationPreferencesSheetState
 
     );
 
-
-
     if (picked != null && mounted) {
 
       final updated = _prefs!.copyWith(
@@ -3187,8 +3027,6 @@ class _NotificationPreferencesSheetState
     }
 
   }
-
-
 
   Future<void> _sendTestNotification() async {
 
@@ -3290,8 +3128,6 @@ class _NotificationPreferencesSheetState
 
   }
 
-
-
   String _formatTime(int hour, int minute) {
 
     final period = hour >= 12 ? 'PM' : 'AM';
@@ -3303,8 +3139,6 @@ class _NotificationPreferencesSheetState
     return '$standardHour:$minuteStr $period';
 
   }
-
-
 
   @override
 
@@ -3394,8 +3228,6 @@ class _NotificationPreferencesSheetState
 
                     const SizedBox(height: 18),
 
-
-
                     // Header Row
 
                     Row(
@@ -3478,8 +3310,6 @@ class _NotificationPreferencesSheetState
 
                     const SizedBox(height: 20),
 
-
-
                     // Master Toggle Card
 
                     Container(
@@ -3551,8 +3381,6 @@ class _NotificationPreferencesSheetState
                     ),
 
                     const SizedBox(height: 14),
-
-
 
                     // Preferences List (Visible when master toggle is enabled)
 
@@ -3651,8 +3479,6 @@ class _NotificationPreferencesSheetState
                           ),
 
                           const SizedBox(height: 12),
-
-
 
                           // 2. Snooze Interval Picker
 
@@ -3781,8 +3607,6 @@ class _NotificationPreferencesSheetState
                           ),
 
                           const SizedBox(height: 12),
-
-
 
                           // 3. EPDS Daily Check-in Toggle & Time
 
@@ -3958,8 +3782,6 @@ class _NotificationPreferencesSheetState
 
                           const SizedBox(height: 16),
 
-
-
                           // Test Notification Button
 
                           SizedBox(
@@ -4038,8 +3860,6 @@ class _NotificationPreferencesSheetState
 
                     const SizedBox(height: 14),
 
-
-
                     // Privacy & Offline Info Note
 
                     Container(
@@ -4092,8 +3912,6 @@ class _NotificationPreferencesSheetState
 
                     const SizedBox(height: 16),
 
-
-
                     // Close Button
 
                     SizedBox(
@@ -4143,6 +3961,4 @@ class _NotificationPreferencesSheetState
   }
 
 }
-
-
 
