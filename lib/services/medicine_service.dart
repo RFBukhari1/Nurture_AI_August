@@ -37,8 +37,26 @@ class MedicineService {
 
   static final List<MedicineModel> _memoryMeds = [];
   static final List<MedicineHistoryEntry> _memoryHistory = [];
-  static const String _prefsKeyMeds = 'nurture_meds_local_v2';
-  static const String _prefsKeyHist = 'nurture_hist_local_v2';
+  static String? _loadedForUid;
+
+  String get _prefsKeyMeds => 'nurture_meds_local_v2_${_currentUid ?? 'guest'}';
+  String get _prefsKeyHist => 'nurture_hist_local_v2_${_currentUid ?? 'guest'}';
+
+  /// Clears in-memory medicines & dose history on sign-out or account switch.
+  void resetForAccountSwitch() {
+    _memoryMeds.clear();
+    _memoryHistory.clear();
+    _loadedForUid = null;
+  }
+
+  void _ensureUidScope() {
+    final uid = _currentUid;
+    if (_loadedForUid != uid) {
+      _memoryMeds.clear();
+      _memoryHistory.clear();
+      _loadedForUid = uid;
+    }
+  }
 
   Future<void> _saveMedsToPrefs() async {
     try {
@@ -82,6 +100,7 @@ class MedicineService {
 
   /// Gets all active medicines from memory, SharedPreferences, SQLite or Firestore.
   Future<List<MedicineModel>> getMedicines() async {
+    _ensureUidScope();
     if (_memoryMeds.isNotEmpty) {
       return List.from(_memoryMeds.where((m) => m.isActive));
     }

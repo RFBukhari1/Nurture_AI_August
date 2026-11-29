@@ -38,13 +38,14 @@ class LocalBabyRepository implements BabyRepository {
     if (userId != null && userId.isNotEmpty) {
       maps = await db.query(
         DatabaseHelper.tableBabyGrowthRecords,
-        where: '(${DatabaseHelper.colGrowthUserId} = ? OR ${DatabaseHelper.colGrowthUserId} IS NULL)',
+        where: '${DatabaseHelper.colGrowthUserId} = ?',
         whereArgs: [userId],
         orderBy: '${DatabaseHelper.colGrowthDate} DESC',
       );
     } else {
       maps = await db.query(
         DatabaseHelper.tableBabyGrowthRecords,
+        where: '${DatabaseHelper.colGrowthUserId} IS NULL',
         orderBy: '${DatabaseHelper.colGrowthDate} DESC',
       );
     }
@@ -113,7 +114,7 @@ class LocalBabyRepository implements BabyRepository {
     if (userId != null && userId.isNotEmpty) {
       maps = await db.query(
         DatabaseHelper.tableBabyFeedingSessions,
-        where: '${DatabaseHelper.colFeedUserId} = ? OR ${DatabaseHelper.colFeedUserId} IS NULL',
+        where: '${DatabaseHelper.colFeedUserId} = ?',
         whereArgs: [userId],
         orderBy: '${DatabaseHelper.colFeedStartTime} DESC',
         limit: limit,
@@ -121,6 +122,7 @@ class LocalBabyRepository implements BabyRepository {
     } else {
       maps = await db.query(
         DatabaseHelper.tableBabyFeedingSessions,
+        where: '${DatabaseHelper.colFeedUserId} IS NULL',
         orderBy: '${DatabaseHelper.colFeedStartTime} DESC',
         limit: limit,
       );

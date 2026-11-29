@@ -12,6 +12,7 @@ import 'services/app_language_service.dart';
 import 'services/baby_growth_service.dart';
 import 'services/journal_service.dart';
 import 'services/local_storage_service.dart';
+import 'services/medicine_service.dart';
 import 'services/notification_service.dart';
 import 'services/profile_photo_service.dart';
 
@@ -139,6 +140,7 @@ class _AuthGateState extends State<AuthGate> {
             JournalService.instance.resetForAccountSwitch();
             ProfilePhotoService.instance.resetForAccountSwitch();
             BabyGrowthService.instance.resetForAccountSwitch();
+            MedicineService.instance.resetForAccountSwitch();
             SqliteInitialQuestionnaireRepository.clearMemoryCache();
             LocalStorageService.instance.openUserBoxes(user.uid).then((_) {
               LocalStorageService.instance.syncPendingData(user.uid);
@@ -155,6 +157,7 @@ class _AuthGateState extends State<AuthGate> {
             JournalService.instance.resetForAccountSwitch();
             ProfilePhotoService.instance.resetForAccountSwitch();
             BabyGrowthService.instance.resetForAccountSwitch();
+            MedicineService.instance.resetForAccountSwitch();
             SqliteInitialQuestionnaireRepository.clearMemoryCache();
           }
         }
