@@ -146,6 +146,11 @@ class SqliteInitialQuestionnaireRepository implements InitialQuestionnaireReposi
 
   static const String _prefsLatestKey = 'nurture_ai_initial_questionnaire_latest';
   static const String _prefsUserPrefix = 'nurture_ai_initial_questionnaire_';
+  static final Map<String, InitialQuestionnaireResult> _memoryCache = {};
+
+  static void clearMemoryCache() {
+    _memoryCache.clear();
+  }
 
   @override
   Future<void> saveResult(InitialQuestionnaireResult result) async {
@@ -177,6 +182,36 @@ class SqliteInitialQuestionnaireRepository implements InitialQuestionnaireReposi
               )
             : result;
 
+    // 1. Instant in-memory cache (0ms availability across screens)
+    final cacheKey = effectiveUid ?? '_guest_';
+    _memoryCache[cacheKey] = normalizedResult;
+
+    // 2. Persist to SharedPreferences immediately (never blocked by SQLite web worker)
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonStr = jsonEncode(_toMap(normalizedResult));
+      if (effectiveUid != null && effectiveUid.isNotEmpty) {
+        await prefs.setString('$_prefsUserPrefix$effectiveUid', jsonStr);
+      } else {
+        await prefs.setString(_prefsLatestKey, jsonStr);
+      }
+    } catch (e) {
+      debugPrint('[InitialQuestionnaireRepository] SharedPreferences save error: $e');
+    }
+
+    // 3. Persist in UID-isolated encrypted Hive box
+    if (effectiveUid != null && effectiveUid.isNotEmpty && _localStorage.isInitialized) {
+      try {
+        await _localStorage.saveInitialQuestionnaireResult(
+          effectiveUid,
+          normalizedResult,
+        );
+      } catch (e) {
+        debugPrint('[InitialQuestionnaireRepository] Hive save error: $e');
+      }
+    }
+
+    // 4. Persist to SQLite
     try {
       final db = await _dbHelper.database;
       await db.insert(
@@ -188,32 +223,8 @@ class SqliteInitialQuestionnaireRepository implements InitialQuestionnaireReposi
       debugPrint('[InitialQuestionnaireRepository] SQLite insert error: $e');
     }
 
-    // Mirror to SharedPreferences (strictly UID-scoped when authenticated)
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final jsonStr = jsonEncode(_toMap(normalizedResult));
-      if (effectiveUid != null && effectiveUid.isNotEmpty) {
-        await prefs.setString('$_prefsUserPrefix$effectiveUid', jsonStr);
-      } else {
-        await prefs.setString(_prefsLatestKey, jsonStr);
-      }
-    } catch (e) {
-      debugPrint('[InitialQuestionnaireRepository] SharedPreferences mirror error: $e');
-    }
-
-    // Persist in UID-isolated encrypted Hive box + sync to Firestore (with offline queue fallback)
+    // 5. Sync to Firestore (with offline queue fallback)
     if (effectiveUid != null && effectiveUid.isNotEmpty) {
-      if (_localStorage.isInitialized) {
-        try {
-          await _localStorage.saveInitialQuestionnaireResult(
-            effectiveUid,
-            normalizedResult,
-          );
-        } catch (e) {
-          debugPrint('[InitialQuestionnaireRepository] Hive save error: $e');
-        }
-      }
-
       final firestore = _firestoreOrNull();
       final payload = normalizedResult.toJson();
       if (firestore != null) {
@@ -251,12 +262,53 @@ class SqliteInitialQuestionnaireRepository implements InitialQuestionnaireReposi
   Future<InitialQuestionnaireResult?> getLatestResult({String? userId}) async {
     final effectiveUid =
         (userId != null && userId.isNotEmpty) ? userId : _currentFirebaseUid();
+    final cacheKey = effectiveUid ?? '_guest_';
 
-    // 1. Try SQLite (strictly isolated by effectiveUid when authenticated)
+    final candidates = <InitialQuestionnaireResult>[];
+
+    // 1. In-memory cache
+    final mem = _memoryCache[cacheKey];
+    if (mem != null) {
+      candidates.add(mem);
+    }
+
+    // 2. SharedPreferences (fast, reliable on web & mobile)
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final rawJson = (effectiveUid != null && effectiveUid.isNotEmpty)
+          ? prefs.getString('$_prefsUserPrefix$effectiveUid')
+          : prefs.getString(_prefsLatestKey);
+      if (rawJson != null && rawJson.isNotEmpty) {
+        final parsed = _fromMap(jsonDecode(rawJson) as Map<String, dynamic>);
+        if (effectiveUid == null ||
+            parsed.userId == null ||
+            parsed.userId == effectiveUid) {
+          candidates.add(parsed);
+        }
+      }
+    } catch (e) {
+      debugPrint('[InitialQuestionnaireRepository] SharedPreferences read error: $e');
+    }
+
+    // 3. UID-isolated Hive cache
+    if (effectiveUid != null &&
+        effectiveUid.isNotEmpty &&
+        _localStorage.isInitialized) {
+      try {
+        final hiveResult =
+            await _localStorage.getCachedInitialQuestionnaireResult(effectiveUid);
+        if (hiveResult != null) {
+          candidates.add(hiveResult);
+        }
+      } catch (e) {
+        debugPrint('[InitialQuestionnaireRepository] Hive query error: $e');
+      }
+    }
+
+    // 4. SQLite
     try {
       final db = await _dbHelper.database;
       final List<Map<String, dynamic>> results;
-
       if (effectiveUid != null && effectiveUid.isNotEmpty) {
         results = await db.query(
           DatabaseHelper.tableInitialQuestionnaire,
@@ -272,50 +324,19 @@ class SqliteInitialQuestionnaireRepository implements InitialQuestionnaireReposi
           limit: 1,
         );
       }
-
       if (results.isNotEmpty) {
-        return _fromMap(results.first);
+        candidates.add(_fromMap(results.first));
       }
     } catch (e) {
       debugPrint('[InitialQuestionnaireRepository] SQLite query error: $e');
     }
 
-    // 2. Try UID-isolated Hive cache (offline-first primary store)
-    if (effectiveUid != null &&
-        effectiveUid.isNotEmpty &&
-        _localStorage.isInitialized) {
-      try {
-        final hiveResult =
-            await _localStorage.getCachedInitialQuestionnaireResult(effectiveUid);
-        if (hiveResult != null) {
-          return hiveResult;
-        }
-      } catch (e) {
-        debugPrint('[InitialQuestionnaireRepository] Hive query error: $e');
-      }
-    }
-
-    // 3. Fallback to SharedPreferences (strictly UID-isolated when authenticated)
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      String? rawJson;
-      if (effectiveUid != null && effectiveUid.isNotEmpty) {
-        rawJson = prefs.getString('$_prefsUserPrefix$effectiveUid');
-      } else {
-        rawJson = prefs.getString(_prefsLatestKey);
-      }
-
-      if (rawJson != null && rawJson.isNotEmpty) {
-        final map = jsonDecode(rawJson) as Map<String, dynamic>;
-        final parsed = _fromMap(map);
-        if (effectiveUid == null ||
-            parsed.userId == null ||
-            parsed.userId == effectiveUid) {
-          return parsed;
-        }
-      }
-    } catch (e) {
-      debugPrint('[InitialQuestionnaireRepository] SharedPreferences fallback error: $e');
+    // Pick the newest local candidate by completedAt so stale SQLite rows never shadow fresh saves
+    if (candidates.isNotEmpty) {
+      candidates.sort((a, b) => b.completedAt.compareTo(a.completedAt));
+      final newest = candidates.first;
+      _memoryCache[cacheKey] = newest;
+      return newest;
     }
 
     // 4. Fallback to Firestore when online and local cache is empty (e.g. fresh login/new device)

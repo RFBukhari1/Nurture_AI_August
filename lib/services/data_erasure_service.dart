@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../repositories/initial_questionnaire_repository.dart';
 import 'database_helper.dart';
 import 'journal_service.dart';
 import 'local_storage_service.dart';
@@ -125,7 +126,8 @@ class DataErasureService {
       debugPrint('[DataErasureService] Hive wipe error: $e');
     }
 
-    // 3. Wipe Journal entries (memory + SharedPreferences + Firestore)
+    // 3. Wipe Journal entries & in-memory questionnaire cache
+    SqliteInitialQuestionnaireRepository.clearMemoryCache();
     try {
       await JournalService.instance.clearAllEntries();
     } catch (e) {
@@ -159,6 +161,7 @@ class DataErasureService {
           'mood_logs',
           'safety_contacts',
           'daily_checkins',
+          'initial_questionnaire',
           'initial_questionnaires',
           'activity_completions',
           'notifications',

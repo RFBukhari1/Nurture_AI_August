@@ -855,24 +855,31 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
     }
   }
 
-  void _saveAssessmentResult() {
-    try {
-      final currentUid = FirebaseAuth.instance.currentUser?.uid;
-      final result = InitialQuestionnaireMappingService.evaluateResponses(
-        rawResponses: Map<int, int>.from(_answers),
-        userId: currentUid,
-      );
-      LocalInitialQuestionnaireRepository().saveResult(result).catchError((e) {
-        debugPrint('Error saving initial questionnaire result: $e');
-      });
+  Future<void>? _pendingSaveFuture;
 
-      // Mark initial questionnaire as completed for the current user
-      if (currentUid != null) {
-        LocalStorageService.instance.setInitialQuestionnaireCompleted(currentUid, completed: true);
+  Future<void> _saveAssessmentResult() {
+    final future = () async {
+      try {
+        final currentUid = FirebaseAuth.instance.currentUser?.uid;
+        final result = InitialQuestionnaireMappingService.evaluateResponses(
+          rawResponses: Map<int, int>.from(_answers),
+          userId: currentUid,
+        );
+        await LocalInitialQuestionnaireRepository().saveResult(result);
+
+        // Mark initial questionnaire as completed for the current user
+        if (currentUid != null) {
+          await LocalStorageService.instance.setInitialQuestionnaireCompleted(
+            currentUid,
+            completed: true,
+          );
+        }
+      } catch (e) {
+        debugPrint('Error saving initial questionnaire result: $e');
       }
-    } catch (e) {
-      debugPrint('Error evaluating questionnaire responses: $e');
-    }
+    }();
+    _pendingSaveFuture = future;
+    return future;
   }
 
   void _previousQuestion() {
@@ -2053,7 +2060,11 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             children: [
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
+                    if (_pendingSaveFuture != null) {
+                      await _pendingSaveFuture;
+                    }
+                    if (!context.mounted) return;
                     Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(builder: (context) => const HomeDashboardScreen()),
                       (route) => false,
