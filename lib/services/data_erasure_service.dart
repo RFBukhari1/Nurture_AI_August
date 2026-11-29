@@ -6,16 +6,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../repositories/initial_questionnaire_repository.dart';
+import 'baby_growth_service.dart';
 import 'database_helper.dart';
 import 'journal_service.dart';
 import 'local_storage_service.dart';
+import 'medicine_service.dart';
 import 'profile_photo_service.dart';
 
 /// Service implementing the Maternal "Right to Erasure" privacy protocol.
 ///
-/// Guarantees that mothers have full autonomy to permanently wipe
-/// all on-device clinical records, Hive caches, journal reflections,
-/// profile photo, local preferences, and cloud records in a single operation.
+/// Strictly scoped to the CURRENTLY signed-in user's UID so erasing one account
+/// never wipes another account's local cache on the same device/browser.
 class DataErasureService {
   DataErasureService._internal();
   static final DataErasureService instance = DataErasureService._internal();
@@ -31,7 +32,7 @@ class DataErasureService {
     return LocalStorageService.instance.activeUid;
   }
 
-  /// Retrieves counts of stored records across SQLite, Hive, and Journal storage.
+  /// Retrieves counts of stored records for the current user across SQLite, Hive, and Journal.
   Future<Map<String, int>> getStorageSummary() async {
     int epds = 0;
     int questionnaires = 0;
@@ -40,35 +41,53 @@ class DataErasureService {
     int feeding = 0;
     int journals = 0;
 
-    // 1. SQLite counts (safe on web where SQLite may not be active)
+    final uid = _currentUid;
+
+    // 1. SQLite counts (scoped to current UID when signed in)
     try {
       final db = await _dbHelper.database;
-      epds = Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) FROM ${DatabaseHelper.tableEpdsAssessments}'),
-          ) ??
-          0;
-      questionnaires = Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) FROM ${DatabaseHelper.tableInitialQuestionnaire}'),
-          ) ??
-          0;
-      meds = Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) FROM ${DatabaseHelper.tableMedicationReminders}'),
-          ) ??
-          0;
-      growth = Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) FROM ${DatabaseHelper.tableBabyGrowthRecords}'),
-          ) ??
-          0;
-      feeding = Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) FROM ${DatabaseHelper.tableBabyFeedingSessions}'),
-          ) ??
-          0;
+      if (uid != null && uid.isNotEmpty) {
+        epds = Sqflite.firstIntValue(
+              await db.rawQuery(
+                'SELECT COUNT(*) FROM ${DatabaseHelper.tableEpdsAssessments} WHERE ${DatabaseHelper.colUserId} = ?',
+                [uid],
+              ),
+            ) ??
+            0;
+        questionnaires = Sqflite.firstIntValue(
+              await db.rawQuery(
+                'SELECT COUNT(*) FROM ${DatabaseHelper.tableInitialQuestionnaire} WHERE ${DatabaseHelper.colIqrUserId} = ?',
+                [uid],
+              ),
+            ) ??
+            0;
+        meds = Sqflite.firstIntValue(
+              await db.rawQuery(
+                'SELECT COUNT(*) FROM ${DatabaseHelper.tableMedicationReminders} WHERE ${DatabaseHelper.colMedUserId} = ?',
+                [uid],
+              ),
+            ) ??
+            0;
+        growth = Sqflite.firstIntValue(
+              await db.rawQuery(
+                'SELECT COUNT(*) FROM ${DatabaseHelper.tableBabyGrowthRecords} WHERE ${DatabaseHelper.colGrowthUserId} = ?',
+                [uid],
+              ),
+            ) ??
+            0;
+        feeding = Sqflite.firstIntValue(
+              await db.rawQuery(
+                'SELECT COUNT(*) FROM ${DatabaseHelper.tableBabyFeedingSessions} WHERE ${DatabaseHelper.colFeedUserId} = ?',
+                [uid],
+              ),
+            ) ??
+            0;
+      }
     } catch (e) {
       debugPrint('[DataErasureService] SQLite summary skipped: $e');
     }
 
     // 2. Hive counts via LocalStorageService
-    final uid = _currentUid;
     if (uid != null && uid.isNotEmpty) {
       try {
         final cachedEpds = await LocalStorageService.instance.getCachedEpdsAssessments(uid);
@@ -104,50 +123,73 @@ class DataErasureService {
     };
   }
 
-  /// Permanently and irreversibly purges all local and synced user data.
+  /// Permanently purges all local and synced data for the CURRENTLY signed-in user ONLY.
   Future<void> eraseAllLocalData() async {
     final uid = _currentUid;
 
-    // 1. Wipe all local SQLite tables (non-fatal if SQLite unavailable on web)
+    // 1. Wipe SQLite rows ONLY for the current UID (never touch other accounts!)
     try {
-      await _dbHelper.wipeAllData();
+      final db = await _dbHelper.database;
+      if (uid != null && uid.isNotEmpty) {
+        await db.transaction((txn) async {
+          await txn.delete(DatabaseHelper.tableEpdsAssessments,
+              where: '${DatabaseHelper.colUserId} = ?', whereArgs: [uid]);
+          await txn.delete(DatabaseHelper.tableInitialQuestionnaire,
+              where: '${DatabaseHelper.colIqrUserId} = ?', whereArgs: [uid]);
+          await txn.delete(DatabaseHelper.tableMedicationReminders,
+              where: '${DatabaseHelper.colMedUserId} = ?', whereArgs: [uid]);
+          await txn.delete(DatabaseHelper.tableMedicationHistory,
+              where: '${DatabaseHelper.colHistUserId} = ?', whereArgs: [uid]);
+          await txn.delete(DatabaseHelper.tableBabyGrowthRecords,
+              where: '${DatabaseHelper.colGrowthUserId} = ?', whereArgs: [uid]);
+          await txn.delete(DatabaseHelper.tableBabyFeedingSessions,
+              where: '${DatabaseHelper.colFeedUserId} = ?', whereArgs: [uid]);
+        });
+      } else {
+        await _dbHelper.wipeAllData();
+      }
     } catch (e) {
       debugPrint('[DataErasureService] SQLite wipe skipped/failed: $e');
     }
 
-    // 2. Wipe all Hive boxes for current user & guest, then reopen clean boxes
+    // 2. Wipe Hive boxes ONLY for current user, then reopen clean empty boxes
     try {
       if (uid != null && uid.isNotEmpty) {
         await LocalStorageService.instance.clearUserCache(uid);
         await LocalStorageService.instance.openUserBoxes(uid);
+      } else {
+        await LocalStorageService.instance.clearUserCache('guest');
       }
-      await LocalStorageService.instance.clearUserCache('guest');
     } catch (e) {
       debugPrint('[DataErasureService] Hive wipe error: $e');
     }
 
-    // 3. Wipe Journal entries & in-memory questionnaire cache
+    // 3. Clear in-memory caches for current user
     SqliteInitialQuestionnaireRepository.clearMemoryCache();
+    BabyGrowthService.instance.resetForAccountSwitch();
+    MedicineService.instance.resetForAccountSwitch();
     try {
       await JournalService.instance.clearAllEntries();
     } catch (e) {
       debugPrint('[DataErasureService] Journal wipe error: $e');
     }
 
-    // 4. Wipe custom profile photo (memory + SharedPreferences + Firestore)
+    // 4. Wipe custom profile photo for current user
     try {
       await ProfilePhotoService.instance.removePhoto();
     } catch (e) {
       debugPrint('[DataErasureService] Profile photo wipe error: $e');
     }
 
-    // 5. Wipe Firestore user subcollections if signed in
+    // 5. Wipe Firestore user subcollections ONLY for current UID (including feeding_sessions & growth_records!)
     if (uid != null && uid.isNotEmpty && Firebase.apps.isNotEmpty) {
       try {
         final firestore = FirebaseFirestore.instance;
         const subcollections = [
           'epds_assessments',
           'journal_entries',
+          'growth_records',
+          'feeding_sessions',
           'baby_growth',
           'baby_growth_records',
           'baby_feeding',
@@ -185,16 +227,26 @@ class DataErasureService {
       }
     }
 
-    // 6. Clear stored SharedPreferences while safely preserving language choice
+    // 6. Remove ONLY SharedPreferences keys belonging to this UID (never touch other users or app_language!)
     try {
       final prefs = await SharedPreferences.getInstance();
-      final currentLang = prefs.getString('app_language') ?? 'en';
-      await prefs.clear();
-      await prefs.setString('app_language', currentLang);
+      if (uid != null && uid.isNotEmpty) {
+        final keysToRemove = prefs
+            .getKeys()
+            .where((k) => k != 'app_language' && k.contains(uid))
+            .toList();
+        for (final k in keysToRemove) {
+          await prefs.remove(k);
+        }
+      } else {
+        final currentLang = prefs.getString('app_language') ?? 'en';
+        await prefs.clear();
+        await prefs.setString('app_language', currentLang);
+      }
     } catch (e) {
       debugPrint('[DataErasureService] SharedPreferences wipe error: $e');
     }
 
-    debugPrint('[DataErasureService] Successfully erased all user data.');
+    debugPrint('[DataErasureService] Successfully erased data for UID: $uid');
   }
 }
