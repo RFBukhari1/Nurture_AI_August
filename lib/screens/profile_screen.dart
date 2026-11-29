@@ -100,11 +100,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   ];
 
-  static const List<String> _bgTitlesEn = ["Willow", "Lotus", "Garden", "Meadow", "Forest"];
+  static const List<String> _bgTitlesEn = ["Sunset Meadow", "Lotus", "Botanical", "Wildflower", "Forest"];
 
-  static const List<String> _bgTitlesUr = ["ویلو", "کنول", "باغ", "میدان", "چھاؤں"];
+  static const List<String> _bgTitlesUr = ["گلابی میدان", "کنول", "باغ", "گلاب", "چھاؤں"];
 
-  static const List<String> _bgIcons = ["🌿", "🪷", "🌸", "🌾", "🌲"];
+  static const List<String> _bgIcons = ["🌸", "🪷", "🌿", "🌾", "🌲"];
 
   void _navigateBackToHome() {
 
@@ -650,7 +650,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                                     decoration: BoxDecoration(
 
-                                      color: Colors.white.withValues(alpha: 0.85),
+                                      color: Colors.white.withValues(alpha: 0.55),
 
                                       shape: BoxShape.circle,
 
@@ -692,7 +692,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                                   decoration: BoxDecoration(
 
-                                    color: Colors.white.withValues(alpha: 0.55),
+                                    color: Colors.white.withValues(alpha: 0.38),
 
                                     borderRadius: BorderRadius.circular(20),
 
@@ -792,15 +792,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                               decoration: BoxDecoration(
 
-                                color: Colors.white.withValues(alpha: 0.52),
+                                color: Colors.white.withValues(alpha: 0.28),
 
                                 borderRadius: BorderRadius.circular(22),
 
                                 border: Border.all(
 
-                                  color: Colors.white.withValues(alpha: 0.75),
-
-                                  width: 1.2,
+                                  color: Colors.white.withValues(alpha: 0.48), width: 1.0,
 
                                 ),
 
@@ -994,13 +992,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                               decoration: BoxDecoration(
 
-                                color: Colors.white.withValues(alpha: 0.45),
+                                color: Colors.white.withValues(alpha: 0.22),
 
                                 borderRadius: BorderRadius.circular(18),
 
                                 border: Border.all(
 
-                                  color: Colors.white.withValues(alpha: 0.70),
+                                  color: Colors.white.withValues(alpha: 0.45),
 
                                   width: 1,
 
@@ -1148,7 +1146,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                                 decoration: BoxDecoration(
 
-                                  color: const Color(0xFFE07A7F).withValues(alpha: 0.88),
+                                  color: const Color(0xFFE07A7F).withValues(alpha: 0.65),
 
                                   borderRadius: BorderRadius.circular(24),
 
@@ -1326,19 +1324,13 @@ class _ProfileOptionTileState extends State<_ProfileOptionTile> {
 
           decoration: BoxDecoration(
 
-            color: _isPressed
-
-                ? Colors.white.withValues(alpha: 0.85)
-
-                : Colors.white.withValues(alpha: 0.58),
+            color: _isPressed ? Colors.white.withValues(alpha: 0.42) : Colors.white.withValues(alpha: 0.22),
 
             borderRadius: BorderRadius.circular(16.0),
 
             border: Border.all(
 
-              color: Colors.white.withValues(alpha: 0.75),
-
-              width: 1.2,
+              color: Colors.white.withValues(alpha: 0.48), width: 1.0,
 
             ),
 
@@ -1370,9 +1362,7 @@ class _ProfileOptionTileState extends State<_ProfileOptionTile> {
 
                 decoration: BoxDecoration(
 
-                  color: Colors.white.withValues(alpha: 0.75),
-
-                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.38), shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1.0),
 
                 ),
 
@@ -1404,9 +1394,7 @@ class _ProfileOptionTileState extends State<_ProfileOptionTile> {
 
                           fontWeight: FontWeight.w700,
 
-                          color: const Color(0xFF2C302E),
-
-                          height: 1.3,
+                          color: const Color(0xFF1E2D20), height: 1.3, shadows: [Shadow(color: Colors.white.withValues(alpha: 0.8), blurRadius: 4)],
 
                         )
 
@@ -1416,7 +1404,7 @@ class _ProfileOptionTileState extends State<_ProfileOptionTile> {
 
                           fontWeight: FontWeight.w700,
 
-                          color: const Color(0xFF2C302E),
+                          color: const Color(0xFF1E2D20), shadows: [Shadow(color: Colors.white.withValues(alpha: 0.8), blurRadius: 4)],
 
                         ),
 
@@ -1428,7 +1416,7 @@ class _ProfileOptionTileState extends State<_ProfileOptionTile> {
 
                 isUrdu ? Icons.arrow_back_ios_rounded : Icons.arrow_forward_ios_rounded,
 
-                color: const Color(0xFF233B27).withValues(alpha: 0.40),
+                color: const Color(0xFF1E2D20).withValues(alpha: 0.55),
 
                 size: 13,
 
@@ -2206,7 +2194,7 @@ class _PrivacySecurityDetailSheetState extends State<_PrivacySecurityDetailSheet
 
                 fontWeight: FontWeight.w600,
 
-                color: const Color(0xFF2C302E),
+                color: const Color(0xFF1E2D20), shadows: [Shadow(color: Colors.white.withValues(alpha: 0.8), blurRadius: 4)],
 
               ),
 
