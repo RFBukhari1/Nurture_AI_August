@@ -9,8 +9,10 @@ import '../repositories/activity_repository.dart';
 import '../repositories/epds_repository.dart';
 import '../repositories/initial_questionnaire_repository.dart';
 import '../services/epds_service.dart';
+import '../services/explainable_wellness_service.dart';
 import '../services/progress_pdf_service.dart';
 import '../services/app_language_service.dart';
+import '../widgets/explainable_wellness_card.dart';
 import '../widgets/language_toggle_pill.dart';
 import 'activities_screen.dart';
 import 'epds_quiz_screen.dart';
@@ -47,6 +49,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
   List<EpdsAssessment> _epdsHistory = [];
   List<ActivityCompletion> _activityCompletions = [];
   InitialQuestionnaireResult? _latestQuestionnaire;
+  ExplainableWellnessReport? _xaiReport;
   bool _isLoading = true;
   bool _isExportingPdf = false;
   int _selectedDateFilter = 2; // 0: 30 Days, 1: 3 Months, 2: All Time
@@ -94,11 +97,23 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         debugPrint('[ProgressDashboard] Activity completion fetch: $actError');
       }
 
+      // Run Hybrid MLP + Bayesian Explainable Wellness Engine
+      ExplainableWellnessReport? xaiReport;
+      try {
+        xaiReport = await ExplainableWellnessService.instance.evaluate(
+          epdsHistory: epdsHistory,
+          questionnaire: latestQ,
+        );
+      } catch (xaiError) {
+        debugPrint('[ProgressDashboard] XAI evaluation error: $xaiError');
+      }
+
       if (mounted) {
         setState(() {
           _epdsHistory = epdsHistory;
           _activityCompletions = activityCompletions;
           _latestQuestionnaire = latestQ;
+          _xaiReport = xaiReport;
           _isLoading = false;
         });
       }
@@ -761,6 +776,13 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        // HYBRID EXPLAINABLE AI (MLP + BAYESIAN + COUNTERFACTUAL XAI) CARD
+        if (_xaiReport != null)
+          ExplainableWellnessCard(
+            report: _xaiReport!,
+            isUrdu: isUrdu,
+          ),
+
         // CARD A: Latest Score & Risk Overview
         Container(
           padding: const EdgeInsets.all(18),

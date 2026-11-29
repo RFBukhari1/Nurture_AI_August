@@ -1,0 +1,45 @@
+{
+  "dataset": "Data for Postpartum Depression Prediction in Bangladesh (PPD_dataset_v3.csv)",
+  "doi": "10.17632/4nznnrk8cg",
+  "dataset_size": 800,
+  "train_size": 641,
+  "test_size": 159,
+  "positive_rate": 0.5863,
+  "architecture": "MLP 8 -> 16 (ReLU) -> 8 (ReLU) -> 1 (Sigmoid)",
+  "features": [
+    "epds_norm",
+    "epds_anxiety",
+    "epds_q10",
+    "negative_affect",
+    "exhaustion_overwhelm",
+    "sleep_strain",
+    "support_deficit",
+    "baby_worry_stress"
+  ],
+  "train_metrics": {
+    "accuracy": 0.961,
+    "precision": 0.9835,
+    "recall": 0.9495,
+    "f1_score": 0.9662,
+    "roc_auc": 0.992,
+    "confusion_matrix": {
+      "tp": 357,
+      "tn": 259,
+      "fp": 6,
+      "fn": 19
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.8994,
+    "precision": 0.9231,
+    "recall": 0.9032,
+    "f1_score": 0.913,
+    "roc_auc": 0.9699,
+    "confusion_matrix": {
+      "tp": 84,
+      "tn": 59,
+      "fp": 7,
+      "fn": 9
+    }
+  }
+}
