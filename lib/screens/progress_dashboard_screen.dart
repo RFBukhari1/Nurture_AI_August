@@ -265,49 +265,28 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
               ),
               child: Stack(
                 children: [
-                  // LAYER 1: Top Background Organic Blob Vector
-                  Positioned(
-                    top: -30,
-                    left: -30,
-                    width: 320,
-                    height: 320,
-                    child: Opacity(
-                      opacity: 0.35,
-                      child: Image.asset(
-                        'assets/images/organic_blobs.png',
-                        fit: BoxFit.contain,
-                        alignment: Alignment.topLeft,
-                      ),
+                  // LAYER 0: Full-Bleed Misty Blossom Valley Watercolor Backdrop
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/images/results_blossom_valley_bg.jpg',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
                     ),
                   ),
 
-                  // LAYER 2: Top Right Botanical Leaves Vector
-                  Positioned(
-                    top: 30,
-                    right: 10,
-                    height: 250,
-                    child: IgnorePointer(
-                      child: Image.asset(
-                        'assets/images/botanical_leaves.png',
-                        fit: BoxFit.contain,
-                        alignment: Alignment.topRight,
-                      ),
-                    ),
-                  ),
-
-                  // LAYER 3: Bottom Right Organic Blob Vector
-                  Positioned(
-                    bottom: -20,
-                    right: -20,
-                    width: 300,
-                    height: 300,
-                    child: Opacity(
-                      opacity: 0.25,
-                      child: IgnorePointer(
-                        child: Image.asset(
-                          'assets/images/organic_blobs.png',
-                          fit: BoxFit.contain,
-                          alignment: Alignment.bottomRight,
+                  // LAYER 1: Ultra-subtle vignette so the landscape remains vivid & clear
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.05),
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.08),
+                          ],
+                          stops: const [0.0, 0.45, 1.0],
                         ),
                       ),
                     ),
@@ -371,7 +350,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                                         decoration: BoxDecoration(
-                                          color: Colors.white,
+                                          color: Colors.white.withValues(alpha: 0.55),
                                           borderRadius: BorderRadius.circular(20),
                                           border: Border.all(
                                             color: matchaGreen.withValues(alpha: 0.35),
@@ -436,7 +415,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                                           decoration: BoxDecoration(
-                                            color: roseMist,
+                                            color: roseMist.withValues(alpha: 0.72),
                                             borderRadius: BorderRadius.circular(20),
                                             border: Border.all(
                                               color: coralRose.withValues(alpha: 0.3),
@@ -512,8 +491,12 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                           Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEDE6DC),
+                              color: Colors.white.withValues(alpha: 0.34),
                               borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.60),
+                                width: 1.0,
+                              ),
                             ),
                             child: Row(
                               children: [
@@ -645,7 +628,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.42),
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(
@@ -782,7 +765,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.42),
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(
@@ -1002,7 +985,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.42),
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(
@@ -1148,7 +1131,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.42),
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(
@@ -1322,7 +1305,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Colors.white.withValues(alpha: 0.42),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
@@ -1399,7 +1382,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFAF7F2),
+                color: Colors.white.withValues(alpha: 0.35),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFEFE7DC)),
               ),
@@ -1568,7 +1551,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.42),
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(
@@ -1726,7 +1709,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.42),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
@@ -1917,7 +1900,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Colors.white.withValues(alpha: 0.42),
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
@@ -1988,7 +1971,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.42),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
@@ -2062,7 +2045,7 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.42),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
@@ -2550,7 +2533,7 @@ class _InteractiveIconButtonState extends State<_InteractiveIconButton> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withValues(alpha: 0.55),
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
