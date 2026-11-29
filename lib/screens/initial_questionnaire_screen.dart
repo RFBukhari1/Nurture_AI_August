@@ -2042,18 +2042,6 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
               );
             },
           ),
-          const SizedBox(height: 10),
-          _buildCompletionActionItem(
-            title: "Book a Motherhood Session",
-            subtitle: "Talk to expert counselors specializing in maternal care.",
-            icon: Icons.forum_outlined,
-            color: const Color(0xFFE07A7F),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => const CompanionScreen()),
-              );
-            },
-          ),
           const SizedBox(height: 28),
 
           Row(
