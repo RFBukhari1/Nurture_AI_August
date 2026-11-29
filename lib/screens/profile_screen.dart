@@ -84,27 +84,7 @@ class _ProfileOptionItem {
 
 class _ProfileScreenState extends State<ProfileScreen> {
 
-  int _selectedBgIndex = 0;
-
-  static const List<String> _backgroundImages = [
-
-    'assets/images/profile_nature_bg_1.jpg',
-
-    'assets/images/profile_nature_bg_2.jpg',
-
-    'assets/images/profile_nature_bg_3.jpg',
-
-    'assets/images/profile_nature_bg_4.jpg',
-
-    'assets/images/profile_nature_bg_5.jpg',
-
-  ];
-
-  static const List<String> _bgTitlesEn = ["Sunset Meadow", "Lotus", "Botanical", "Wildflower", "Forest"];
-
-  static const List<String> _bgTitlesUr = ["گلابی میدان", "کنول", "باغ", "گلاب", "چھاؤں"];
-
-  static const List<String> _bgIcons = ["🌸", "🪷", "🌿", "🌾", "🌲"];
+  static const String _profileBgAsset = 'assets/images/profile_custom_bg.jpg';
 
   void _navigateBackToHome() {
 
@@ -530,87 +510,61 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           child: Scaffold(
 
-            backgroundColor: const Color(0xFF2C3E2D),
+            backgroundColor: const Color(0xFFF7F1E3),
 
-            body: Center(
+            body: Stack(
 
-              child: Container(
+              children: [
 
-                constraints: const BoxConstraints(
+                // LAYER 0: Full-Bleed Custom Pink Sky & Wildflower Meadow Background (Vivid & Clear)
 
-                  maxWidth: 430,
+                Positioned.fill(
 
-                  maxHeight: 932,
+                  child: Image.asset(
+
+                    _profileBgAsset,
+
+                    fit: BoxFit.cover,
+
+                    alignment: Alignment.center,
+
+                  ),
 
                 ),
 
-                width: double.infinity,
+                // LAYER 1: Ultra-subtle Vignette Overlay (Kept minimal like SOS screen so meadow shines through)
 
-                height: double.infinity,
+                Positioned.fill(
 
-                clipBehavior: Clip.antiAlias,
+                  child: Container(
 
-                child: Stack(
+                    decoration: BoxDecoration(
 
-                  children: [
+                      gradient: LinearGradient(
 
-                    // LAYER 0: Selected Full-Bleed Nature Background (Vivid & Clear)
+                        begin: Alignment.topCenter,
 
-                    Positioned.fill(
+                        end: Alignment.bottomCenter,
 
-                      child: AnimatedSwitcher(
+                        colors: [
 
-                        duration: const Duration(milliseconds: 350),
+                          Colors.black.withValues(alpha: 0.10),
 
-                        child: Image.asset(
+                          Colors.transparent,
 
-                          _backgroundImages[_selectedBgIndex],
+                          Colors.black.withValues(alpha: 0.12),
 
-                          key: ValueKey<int>(_selectedBgIndex),
+                        ],
 
-                          fit: BoxFit.cover,
-
-                          alignment: Alignment.center,
-
-                        ),
+                        stops: const [0.0, 0.45, 1.0],
 
                       ),
 
                     ),
 
-                    // LAYER 1: Subtle Vignette / Gradient Overlay (Kept ultra-minimal so landscape is fully visible)
+                  ),
 
-                    Positioned.fill(
-
-                      child: Container(
-
-                        decoration: BoxDecoration(
-
-                          gradient: LinearGradient(
-
-                            begin: Alignment.topCenter,
-
-                            end: Alignment.bottomCenter,
-
-                            colors: [
-
-                              Colors.black.withValues(alpha: 0.15),
-
-                              Colors.transparent,
-
-                              Colors.black.withValues(alpha: 0.20),
-
-                            ],
-
-                            stops: const [0.0, 0.40, 1.0],
-
-                          ),
-
-                        ),
-
-                      ),
-
-                    ),
+                ),
 
                     // LAYER 2: Foreground Content
 
@@ -798,7 +752,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                                 border: Border.all(
 
-                                  color: Colors.white.withValues(alpha: 0.48), width: 1.0,
+                                  color: Colors.white.withValues(alpha: 0.58), width: 1.0,
 
                                 ),
 
@@ -833,14 +787,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     decoration: BoxDecoration(
 
                                       shape: BoxShape.circle,
-
-                                      border: Border.all(
-
-                                        color: Colors.white.withValues(alpha: 0.95),
-
-                                        width: 2.2,
-
-                                      ),
 
                                       boxShadow: [
 
@@ -977,120 +923,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
 
                                 ],
-
-                              ),
-
-                            ),
-
-                            const SizedBox(height: 12),
-
-                            // NATURE BACKGROUND SELECTOR BAR (5 Backgrounds Switcher)
-
-                            Container(
-
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-
-                              decoration: BoxDecoration(
-
-                                color: Colors.white.withValues(alpha: 0.22),
-
-                                borderRadius: BorderRadius.circular(18),
-
-                                border: Border.all(
-
-                                  color: Colors.white.withValues(alpha: 0.45),
-
-                                  width: 1,
-
-                                ),
-
-                              ),
-
-                              child: Row(
-
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-                                children: List.generate(5, (index) {
-
-                                  final isSelected = _selectedBgIndex == index;
-
-                                  final title = isUrdu ? _bgTitlesUr[index] : _bgTitlesEn[index];
-
-                                  final icon = _bgIcons[index];
-
-                                  return GestureDetector(
-
-                                    onTap: () => setState(() => _selectedBgIndex = index),
-
-                                    behavior: HitTestBehavior.opaque,
-
-                                    child: AnimatedContainer(
-
-                                      duration: const Duration(milliseconds: 200),
-
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-
-                                      decoration: BoxDecoration(
-
-                                        color: isSelected
-
-                                            ? const Color(0xFF2C3E2D)
-
-                                            : Colors.transparent,
-
-                                        borderRadius: BorderRadius.circular(12),
-
-                                      ),
-
-                                      child: Row(
-
-                                        mainAxisSize: MainAxisSize.min,
-
-                                        children: [
-
-                                          Text(icon, style: const TextStyle(fontSize: 12)),
-
-                                          const SizedBox(width: 4),
-
-                                          Text(
-
-                                            title,
-
-                                            style: isUrdu
-
-                                                ? GoogleFonts.notoNastaliqUrdu(
-
-                                                    fontSize: 10,
-
-                                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-
-                                                    color: isSelected ? Colors.white : const Color(0xFF2C3E2D),
-
-                                                    height: 1.2,
-
-                                                  )
-
-                                                : GoogleFonts.plusJakartaSans(
-
-                                                    fontSize: 11,
-
-                                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-
-                                                    color: isSelected ? Colors.white : const Color(0xFF2C3E2D),
-
-                                                  ),
-
-                                          ),
-
-                                        ],
-
-                                      ),
-
-                                    ),
-
-                                  );
-
-                                }),
 
                               ),
 
@@ -1248,11 +1080,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               ),
 
-            ),
-
-          ),
-
-        );
+            );
 
       },
 
@@ -1324,13 +1152,13 @@ class _ProfileOptionTileState extends State<_ProfileOptionTile> {
 
           decoration: BoxDecoration(
 
-            color: _isPressed ? Colors.white.withValues(alpha: 0.42) : Colors.white.withValues(alpha: 0.22),
+            color: _isPressed ? Colors.white.withValues(alpha: 0.50) : Colors.white.withValues(alpha: 0.30),
 
             borderRadius: BorderRadius.circular(16.0),
 
             border: Border.all(
 
-              color: Colors.white.withValues(alpha: 0.48), width: 1.0,
+              color: Colors.white.withValues(alpha: 0.58), width: 1.0,
 
             ),
 
@@ -1362,7 +1190,7 @@ class _ProfileOptionTileState extends State<_ProfileOptionTile> {
 
                 decoration: BoxDecoration(
 
-                  color: Colors.white.withValues(alpha: 0.38), shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1.0),
+                  color: Colors.white.withValues(alpha: 0.48), shape: BoxShape.circle, border: Border.all(color: const Color(0xFF2C3E2D).withValues(alpha: 0.22), width: 1.0),
 
                 ),
 
