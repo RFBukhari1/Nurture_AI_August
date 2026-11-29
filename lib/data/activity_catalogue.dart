@@ -1,9 +1,13 @@
 import '../models/activity.dart';
+import 'activities_body_sleep_overwhelm.dart';
+import 'activities_bonding_social_care.dart';
+import 'activities_creative_cognitive.dart';
+import 'activities_emotional_mindfulness.dart';
 
-/// Comprehensive in-memory catalogue of 35 evidence-informed activities.
+/// Comprehensive in-memory catalogue of 125 evidence-informed activities.
 ///
 /// Features:
-/// - 10 content categories (Explore UI organization).
+/// - 12 content categories (Explore UI organization).
 /// - Multi-domain support personalization signals.
 /// - Full bilingual parity (English and natural Urdu).
 /// - Discrete step-by-step guidance.
@@ -1241,6 +1245,10 @@ class ActivityCatalogue {
       evidenceFamily: 'mindfulness',
       evidenceNotes: 'Short sensory quietness pause.',
     ),
+    ...kEmotionalAndMindfulnessActivities,
+    ...kCreativeAndCognitiveActivities,
+    ...kBodySleepAndOverwhelmActivities,
+    ...kBondingSocialAndCareActivities,
   ];
 
   /// Fast lookup map by activity ID

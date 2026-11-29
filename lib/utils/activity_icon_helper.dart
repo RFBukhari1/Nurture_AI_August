@@ -21,6 +21,8 @@ class ActivityIconHelper {
   static const Color socialColor = Color(0xFF5E8B63);         // Gentle forest green
   static const Color relationshipsColor = Color(0xFFC77D88);  // Soft berry rose accent
   static const Color physicalColor = Color(0xFF829474);       // Botanical sage green
+  static const Color creativeColor = Color(0xFFD99B66);       // Warm terracotta ochre
+  static const Color cognitiveColor = Color(0xFF5D8AA8);      // Calm slate blue
 
   /// Returns the subtle theme accent color for an activity category
   static Color getCategoryColor(ActivityCategory category) {
@@ -45,6 +47,10 @@ class ActivityIconHelper {
         return relationshipsColor;
       case ActivityCategory.physicalWellbeing:
         return physicalColor;
+      case ActivityCategory.creativeExpression:
+        return creativeColor;
+      case ActivityCategory.cognitiveLearning:
+        return cognitiveColor;
     }
   }
 
@@ -72,6 +78,10 @@ class ActivityIconHelper {
           return 'گھر اور رشتے';
         case ActivityCategory.physicalWellbeing:
           return 'جسم کا آرام';
+        case ActivityCategory.creativeExpression:
+          return 'تخلیقی سرگرمیاں';
+        case ActivityCategory.cognitiveLearning:
+          return 'ذہنی تازگی';
       }
     }
     switch (category) {
@@ -95,6 +105,10 @@ class ActivityIconHelper {
         return 'Relationships';
       case ActivityCategory.physicalWellbeing:
         return 'Physical Wellbeing';
+      case ActivityCategory.creativeExpression:
+        return 'Creative';
+      case ActivityCategory.cognitiveLearning:
+        return 'Cognitive & Learning';
     }
   }
 

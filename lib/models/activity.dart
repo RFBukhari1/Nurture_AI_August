@@ -12,6 +12,8 @@ enum ActivityCategory {
   socialSupport,
   relationships,
   physicalWellbeing,
+  creativeExpression,
+  cognitiveLearning,
 }
 
 /// Structured Activity Model representing evidence-informed supportive coping content.
@@ -85,6 +87,24 @@ class Activity {
   /// Explicit safety restrictions (e.g. ['unsafe_relationship', 'active_safety_concern'])
   final List<String> safetyRestrictions;
 
+  /// Household materials needed, if any (empty = no materials needed)
+  final List<String> materials;
+
+  /// Energy requirement: 'Low', 'Medium', or 'High'
+  final String energyRequirement;
+
+  /// Suitable mood tags (e.g. ['sad', 'stressed', 'anxious', 'lonely', 'tired'])
+  final List<String> moodTags;
+
+  /// Whether the activity is suitable during pregnancy
+  final bool pregnancySuitable;
+
+  /// Whether the activity is suitable during postpartum recovery
+  final bool postpartumSuitable;
+
+  /// Optional pregnancy/postpartum/infant-safety guidance note
+  final String? safetyNotes;
+
   const Activity({
     required this.id,
     required this.category,
@@ -110,6 +130,12 @@ class Activity {
     required this.evidenceFamily,
     this.evidenceNotes,
     this.safetyRestrictions = const [],
+    this.materials = const [],
+    this.energyRequirement = 'Low',
+    this.moodTags = const [],
+    this.pregnancySuitable = true,
+    this.postpartumSuitable = true,
+    this.safetyNotes,
   });
 
   /// Localized title based on Urdu toggle

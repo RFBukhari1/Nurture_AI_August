@@ -24,11 +24,19 @@ void main() {
   });
 
   group('NurtureAI Activity Engine & Catalogue Tests', () {
-    test('Activity Catalogue contains exactly 35 bilingual activities across 10 categories', () {
+    test('Activity Catalogue contains at least 120 unique bilingual activities across all 12 categories', () {
       final catalogue = ActivityCatalogue.allActivities;
-      expect(catalogue.length, equals(35));
+      expect(catalogue.length, greaterThanOrEqualTo(120));
 
-      // Verify all 10 categories are represented
+      // Verify zero duplicate IDs and zero duplicate titles
+      final uniqueIds = catalogue.map((a) => a.id).toSet();
+      final uniqueTitlesEn = catalogue.map((a) => a.titleEn.trim().toLowerCase()).toSet();
+      final uniqueTitlesUr = catalogue.map((a) => a.titleUr.trim()).toSet();
+      expect(uniqueIds.length, equals(catalogue.length));
+      expect(uniqueTitlesEn.length, equals(catalogue.length));
+      expect(uniqueTitlesUr.length, equals(catalogue.length));
+
+      // Verify all 12 categories are represented
       for (final cat in ActivityCategory.values) {
         final catActs = ActivityCatalogue.getByCategory(cat);
         expect(catActs.isNotEmpty, isTrue, reason: 'Category ${cat.name} should have activities');
@@ -214,16 +222,13 @@ void main() {
       );
 
       final result = await service.getRecommendations();
-      final topIds = result.topRecommendations.map((r) => r.activity.id).toList();
 
       // Sleep activities should rank prominently despite high anxiety domain score
-      final sleepActivities = [
-        'protect_one_rest_window',
-        'bedtime_mind_unload',
-        'five_minute_wind_down',
-        'rest_counts_too',
-      ];
-      final hasSleepActivity = topIds.any((id) => sleepActivities.contains(id));
+      final hasSleepActivity = result.topRecommendations.any(
+        (r) =>
+            r.activity.category == ActivityCategory.sleep ||
+            r.activity.goals.contains('improve_sleep'),
+      );
       expect(hasSleepActivity, isTrue);
     });
 
@@ -472,9 +477,11 @@ void main() {
       expect(result.curationSubtitle(true), contains("ابتدائی جائزے اور جذباتی اسکریننگ"));
 
       // Top recommendations should include anxiety calming / grounding activities
-      final topIds = result.topRecommendations.map((r) => r.activity.id).toList();
-      final anxietyActivities = ['box_breathing_calm', 'grounding_54321', 'tense_release', 'hand_on_heart'];
-      final hasAnxietyActivity = topIds.any((id) => anxietyActivities.contains(id));
+      final hasAnxietyActivity = result.topRecommendations.any(
+        (r) =>
+            r.activity.category == ActivityCategory.anxiety ||
+            r.activity.domains.contains('anxiety'),
+      );
       expect(hasAnxietyActivity, isTrue);
     });
 

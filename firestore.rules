@@ -59,9 +59,22 @@ service cloud.firestore {
          && resource.data.authorId == request.auth.uid
          && request.resource.data.content is string
          && request.resource.data.content.size() > 0
-         && request.resource.data.content.size() <= 2000)
+         && request.resource.data.content.size() <= 2000
+         && request.resource.data.likeCount == resource.data.likeCount)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+            && request.resource.data.likeCount is int
+            && request.resource.data.likeCount >= 0
+            && (
+              (request.resource.data.likeCount == resource.data.likeCount + 1
+               && !exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+               && existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)))
+              ||
+              (request.resource.data.likeCount == resource.data.likeCount - 1
+               && exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+               && !existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)))
+            ))
         || request.resource.data.diff(resource.data).affectedKeys()
-           .hasOnly(['likeCount', 'commentCount', 'isReported', 'reportReason', 'reportedAt', 'supportCount', 'congratsCount', 'sameCount'])
+           .hasOnly(['commentCount', 'isReported', 'reportReason', 'reportedAt', 'congratsCount', 'sameCount'])
       );
 
       allow delete: if isAuthenticated() && resource.data.authorId == request.auth.uid;

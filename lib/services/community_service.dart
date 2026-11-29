@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -42,7 +42,10 @@ class CommunityService {
   ValueListenable<List<CommunityPost>> get postsListenable => _postsNotifier;
 
   bool _isInitialized = false;
+  String? _activeUid;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _postsSubscription;
+  StreamSubscription<User?>? _authSubscription;
+  final Set<String> _likeInFlight = <String>{};
 
   // List of anonymous avatars and maternal aliases (ensuring zero PII per Clinical Protocol4.2.3)
   static const List<String> _anonymousAvatars = ['🌸', '🌿', '✨', '🌻', '🕊️', '🌙', '🌼', '🌱'];
@@ -79,10 +82,29 @@ class CommunityService {
   CollectionReference<Map<String, dynamic>> get _postsCollection =>
       _firestore.collection('posts');
 
+  String get _scopedStorageKey => '${_storageKey}_${currentUserId ?? 'guest'}';
+
   /// Initialize and start real-time Firestore synchronization
   Future<void> init() async {
-    if (_isInitialized) return;
+    final uid = currentUserId;
+    if (_isInitialized) {
+      if (_activeUid != uid) {
+        await resetForAccountSwitch();
+      }
+      return;
+    }
     _isInitialized = true;
+    _activeUid = uid;
+
+    // Listen to auth state changes so switching accounts clears stale state
+    try {
+      _authSubscription ??= _auth.authStateChanges().listen((user) {
+        final nextUid = user?.uid;
+        if (nextUid != _activeUid) {
+          resetForAccountSwitch();
+        }
+      });
+    } catch (_) {}
 
     // Load cached posts first for instant offline rendering
     await _loadFromLocal();
@@ -95,6 +117,37 @@ class CommunityService {
     }
   }
 
+  /// Resets in-memory state, local cache binding, and Firestore listener on account switch.
+  Future<void> resetForAccountSwitch() async {
+    _activeUid = currentUserId;
+    await _postsSubscription?.cancel();
+    _postsSubscription = null;
+    _postsNotifier.value = [];
+    await _loadFromLocal();
+    try {
+      _listenToPosts();
+    } catch (e) {
+      debugPrint('[CommunityService] Real-time listener skipped on switch: $e');
+    }
+  }
+
+  Future<({int count, bool isLikedByMe})> _resolvePostLikes(
+    DocumentReference<Map<String, dynamic>> postRef,
+    String? uid,
+    int fallbackCount,
+  ) async {
+    try {
+      final likesSnapshot = await postRef.collection('likes').get();
+      final count = likesSnapshot.docs.length;
+      final likedByMe = uid != null &&
+          uid.isNotEmpty &&
+          likesSnapshot.docs.any((d) => d.id == uid);
+      return (count: count, isLikedByMe: likedByMe);
+    } catch (_) {
+      return (count: max(0, fallbackCount), isLikedByMe: false);
+    }
+  }
+
   void _listenToPosts() {
     try {
       _postsSubscription?.cancel();
@@ -104,50 +157,44 @@ class CommunityService {
           .snapshots()
           .listen(
         (snapshot) async {
-        final uid = currentUserId;
-        final List<CommunityPost> posts = [];
+          final uid = currentUserId;
+          final List<CommunityPost> posts = [];
 
-        for (final doc in snapshot.docs) {
-          bool isLikedByMe = false;
-          if (uid != null && uid.isNotEmpty) {
+          for (final doc in snapshot.docs) {
+            final rawCount = (doc.data()['likeCount'] as num?)?.toInt() ?? 0;
+            final likesInfo = await _resolvePostLikes(doc.reference, uid, rawCount);
+
+            // Fetch top comments preview for UI compatibility
+            List<CommunityComment> commentsPreview = [];
             try {
-              final likeDoc = await doc.reference.collection('likes').doc(uid).get();
-              isLikedByMe = likeDoc.exists;
-            } catch (_) {
-              isLikedByMe = false;
-            }
+              final commentsSnapshot = await doc.reference
+                  .collection('comments')
+                  .orderBy('createdAt', descending: false)
+                  .limit(20)
+                  .get();
+
+              commentsPreview = commentsSnapshot.docs
+                  .map((cDoc) => CommunityComment.fromFirestore(cDoc, postId: doc.id))
+                  .toList();
+            } catch (_) {}
+
+            final post = CommunityPost.fromFirestore(
+              doc,
+              isLikedByMe: likesInfo.isLikedByMe,
+              loadedComments: commentsPreview,
+            );
+            post.likeCount = likesInfo.count;
+
+            posts.add(post);
           }
 
-          // Fetch top comments preview for UI compatibility
-          List<CommunityComment> commentsPreview = [];
-          try {
-            final commentsSnapshot = await doc.reference
-                .collection('comments')
-                .orderBy('createdAt', descending: false)
-                .limit(20)
-                .get();
-
-            commentsPreview = commentsSnapshot.docs
-                .map((cDoc) => CommunityComment.fromFirestore(cDoc, postId: doc.id))
-                .toList();
-          } catch (_) {}
-
-          final post = CommunityPost.fromFirestore(
-            doc,
-            isLikedByMe: isLikedByMe,
-            loadedComments: commentsPreview,
-          );
-
-          posts.add(post);
-        }
-
-        _postsNotifier.value = posts;
-        await _saveToLocal(posts);
-      },
-      onError: (error) {
-        debugPrint('[CommunityService] Firestore posts stream error: $error');
-      },
-    );
+          _postsNotifier.value = posts;
+          await _saveToLocal(posts);
+        },
+        onError: (error) {
+          debugPrint('[CommunityService] Firestore posts stream error: $error');
+        },
+      );
     } catch (e) {
       debugPrint('[CommunityService] Could not listen to posts: $e');
     }
@@ -193,17 +240,14 @@ class CommunityService {
       final List<CommunityPost> posts = [];
 
       for (final doc in snapshot.docs) {
-        bool isLikedByMe = false;
-        if (uid != null && uid.isNotEmpty) {
-          try {
-            final likeDoc = await doc.reference.collection('likes').doc(uid).get();
-            isLikedByMe = likeDoc.exists;
-          } catch (_) {
-            isLikedByMe = false;
-          }
-        }
+        final rawCount = (doc.data()['likeCount'] as num?)?.toInt() ?? 0;
+        final likesInfo = await _resolvePostLikes(doc.reference, uid, rawCount);
 
-        final post = CommunityPost.fromFirestore(doc, isLikedByMe: isLikedByMe);
+        final post = CommunityPost.fromFirestore(
+          doc,
+          isLikedByMe: likesInfo.isLikedByMe,
+        );
+        post.likeCount = likesInfo.count;
         if (!post.isReported) {
           if (category == null ||
               category == 'All' ||
@@ -224,13 +268,12 @@ class CommunityService {
       if (!doc.exists) return null;
 
       final uid = currentUserId;
-      bool isLikedByMe = false;
-      if (uid != null && uid.isNotEmpty) {
-        final likeDoc = await doc.reference.collection('likes').doc(uid).get();
-        isLikedByMe = likeDoc.exists;
-      }
+      final rawCount = (doc.data()?['likeCount'] as num?)?.toInt() ?? 0;
+      final likesInfo = await _resolvePostLikes(doc.reference, uid, rawCount);
 
-      return CommunityPost.fromFirestore(doc, isLikedByMe: isLikedByMe);
+      final post = CommunityPost.fromFirestore(doc, isLikedByMe: likesInfo.isLikedByMe);
+      post.likeCount = likesInfo.count;
+      return post;
     } catch (e) {
       debugPrint('[CommunityService] Error getting post $postId: $e');
       return null;
@@ -310,8 +353,9 @@ class CommunityService {
         'isReported': false,
       });
 
-      // Update local notifier immediately for responsive UI
-      final updated = [post, ..._postsNotifier.value];
+      // Update local notifier immediately without duplicating if stream already emitted
+      final existing = _postsNotifier.value.where((p) => p.id != post.id).toList();
+      final updated = [post, ...existing];
       _postsNotifier.value = updated;
       await _saveToLocal(updated);
     } catch (e) {
@@ -371,45 +415,58 @@ class CommunityService {
     }
   }
 
+  Future<void> _commitBatchDeletes(List<DocumentReference<Map<String, dynamic>>> refs) async {
+    const int chunkSize = 400;
+    for (int i = 0; i < refs.length; i += chunkSize) {
+      final batch = _firestore.batch();
+      final end = min(i + chunkSize, refs.length);
+      for (int j = i; j < end; j++) {
+        batch.delete(refs[j]);
+      }
+      await batch.commit();
+    }
+  }
+
   /// Deletes a post and recursively deletes its `likes`, `comments`, and nested `replies`
   Future<void> deletePost(String postId) async {
     final uid = currentUserId;
-    if (uid == null) {
+    if (uid == null || uid.isEmpty) {
       throw StateError('User must be signed in to delete a post.');
     }
 
     final postRef = _postsCollection.doc(postId);
     final postDoc = await postRef.get();
-    if (!postDoc.exists) return;
 
-    if (postDoc.data()?['authorId'] != uid) {
-      throw StateError('Permission denied: You can only delete your own posts.');
-    }
-
-    try {
-      // 1. Delete all likes in subcollection
-      final likesSnapshot = await postRef.collection('likes').get();
-      for (final doc in likesSnapshot.docs) {
-        await doc.reference.delete();
+    if (postDoc.exists) {
+      if (postDoc.data()?['authorId'] != uid) {
+        throw StateError('Permission denied: You can only delete your own posts.');
       }
 
-      // 2. Delete all comments and their nested replies
+      final refsToDelete = <DocumentReference<Map<String, dynamic>>>[];
+
+      // 1. Collect all likes in subcollection
+      final likesSnapshot = await postRef.collection('likes').get();
+      for (final doc in likesSnapshot.docs) {
+        refsToDelete.add(doc.reference);
+      }
+
+      // 2. Collect all comments and their nested replies
       final commentsSnapshot = await postRef.collection('comments').get();
       for (final commentDoc in commentsSnapshot.docs) {
         final repliesSnapshot = await commentDoc.reference.collection('replies').get();
         for (final replyDoc in repliesSnapshot.docs) {
-          await replyDoc.reference.delete();
+          refsToDelete.add(replyDoc.reference);
         }
-        await commentDoc.reference.delete();
+        refsToDelete.add(commentDoc.reference);
       }
 
-      // 3. Delete the parent post document
-      await postRef.delete();
-    } catch (e) {
-      debugPrint('[CommunityService] Error deleting post $postId from Firestore: $e');
+      // 3. Collect the parent post document last
+      refsToDelete.add(postRef);
+
+      await _commitBatchDeletes(refsToDelete);
     }
 
-    // Update local state
+    // Update local state only after Firestore deletion succeeds (or doc already absent)
     final list = List<CommunityPost>.from(_postsNotifier.value);
     list.removeWhere((p) => p.id == postId);
     _postsNotifier.value = list;
@@ -424,66 +481,67 @@ class CommunityService {
   /// Returns `true` if now liked, `false` if unliked.
   Future<bool> toggleLike(String postId) async {
     final uid = currentUserId;
-    if (uid == null) {
+    if (uid == null || uid.isEmpty) {
       throw StateError('User must be signed in to like a post.');
     }
 
+    if (_likeInFlight.contains(postId)) {
+      final existing = _postsNotifier.value.where((p) => p.id == postId);
+      return existing.isNotEmpty ? existing.first.isLiked : false;
+    }
+
+    _likeInFlight.add(postId);
     final postRef = _postsCollection.doc(postId);
     final likeRef = postRef.collection('likes').doc(uid);
 
-    bool nowLiked = false;
-
     try {
-      nowLiked = await _firestore.runTransaction<bool>((transaction) async {
-        final postSnapshot = await transaction.get(postRef);
-        if (!postSnapshot.exists) {
-          throw StateError('Post does not exist.');
-        }
+      final result = await _firestore.runTransaction<({bool liked, int count})>(
+        (transaction) async {
+          final postSnapshot = await transaction.get(postRef);
+          if (!postSnapshot.exists) {
+            throw StateError('Post does not exist.');
+          }
 
-        final likeSnapshot = await transaction.get(likeRef);
-        final currentCount = (postSnapshot.data()?['likeCount'] as num?)?.toInt() ?? 0;
+          final likeSnapshot = await transaction.get(likeRef);
+          final currentCount =
+              max(0, (postSnapshot.data()?['likeCount'] as num?)?.toInt() ?? 0);
 
-        if (likeSnapshot.exists) {
-          // Unlike
-          transaction.delete(likeRef);
-          final newCount = max(0, currentCount - 1);
-          transaction.update(postRef, {'likeCount': newCount});
-          return false;
-        } else {
-          // Like
-          transaction.set(likeRef, {
-            'userId': uid,
-            'createdAt': FieldValue.serverTimestamp(),
-          });
-          transaction.update(postRef, {'likeCount': currentCount + 1});
-          return true;
-        }
-      });
-    } catch (e) {
-      debugPrint('[CommunityService] Transaction like error (handling locally): $e');
-      // Local optimistic toggle fallback
+          if (likeSnapshot.exists) {
+            // Unlike
+            transaction.delete(likeRef);
+            final newCount = max(0, currentCount - 1);
+            transaction.update(postRef, {'likeCount': newCount});
+            return (liked: false, count: newCount);
+          } else {
+            // Like
+            transaction.set(likeRef, {
+              'userId': uid,
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+            final newCount = currentCount + 1;
+            transaction.update(postRef, {'likeCount': newCount});
+            return (liked: true, count: newCount);
+          }
+        },
+      );
+
+      // Update local state with exact authoritative values from transaction
       final list = List<CommunityPost>.from(_postsNotifier.value);
       final idx = list.indexWhere((p) => p.id == postId);
       if (idx != -1) {
-        nowLiked = !list[idx].isLiked;
-        list[idx].isLiked = nowLiked;
-        list[idx].likeCount += nowLiked ? 1 : -1;
+        list[idx].isLiked = result.liked;
+        list[idx].likeCount = result.count;
         _postsNotifier.value = list;
+        await _saveToLocal(list);
       }
-      return nowLiked;
-    }
 
-    // Update local state
-    final list = List<CommunityPost>.from(_postsNotifier.value);
-    final idx = list.indexWhere((p) => p.id == postId);
-    if (idx != -1) {
-      list[idx].isLiked = nowLiked;
-      list[idx].likeCount = max(0, list[idx].likeCount + (nowLiked ? 1 : -1));
-      _postsNotifier.value = list;
-      await _saveToLocal(list);
+      return result.liked;
+    } catch (e) {
+      debugPrint('[CommunityService] Transaction like error: $e');
+      rethrow;
+    } finally {
+      _likeInFlight.remove(postId);
     }
-
-    return nowLiked;
   }
 
   /// Explicitly likes a post (idempotent: does nothing if already liked)
@@ -778,7 +836,7 @@ class CommunityService {
     required String commentId,
   }) async {
     final uid = currentUserId;
-    if (uid == null) {
+    if (uid == null || uid.isEmpty) {
       throw StateError('User must be signed in to delete a comment.');
     }
 
@@ -786,20 +844,20 @@ class CommunityService {
     final commentRef = postRef.collection('comments').doc(commentId);
 
     final commentDoc = await commentRef.get();
-    if (!commentDoc.exists) return;
-
-    if (commentDoc.data()?['authorId'] != uid) {
-      throw StateError('Permission denied: You can only delete your own comment.');
-    }
-
-    try {
-      // 1. Delete all replies under this comment
-      final repliesSnapshot = await commentRef.collection('replies').get();
-      for (final rDoc in repliesSnapshot.docs) {
-        await rDoc.reference.delete();
+    if (commentDoc.exists) {
+      if (commentDoc.data()?['authorId'] != uid) {
+        throw StateError('Permission denied: You can only delete your own comment.');
       }
 
-      // 2. Delete comment and decrement post commentCount
+      // 1. Delete all replies under this comment in batches
+      final repliesSnapshot = await commentRef.collection('replies').get();
+      if (repliesSnapshot.docs.isNotEmpty) {
+        await _commitBatchDeletes(
+          repliesSnapshot.docs.map((d) => d.reference).toList(),
+        );
+      }
+
+      // 2. Delete comment and decrement post commentCount atomically
       await _firestore.runTransaction((transaction) async {
         final postDoc = await transaction.get(postRef);
         transaction.delete(commentRef);
@@ -809,11 +867,9 @@ class CommunityService {
           transaction.update(postRef, {'commentCount': max(0, count - 1)});
         }
       });
-    } catch (e) {
-      debugPrint('[CommunityService] Error deleting comment $commentId: $e');
     }
 
-    // Update local state
+    // Update local state only after Firestore deletion succeeds
     final list = List<CommunityPost>.from(_postsNotifier.value);
     final pIdx = list.indexWhere((p) => p.id == postId);
     if (pIdx != -1) {
@@ -1050,17 +1106,14 @@ class CommunityService {
       final List<CommunityPost> posts = [];
 
       for (final doc in snapshot.docs) {
-        bool isLikedByMe = false;
-        if (uid != null && uid.isNotEmpty) {
-          try {
-            final likeDoc = await doc.reference.collection('likes').doc(uid).get();
-            isLikedByMe = likeDoc.exists;
-          } catch (_) {
-            isLikedByMe = false;
-          }
-        }
+        final rawCount = (doc.data()['likeCount'] as num?)?.toInt() ?? 0;
+        final likesInfo = await _resolvePostLikes(doc.reference, uid, rawCount);
 
-        final post = CommunityPost.fromFirestore(doc, isLikedByMe: isLikedByMe);
+        final post = CommunityPost.fromFirestore(
+          doc,
+          isLikedByMe: likesInfo.isLikedByMe,
+        );
+        post.likeCount = likesInfo.count;
         posts.add(post);
       }
 
@@ -1080,7 +1133,7 @@ class CommunityService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final listMaps = posts.map((p) => p.toMap()).toList();
-      await prefs.setString(_storageKey, jsonEncode(listMaps));
+      await prefs.setString(_scopedStorageKey, jsonEncode(listMaps));
     } catch (e) {
       debugPrint('[CommunityService] Error saving posts locally: $e');
     }
@@ -1089,7 +1142,7 @@ class CommunityService {
   Future<void> _loadFromLocal() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_storageKey);
+      final raw = prefs.getString(_scopedStorageKey);
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw) as List<dynamic>;
         final posts = decoded
@@ -1102,7 +1155,9 @@ class CommunityService {
       debugPrint('[CommunityService] Error loading posts locally: $e');
     }
 
-    _postsNotifier.value = _defaultSeedPosts;
+    // Do not inject seed posts for authenticated users if cache is empty; Firestore stream will populate.
+    _postsNotifier.value =
+        (currentUserId == null || currentUserId!.isEmpty) ? _defaultSeedPosts : [];
   }
 
   static final List<CommunityPost> _defaultSeedPosts = [

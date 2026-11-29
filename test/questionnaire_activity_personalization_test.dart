@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:splash_app/models/activity.dart';
 import 'package:splash_app/models/mood_entry.dart';
 import 'package:splash_app/repositories/activity_repository.dart';
 import 'package:splash_app/repositories/epds_repository.dart';
@@ -256,11 +257,14 @@ void main() {
         final idsLonely = lonelyHighEnergy.topRecommendations.map((r) => r.activity.id).toList();
 
         expect(idsAnxious, isNot(equals(idsLonely)));
-        expect(idsLonely.any((id) => const {
-              'send_one_message',
-              'find_your_person',
-              'village_check_in',
-            }.contains(id)), isTrue);
+        expect(
+          lonelyHighEnergy.topRecommendations.any(
+            (r) =>
+                r.activity.category == ActivityCategory.socialSupport ||
+                r.activity.goals.contains('feel_less_alone'),
+          ),
+          isTrue,
+        );
       },
     );
 
@@ -412,11 +416,14 @@ void main() {
         final firstIds = firstRec.topRecommendations.map((r) => r.activity.id).toList();
         final secondIds = secondRec.topRecommendations.map((r) => r.activity.id).toList();
         expect(secondIds, isNot(equals(firstIds)));
-        expect(secondIds.any((id) => const {
-              'send_one_message',
-              'find_your_person',
-              'village_check_in',
-            }.contains(id)), isTrue);
+        expect(
+          secondRec.topRecommendations.any(
+            (r) =>
+                r.activity.category == ActivityCategory.socialSupport ||
+                r.activity.goals.contains('feel_less_alone'),
+          ),
+          isTrue,
+        );
       },
     );
 
@@ -455,6 +462,40 @@ void main() {
         // Should have unique categories and no duplicates
         final ids = rec.topRecommendations.map((r) => r.activity.id).toSet();
         expect(ids.length, equals(3));
+      },
+    );
+
+    test(
+      'Expanded 125-activity library surfaces new creativeExpression activities when user selects creative coping',
+      () async {
+        final qRepo = LocalInitialQuestionnaireRepository();
+        final qResult = InitialQuestionnaireMappingService.evaluateResponses(
+          userId: 'expanded_creative_user',
+          rawResponses: const {
+            27: 7, // Creating something
+            29: 0, // Lift my mood
+            34: 0,
+          },
+        );
+        await qRepo.saveResult(qResult);
+
+        final service = ActivityRecommendationService(
+          activityRepository: LocalActivityRepository(),
+          questionnaireRepository: qRepo,
+          epdsRepository: LocalEpdsRepository(),
+        );
+
+        final rec = await service.getRecommendations(
+          userId: 'expanded_creative_user',
+          currentMood: 'calm',
+          energyLevel: 3,
+          availableTimeMinutes: 10,
+        );
+
+        final hasNewCreative = rec.topRecommendations.any(
+          (r) => r.activity.category == ActivityCategory.creativeExpression,
+        );
+        expect(hasNewCreative, isTrue);
       },
     );
   });

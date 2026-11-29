@@ -1499,6 +1499,10 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
           return "شریک حیات کا تعاون";
         case ActivityCategory.physicalWellbeing:
           return "جسمانی بحالی";
+        case ActivityCategory.creativeExpression:
+          return "تخلیقی سرگرمیاں";
+        case ActivityCategory.cognitiveLearning:
+          return "ذہنی تازگی";
       }
     }
     switch (cat) {
@@ -1522,6 +1526,10 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
         return "Partner Dynamics";
       case ActivityCategory.physicalWellbeing:
         return "Physical Recovery";
+      case ActivityCategory.creativeExpression:
+        return "Creative Expression";
+      case ActivityCategory.cognitiveLearning:
+        return "Cognitive & Learning";
     }
   }
 

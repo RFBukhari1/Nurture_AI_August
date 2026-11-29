@@ -116,10 +116,12 @@ class CommunityPost {
     }
 
     final postContent = data['content'] as String? ?? (data['text'] as String? ?? '');
-    final lCount = (data['likeCount'] as num?)?.toInt() ??
+    final rawLikeCount = (data['likeCount'] as num?)?.toInt() ??
         ((data['supportCount'] as num?)?.toInt() ?? 0);
-    final cCount = (data['commentCount'] as num?)?.toInt() ??
+    final lCount = rawLikeCount < 0 ? 0 : rawLikeCount;
+    final rawCommentCount = (data['commentCount'] as num?)?.toInt() ??
         ((data['comments'] as List<dynamic>?)?.length ?? 0);
+    final cCount = rawCommentCount < 0 ? 0 : rawCommentCount;
 
     return CommunityPost(
       id: doc.id,
@@ -133,7 +135,7 @@ class CommunityPost {
       likeCount: lCount,
       commentCount: cCount,
       isEdited: data['isEdited'] as bool? ?? false,
-      isLiked: isLikedByMe || (data['isLiked'] as bool? ?? (data['isSupported'] as bool? ?? false)),
+      isLiked: isLikedByMe,
       isReported: data['isReported'] as bool? ?? false,
       comments: loadedComments,
     );
@@ -174,10 +176,12 @@ class CommunityPost {
     }
 
     final postContent = map['content'] as String? ?? (map['text'] as String? ?? '');
-    final lCount = (map['likeCount'] as num?)?.toInt() ??
+    final rawLikeCount = (map['likeCount'] as num?)?.toInt() ??
         ((map['supportCount'] as num?)?.toInt() ?? 0);
-    final cCount = (map['commentCount'] as num?)?.toInt() ??
+    final lCount = rawLikeCount < 0 ? 0 : rawLikeCount;
+    final rawCommentCount = (map['commentCount'] as num?)?.toInt() ??
         ((map['comments'] as List<dynamic>?)?.length ?? 0);
+    final cCount = rawCommentCount < 0 ? 0 : rawCommentCount;
 
     return CommunityPost(
       id: map['postId'] as String? ?? (map['id'] as String? ?? ''),

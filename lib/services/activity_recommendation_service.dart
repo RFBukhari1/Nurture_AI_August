@@ -513,8 +513,13 @@ class ActivityRecommendationService {
 
       if (prefersCreative &&
           (activity.copingPreferences.contains('creative') ||
+              activity.category == ActivityCategory.creativeExpression ||
               activity.category == ActivityCategory.thoughts)) {
         score += 2.0;
+      }
+
+      if (!activity.requiresInternet) {
+        score += 0.5; // Gentle offline-first preference
       }
 
       if (interactionPref == 'Listening' &&
@@ -710,6 +715,11 @@ class ActivityRecommendationService {
 
   // --- Helper: Mood Match Scoring ---
   double _scoreMoodMatch(Activity activity, String mood) {
+    if (activity.moodTags.contains(mood)) {
+      return mood == 'lonely' || mood == 'isolated'
+          ? moodMatchWeight * 1.4
+          : moodMatchWeight;
+    }
     switch (mood) {
       case 'stressed':
       case 'overwhelmed':
@@ -788,11 +798,13 @@ class ActivityRecommendationService {
   double _scoreEnergyMatch(Activity activity, int energyLevel) {
     if (energyLevel <= 2) {
       // Low energy: prioritize brief, restorative, low-effort practices
-      if (activity.id == 'gentle_movement_break' ||
+      if (activity.energyRequirement == 'High' ||
+          activity.id == 'gentle_movement_break' ||
           activity.estimatedMinutes > 6) {
         return -energyMatchWeight * 1.5;
       }
-      if (activity.estimatedMinutes <= 5 &&
+      if (activity.energyRequirement == 'Low' &&
+          activity.estimatedMinutes <= 5 &&
           (activity.copingPreferences.contains('rest') ||
               activity.copingPreferences.contains('quiet') ||
               activity.evidenceFamily == 'breathing' ||
@@ -809,7 +821,9 @@ class ActivityRecommendationService {
       return 0.0;
     } else {
       // High energy (4..5): encourage active engagement, movement, creative, social
-      if (activity.id == 'gentle_movement_break' ||
+      if (activity.energyRequirement == 'Medium' ||
+          activity.energyRequirement == 'High' ||
+          activity.id == 'gentle_movement_break' ||
           activity.evidenceFamily == 'behavioral_activation' ||
           activity.copingPreferences.contains('creative') ||
           activity.copingPreferences.contains('talking') ||

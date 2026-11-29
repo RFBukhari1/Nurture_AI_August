@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/community_post.dart';
@@ -120,7 +120,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
   @override
   void initState() {
     super.initState();
-    CommunityService.instance.init();
+    CommunityService.instance.init().then((_) {
+      if (mounted) {
+        CommunityService.instance.refresh();
+      }
+    });
   }
 
   // Explore Categories list
@@ -1880,9 +1884,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 },
                 itemBuilder: (context) {
                   final currentUid = CommunityService.instance.currentUserId;
-                  final isAuthor = (currentUid != null && currentUid == post.authorId) ||
-                      post.id.startsWith('local_') ||
-                      post.authorName == "you";
+                  final isAuthor = currentUid != null &&
+                      currentUid.isNotEmpty &&
+                      currentUid == post.authorId;
 
                   if (isAuthor) {
                     return [
@@ -2142,10 +2146,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                       ),
                                     ],
                                     const Spacer(),
-                                    if ((CommunityService.instance.currentUserId != null &&
-                                            CommunityService.instance.currentUserId == comment.authorId) ||
-                                        comment.id.startsWith('c_') ||
-                                        comment.authorName == "you")
+                                    if (CommunityService.instance.currentUserId != null &&
+                                        CommunityService.instance.currentUserId!.isNotEmpty &&
+                                        CommunityService.instance.currentUserId == comment.authorId)
                                       PopupMenuButton<String>(
                                         icon: const Icon(Icons.more_horiz_rounded, size: 14, color: Color(0xFF5A665E)),
                                         padding: EdgeInsets.zero,
@@ -2221,9 +2224,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: replies.map((reply) {
-                                          final isReplyAuthor = (CommunityService.instance.currentUserId != null &&
-                                                  CommunityService.instance.currentUserId == reply.authorId) ||
-                                              reply.authorName == "you";
+                                          final isReplyAuthor = CommunityService.instance.currentUserId != null &&
+                                              CommunityService.instance.currentUserId!.isNotEmpty &&
+                                              CommunityService.instance.currentUserId == reply.authorId;
 
                                           return Padding(
                                             padding: const EdgeInsets.only(bottom: 6.0),
