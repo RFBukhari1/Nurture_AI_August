@@ -23,8 +23,15 @@ class BabyGrowthService {
 
   static final List<BabyGrowthRecord> _memoryRecords = [];
   static final List<FeedingSession> _memorySessions = [];
-  static const String _prefsKeyGrowth = 'nurture_baby_growth_records_v5';
-  static const String _prefsKeyFeeding = 'nurture_baby_feeding_sessions_v4';
+  String get _prefsKeyGrowth => 'nurture_baby_growth_records_v5_${_currentUid ?? 'guest'}';
+  String get _prefsKeyFeeding => 'nurture_baby_feeding_sessions_v4_${_currentUid ?? 'guest'}';
+
+  /// Clears in-memory baby records & feeding sessions on sign-out or account switch.
+  void resetForAccountSwitch() {
+    _memoryRecords.clear();
+    _memorySessions.clear();
+    _isSeeded = false;
+  }
 
   static bool isDummyRecord(BabyGrowthRecord r) {
     if (r.id.startsWith('user_rec_')) {

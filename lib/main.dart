@@ -7,9 +7,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'firebase_options.dart';
 import 'screens/splash_screen.dart';
 import 'screens/home_dashboard_screen.dart';
+import 'repositories/initial_questionnaire_repository.dart';
 import 'services/app_language_service.dart';
+import 'services/baby_growth_service.dart';
+import 'services/journal_service.dart';
 import 'services/local_storage_service.dart';
 import 'services/notification_service.dart';
+import 'services/profile_photo_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -127,7 +131,15 @@ class _AuthGateState extends State<AuthGate> {
         final user = snapshot.data;
         if (user != null) {
           if (_previousUid != user.uid) {
+            if (_previousUid != null) {
+              LocalStorageService.instance.onUserSignOut(_previousUid!);
+            }
             _previousUid = user.uid;
+            // Strictly clear all in-memory user caches before loading new account data
+            JournalService.instance.resetForAccountSwitch();
+            ProfilePhotoService.instance.resetForAccountSwitch();
+            BabyGrowthService.instance.resetForAccountSwitch();
+            SqliteInitialQuestionnaireRepository.clearMemoryCache();
             LocalStorageService.instance.openUserBoxes(user.uid).then((_) {
               LocalStorageService.instance.syncPendingData(user.uid);
               NotificationService.instance.rescheduleAllForUser(user.uid);
@@ -140,6 +152,10 @@ class _AuthGateState extends State<AuthGate> {
             _previousUid = null;
             LocalStorageService.instance.onUserSignOut(oldUid);
             NotificationService.instance.cancelAllReminders();
+            JournalService.instance.resetForAccountSwitch();
+            ProfilePhotoService.instance.resetForAccountSwitch();
+            BabyGrowthService.instance.resetForAccountSwitch();
+            SqliteInitialQuestionnaireRepository.clearMemoryCache();
           }
         }
 

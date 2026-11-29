@@ -14,10 +14,24 @@ class JournalService {
   static final JournalService instance = JournalService._();
   factory JournalService() => instance;
 
-  static const String _prefsKeyJournal = 'nurture_journal_entries';
+  static const String _prefsKeyPrefix = 'nurture_journal_entries_';
+
+  String get _prefsKeyJournal {
+    final uid = _auth?.currentUser?.uid;
+    return '$_prefsKeyPrefix${uid ?? 'guest'}';
+  }
 
   final List<JournalEntry> _memoryEntries = [];
   bool _isLoaded = false;
+  String? _loadedForUid;
+
+  /// Clears in-memory journal cache when signing out or switching accounts.
+  void resetForAccountSwitch() {
+    _memoryEntries.clear();
+    _isLoaded = false;
+    _loadedForUid = null;
+    _entriesController.add(const []);
+  }
 
   List<JournalEntry> get currentEntries => List.unmodifiable(_memoryEntries);
 
@@ -41,19 +55,25 @@ class JournalService {
   }
 
   Future<List<JournalEntry>> getEntries() async {
-    if (!_isLoaded) {
+    final currentUid = _auth?.currentUser?.uid;
+    if (!_isLoaded || _loadedForUid != currentUid) {
       await loadEntries();
     }
     return List.unmodifiable(_memoryEntries);
   }
 
   Future<void> loadEntries() async {
+    final currentUid = _auth?.currentUser?.uid;
+    if (_loadedForUid != currentUid) {
+      _memoryEntries.clear();
+      _loadedForUid = currentUid;
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       final jsonStr = prefs.getString(_prefsKeyJournal);
+      _memoryEntries.clear();
       if (jsonStr != null && jsonStr.isNotEmpty) {
         final List<dynamic> decoded = jsonDecode(jsonStr);
-        _memoryEntries.clear();
         for (final item in decoded) {
           if (item is Map<String, dynamic>) {
             _memoryEntries.add(JournalEntry.fromMap(item));

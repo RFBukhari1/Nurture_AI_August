@@ -14,6 +14,13 @@ class ProfilePhotoService {
 
   final ValueNotifier<Uint8List?> photoNotifier = ValueNotifier<Uint8List?>(null);
   bool _loaded = false;
+  String? _loadedForUid;
+
+  void resetForAccountSwitch() {
+    photoNotifier.value = null;
+    _loaded = false;
+    _loadedForUid = null;
+  }
 
   String _prefsKeyForUid(String? uid) =>
       'nurture_profile_photo_${uid ?? 'guest'}';
@@ -35,13 +42,14 @@ class ProfilePhotoService {
   }
 
   Future<void> loadPhoto({bool force = false}) async {
-    if (_loaded && !force) return;
     final uid = _currentUid;
+    if (_loaded && !force && _loadedForUid == uid) return;
+    _loadedForUid = uid;
     final key = _prefsKeyForUid(uid);
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      final localB64 = prefs.getString(key) ?? prefs.getString(_prefsKeyForUid(null));
+      final localB64 = prefs.getString(key);
       if (localB64 != null && localB64.isNotEmpty) {
         photoNotifier.value = base64Decode(localB64);
       } else {

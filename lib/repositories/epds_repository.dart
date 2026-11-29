@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -41,6 +43,15 @@ class SqliteEpdsRepository implements EpdsRepository {
 
   final DatabaseHelper _dbHelper;
   bool _migrationAttempted = false;
+
+  String? _currentFirebaseUid() {
+    try {
+      if (Firebase.apps.isNotEmpty) {
+        return FirebaseAuth.instance.currentUser?.uid;
+      }
+    } catch (_) {}
+    return null;
+  }
 
   SqliteEpdsRepository([DatabaseHelper? dbHelper])
       : _dbHelper = dbHelper ?? DatabaseHelper.instance;
@@ -129,19 +140,22 @@ class SqliteEpdsRepository implements EpdsRepository {
   Future<EpdsAssessment?> getLatestAssessment({String? userId}) async {
     await _ensureMigrated();
     final db = await _dbHelper.database;
+    final effectiveUid =
+        (userId != null && userId.isNotEmpty) ? userId : _currentFirebaseUid();
 
     final List<Map<String, dynamic>> results;
-    if (userId != null && userId.isNotEmpty) {
+    if (effectiveUid != null && effectiveUid.isNotEmpty) {
       results = await db.query(
         DatabaseHelper.tableEpdsAssessments,
         where: '${DatabaseHelper.colUserId} = ?',
-        whereArgs: [userId],
+        whereArgs: [effectiveUid],
         orderBy: '${DatabaseHelper.colCompletedAt} DESC',
         limit: 1,
       );
     } else {
       results = await db.query(
         DatabaseHelper.tableEpdsAssessments,
+        where: '${DatabaseHelper.colUserId} IS NULL',
         orderBy: '${DatabaseHelper.colCompletedAt} DESC',
         limit: 1,
       );
@@ -155,18 +169,21 @@ class SqliteEpdsRepository implements EpdsRepository {
   Future<List<EpdsAssessment>> getAssessmentHistory({String? userId}) async {
     await _ensureMigrated();
     final db = await _dbHelper.database;
+    final effectiveUid =
+        (userId != null && userId.isNotEmpty) ? userId : _currentFirebaseUid();
 
     final List<Map<String, dynamic>> results;
-    if (userId != null && userId.isNotEmpty) {
+    if (effectiveUid != null && effectiveUid.isNotEmpty) {
       results = await db.query(
         DatabaseHelper.tableEpdsAssessments,
         where: '${DatabaseHelper.colUserId} = ?',
-        whereArgs: [userId],
+        whereArgs: [effectiveUid],
         orderBy: '${DatabaseHelper.colCompletedAt} DESC',
       );
     } else {
       results = await db.query(
         DatabaseHelper.tableEpdsAssessments,
+        where: '${DatabaseHelper.colUserId} IS NULL',
         orderBy: '${DatabaseHelper.colCompletedAt} DESC',
       );
     }
