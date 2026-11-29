@@ -493,84 +493,41 @@ class _EpdsResultScreenState extends State<EpdsResultScreen>
                                             ),
                                     ),
                                     const SizedBox(height: 14),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: GestureDetector(
-                                            onTap: () {
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                  builder: (context) => const CrisisContactsScreen(),
-                                                ),
-                                              );
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(vertical: 10),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFB32631).withValues(alpha: 0.88),
-                                                borderRadius: BorderRadius.circular(18),
-                                              ),
-                                              child: Center(
-                                                child: Text(
-                                                  isUrdu ? "فوری مدد حاصل کریں" : "Get Immediate Help",
-                                                  style: isUrdu
-                                                      ? GoogleFonts.notoNastaliqUrdu(
-                                                          fontSize: 11,
-                                                          fontWeight: FontWeight.bold,
-                                                          color: Colors.white,
-                                                          height: 1.3,
-                                                        )
-                                                      : GoogleFonts.plusJakartaSans(
-                                                          fontSize: 12.5,
-                                                          fontWeight: FontWeight.bold,
-                                                          color: Colors.white,
-                                                        ),
-                                                ),
-                                              ),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: GestureDetector(
+                                        onTap: () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (context) => const CrisisContactsScreen(),
+                                            ),
+                                          );
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(vertical: 12),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFB32631).withValues(alpha: 0.88),
+                                            borderRadius: BorderRadius.circular(18),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              isUrdu ? "فوری مدد حاصل کریں" : "Get Immediate Help",
+                                              style: isUrdu
+                                                  ? GoogleFonts.notoNastaliqUrdu(
+                                                      fontSize: 11.5,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: Colors.white,
+                                                      height: 1.3,
+                                                    )
+                                                  : GoogleFonts.plusJakartaSans(
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: Colors.white,
+                                                    ),
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: GestureDetector(
-                                            onTap: () {
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                  builder: (context) => const CrisisContactsScreen(),
-                                                ),
-                                              );
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(vertical: 10),
-                                              decoration: BoxDecoration(
-                                                color: Colors.white.withValues(alpha: 0.65),
-                                                borderRadius: BorderRadius.circular(18),
-                                                border: Border.all(
-                                                  color: const Color(0xFFB32631),
-                                                  width: 1.2,
-                                                ),
-                                              ),
-                                              child: Center(
-                                                child: Text(
-                                                  isUrdu ? "ماہر سے بات کریں" : "Talk to Expert",
-                                                  style: isUrdu
-                                                      ? GoogleFonts.notoNastaliqUrdu(
-                                                          fontSize: 11,
-                                                          fontWeight: FontWeight.bold,
-                                                          color: const Color(0xFFB32631),
-                                                          height: 1.3,
-                                                        )
-                                                      : GoogleFonts.plusJakartaSans(
-                                                          fontSize: 12.5,
-                                                          fontWeight: FontWeight.bold,
-                                                          color: const Color(0xFFB32631),
-                                                        ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ],
                                 ),
