@@ -2,10 +2,11 @@ import 'dart:math' as math;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/epds_assessment.dart';
 import '../models/initial_questionnaire_result.dart';
-import 'database_helper.dart';
+import 'baby_growth_service.dart';
 import 'hybrid_sentiment_service.dart';
 import 'journal_service.dart';
 import 'local_storage_service.dart';
@@ -186,33 +187,51 @@ class ExplainableWellnessService {
     }
 
     // -------------------------------------------------------------------------
-    // 4. MODALITY 4: Nighttime Baby Care Strain (11 PM - 5 AM feeds in last 72h)
+    // 4. MODALITY 4: Logged Sleep Hours & Baby Feeding Care Strain (Last 72h)
     // -------------------------------------------------------------------------
     int nightFeeds72h = 0;
     int totalFeeds72h = 0;
+    double? loggedSleepHours;
+
     try {
-      final db = await DatabaseHelper.instance.database;
-      final cutoff = DateTime.now().subtract(const Duration(hours: 72)).toIso8601String();
-      final rows = await db.query(
-        DatabaseHelper.tableBabyFeedingSessions,
-        where: 'timestamp >= ?',
-        whereArgs: [cutoff],
-      );
-      totalFeeds72h = rows.length;
-      for (final row in rows) {
-        final ts = DateTime.tryParse(row['timestamp']?.toString() ?? '');
-        if (ts != null && (ts.hour >= 23 || ts.hour < 5)) {
-          nightFeeds72h++;
+      final allSessions = await BabyGrowthService.instance.getFeedingSessions();
+      final cutoffDt = DateTime.now().subtract(const Duration(hours: 72));
+      for (final s in allSessions) {
+        if (s.startTime.isAfter(cutoffDt)) {
+          totalFeeds72h++;
+          if (s.startTime.hour >= 23 || s.startTime.hour < 5) {
+            nightFeeds72h++;
+          }
         }
       }
-      if (totalFeeds72h > 0) activeModalities++;
-    } catch (_) {
-      // Safe fallback when SQLite isn't populated yet on web
+    } catch (e) {
+      debugPrint('[ExplainableWellness] Feeding read skipped: $e');
     }
 
-    final nightFeedStrain = totalFeeds72h > 0
-        ? (nightFeeds72h / 6.0).clamp(0.0, 1.0)
-        : baselineSleep;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now();
+      final todayStr =
+          "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      final uidSuffix = uid ?? 'guest';
+      loggedSleepHours = prefs.getDouble('nurture_sleep_${todayStr}_$uidSuffix');
+    } catch (_) {}
+
+    final bool hasCareData = totalFeeds72h > 0 || loggedSleepHours != null;
+    if (hasCareData) activeModalities++;
+
+    double computedSleepStrain = baselineSleep;
+    if (loggedSleepHours != null && totalFeeds72h > 0) {
+      // Combine logged sleep deficit (8h+ = 0.05 strain, 0h = 1.0) with nighttime/high-frequency feeding load
+      final sleepDeficit = ((8.0 - loggedSleepHours) / 8.0).clamp(0.05, 1.0);
+      final feedLoad = ((nightFeeds72h / 6.0) + (totalFeeds72h / 30.0) * 0.35).clamp(0.05, 1.0);
+      computedSleepStrain = (0.60 * sleepDeficit + 0.40 * feedLoad).clamp(0.05, 1.0);
+    } else if (loggedSleepHours != null) {
+      computedSleepStrain = ((8.0 - loggedSleepHours) / 8.0).clamp(0.05, 1.0);
+    } else if (totalFeeds72h > 0) {
+      final feedLoad = ((nightFeeds72h / 6.0) + (totalFeeds72h / 30.0) * 0.35).clamp(0.05, 1.0);
+      computedSleepStrain = (0.65 * feedLoad + 0.35 * baselineSleep).clamp(0.05, 1.0);
+    }
 
     // -------------------------------------------------------------------------
     // 5. FUSE INTO 8-FEATURE VECTOR FOR TRAINED ON-DEVICE MLP NEURAL NETWORK
@@ -225,9 +244,7 @@ class ExplainableWellnessService {
         ? (0.60 * sentiment.exhaustionOverwhelm + 0.40 * baselineOverwhelm).clamp(0.0, 1.0)
         : (questionnaire != null ? baselineOverwhelm : epdsNorm * 0.85);
 
-    final double sleepStrain = totalFeeds72h > 0
-        ? (0.55 * nightFeedStrain + 0.45 * baselineSleep).clamp(0.0, 1.0)
-        : baselineSleep;
+    final double sleepStrain = computedSleepStrain;
 
     final double supportDeficit = baselineSupportDeficit;
 
@@ -328,13 +345,23 @@ class ExplainableWellnessService {
         key: 'sleep',
         labelEn: 'Sleep & Nighttime Care',
         labelUr: 'نیند اور رات کی دیکھ بھال',
-        detailEn: totalFeeds72h > 0
-            ? '$nightFeeds72h late-night feeds logged in last 72h'
+        detailEn: hasCareData
+            ? [
+                if (loggedSleepHours != null)
+                  '${loggedSleepHours.toStringAsFixed(1)}h sleep logged today',
+                if (totalFeeds72h > 0)
+                  '$totalFeeds72h feeds ($nightFeeds72h late-night) in 72h',
+              ].join(' • ')
             : (questionnaire != null
                 ? 'Baseline sleep strain ${(baselineSleep * 100).round()}%'
-                : 'Log baby feeds for sleep correlation'),
-        detailUr: totalFeeds72h > 0
-            ? 'پچھلے 72 گھنٹوں میں رات کے $nightFeeds72h فیڈز'
+                : 'Log sleep or baby feeds for correlation'),
+        detailUr: hasCareData
+            ? [
+                if (loggedSleepHours != null)
+                  'آج ${loggedSleepHours.toStringAsFixed(1)} گھنٹے نیند',
+                if (totalFeeds72h > 0)
+                  '72 گھنٹوں میں $totalFeeds72h فیڈز ($nightFeeds72h رات کے)',
+              ].join(' • ')
             : 'نیند کے دباؤ کا اندازہ ${(baselineSleep * 100).round()}%',
         deltaRisk: sleepDelta,
         featureValue: sleepStrain,
