@@ -9,6 +9,7 @@ import '../services/epds_service.dart';
 import '../repositories/epds_repository.dart';
 import '../services/tts_service.dart';
 import '../services/app_language_service.dart';
+import '../services/notification_service.dart';
 
 /// Single EPDS Option model
 class EpdsOption {
@@ -491,6 +492,12 @@ class _EpdsQuizScreenState extends State<EpdsQuizScreen> {
         await LocalEpdsRepository().saveAssessment(savedAssessment);
       } catch (e) {
         debugPrint('Local SQLite caching error: $e');
+      }
+
+      // Suppress today's EPDS reminder and schedule tomorrow's check-in
+      final currentUid = FirebaseAuth.instance.currentUser?.uid;
+      if (currentUid != null) {
+        NotificationService.instance.markEpdsCompletedForToday(currentUid).catchError((_) {});
       }
 
       if (!mounted) return;

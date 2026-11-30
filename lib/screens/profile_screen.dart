@@ -2263,6 +2263,9 @@ class _NotificationPreferencesSheetState
 
   Future<void> _loadPreferences() async {
     final prefs = await NotificationService.instance.getPreferences();
+    if (!await NotificationService.instance.areNotificationsEnabled()) {
+      await NotificationService.instance.requestPermissions();
+    }
 
     if (mounted) {
       setState(() {

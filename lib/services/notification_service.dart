@@ -15,6 +15,15 @@ import '../screens/home_dashboard_screen.dart';
 import 'local_storage_service.dart';
 import 'medicine_service.dart';
 
+/// Top-level background notification action handler required by flutter_local_notifications
+/// when the user taps an action button (e.g. "Taken" or "Remind Later") while the app is closed.
+@pragma('vm:entry-point')
+void notificationTapBackground(NotificationResponse notificationResponse) {
+  debugPrint(
+    '[NotificationService] Background action: ${notificationResponse.actionId}, payload: ${notificationResponse.payload}',
+  );
+}
+
 /// Centralized, offline-first notification and reminder service for NurtureAI.
 ///
 /// Features:
@@ -43,7 +52,7 @@ class NotificationService {
   static const String channelMedicineName = 'Medicine Reminders';
   static const String channelMedicineDesc = 'Timely reminders for scheduled medications';
 
-  static const String channelEpdsId = 'nurture_epds';
+  static const String channelEpdsId = 'nurture_epds_v2';
   static const String channelEpdsName = 'Daily Emotional Check-in';
   static const String channelEpdsDesc = 'Gentle daily check-in reminders for maternal wellness';
 
@@ -60,12 +69,21 @@ class NotificationService {
       tz.initializeTimeZones();
       try {
         final offset = DateTime.now().timeZoneOffset;
-        final loc = tz.timeZoneDatabase.locations.values.firstWhere(
-          (l) => l.currentTimeZone.offset == offset.inMilliseconds,
-          orElse: () => tz.local,
+        tz.Location? loc;
+        if (offset.inMinutes == 300) {
+          loc = tz.timeZoneDatabase.locations['Asia/Karachi'];
+        }
+        loc ??= tz.timeZoneDatabase.locations.values.firstWhere(
+          (l) =>
+              l.currentTimeZone.offset == offset.inMilliseconds &&
+              !l.currentTimeZone.isDst,
+          orElse: () => tz.timeZoneDatabase.locations.values.firstWhere(
+            (l) => l.currentTimeZone.offset == offset.inMilliseconds,
+            orElse: () => tz.local,
+          ),
         );
         tz.setLocalLocation(loc);
-        debugPrint('[NotificationService] Timezone initialized. Local: ${loc.name} (Offset: ${offset.inHours}h)');
+        debugPrint('[NotificationService] Timezone initialized. Local: ${loc.name} (Offset: ${offset.inMinutes}m)');
       } catch (e) {
         debugPrint('[NotificationService] Timezone initialization fallback: $e');
       }
@@ -87,6 +105,7 @@ class NotificationService {
       await _localNotifications.initialize(
         initSettings,
         onDidReceiveNotificationResponse: _handleNotificationResponse,
+        onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
       );
 
       // 4. Create Android Notification Channels
@@ -111,7 +130,7 @@ class NotificationService {
               channelEpdsId,
               channelEpdsName,
               description: channelEpdsDesc,
-              importance: Importance.defaultImportance,
+              importance: Importance.high,
               enableVibration: true,
               playSound: true,
             ),
@@ -191,9 +210,56 @@ class NotificationService {
   // 3. MEDICINE REMINDERS (OFFLINE-FIRST)
   // ===========================================================================
 
+  /// Schedules a zoned notification using exact alarms when permitted,
+  /// and automatically falls back to inexact alarms if Android denies exact alarms.
+  Future<void> _scheduleZonedWithFallback({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime scheduledDate,
+    required NotificationDetails details,
+    DateTimeComponents? matchDateTimeComponents,
+    String? payload,
+  }) async {
+    if (!_isInitialized) {
+      await initialize();
+    }
+    try {
+      await _localNotifications.zonedSchedule(
+        id,
+        title,
+        body,
+        scheduledDate,
+        details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: matchDateTimeComponents,
+        payload: payload,
+      );
+    } catch (e) {
+      debugPrint(
+        '[NotificationService] Exact alarm failed ($e); falling back to inexactAllowWhileIdle.',
+      );
+      await _localNotifications.zonedSchedule(
+        id,
+        title,
+        body,
+        scheduledDate,
+        details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: matchDateTimeComponents,
+        payload: payload,
+      );
+    }
+  }
+
   /// Schedules daily recurring local alarms for all scheduled times of a [MedicineModel].
   Future<void> scheduleMedicineReminders(MedicineModel medicine) async {
     if (kIsWeb || !medicine.isActive) return;
+    if (!_isInitialized) await initialize();
 
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid != null) {
@@ -202,6 +268,10 @@ class NotificationService {
         debugPrint('[NotificationService] Medicine reminders disabled by user preferences.');
         return;
       }
+    }
+
+    if (!await areNotificationsEnabled()) {
+      await requestPermissions();
     }
 
     for (final timeStr in medicine.scheduledTimes) {
@@ -262,19 +332,16 @@ class NotificationService {
     );
 
     try {
-      await _localNotifications.zonedSchedule(
-        notificationId,
-        title,
-        body,
-        scheduledTime,
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
+      await _scheduleZonedWithFallback(
+        id: notificationId,
+        title: title,
+        body: body,
+        scheduledDate: scheduledTime,
+        details: details,
         matchDateTimeComponents: DateTimeComponents.time, // Repeats daily!
         payload: payload,
       );
-      debugPrint('[NotificationService] Scheduled recurring reminder for ${medicine.name} at $timeStr (ID: $notificationId)');
+      debugPrint('[NotificationService] Scheduled recurring reminder for ${medicine.name} at $timeStr -> $scheduledTime (ID: $notificationId)');
     } catch (e) {
       debugPrint('[NotificationService] Error scheduling medicine reminder: $e');
     }
@@ -341,15 +408,12 @@ class NotificationService {
     );
 
     try {
-      await _localNotifications.zonedSchedule(
-        snoozeId,
-        title,
-        body,
-        snoozeTime,
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
+      await _scheduleZonedWithFallback(
+        id: snoozeId,
+        title: title,
+        body: body,
+        scheduledDate: snoozeTime,
+        details: details,
         payload: payload,
       );
       debugPrint('[NotificationService] Scheduled snooze for $medicineName in $delayMinutes minutes (ID: $snoozeId)');
@@ -406,9 +470,10 @@ class NotificationService {
       channelEpdsId,
       channelEpdsName,
       channelDescription: channelEpdsDesc,
-      importance: Importance.defaultImportance,
-      priority: Priority.defaultPriority,
+      importance: Importance.high,
+      priority: Priority.high,
       playSound: true,
+      enableVibration: true,
       category: AndroidNotificationCategory.reminder,
     );
 
@@ -418,19 +483,16 @@ class NotificationService {
     );
 
     try {
-      await _localNotifications.zonedSchedule(
-        epdsNotificationId,
-        title,
-        body,
-        scheduledDate,
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
+      await _scheduleZonedWithFallback(
+        id: epdsNotificationId,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        details: details,
         matchDateTimeComponents: DateTimeComponents.time, // Repeats daily!
         payload: payload,
       );
-      debugPrint('[NotificationService] Scheduled daily EPDS reminder for $hour:${minute.toString().padLeft(2, '0')} (Already completed today: $alreadyCompletedToday)');
+      debugPrint('[NotificationService] Scheduled daily EPDS reminder for $hour:${minute.toString().padLeft(2, '0')} -> $scheduledDate (Already completed today: $alreadyCompletedToday)');
     } catch (e) {
       debugPrint('[NotificationService] Error scheduling EPDS reminder: $e');
     }
@@ -470,12 +532,19 @@ class NotificationService {
     String title = 'NurtureAI Reminder 🌸',
     String body = 'Notifications are active! Your reminders will appear on schedule.',
   }) async {
+    if (kIsWeb) return;
+    if (!_isInitialized) await initialize();
+    if (!await areNotificationsEnabled()) {
+      await requestPermissions();
+    }
+
     final androidDetails = const AndroidNotificationDetails(
       channelMedicineId,
       channelMedicineName,
       importance: Importance.high,
       priority: Priority.high,
       playSound: true,
+      enableVibration: true,
     );
 
     final details = NotificationDetails(
@@ -496,9 +565,12 @@ class NotificationService {
   // 6. RESCHEDULING & MULTI-USER ISOLATION
   // ===========================================================================
 
-  /// Reschedules all active reminders for [uid] based on Hive local storage.
+  /// Reschedules all active reminders for [uid] based on MedicineService + Hive local storage.
   /// Called upon user login, app startup, or when preferences change.
   Future<void> rescheduleAllForUser(String uid) async {
+    if (kIsWeb) return;
+    if (!_isInitialized) await initialize();
+
     // 1. Cancel all prior notifications to prevent cross-account leak
     await cancelAllReminders();
 
@@ -509,17 +581,39 @@ class NotificationService {
       return;
     }
 
-    // 3. Reschedule active medicines
-    if (prefs.medicineRemindersEnabled) {
-      final medicines = await LocalStorageService.instance.getCachedMedicines(uid);
-      final activeMeds = medicines.where((m) => m.isActive).toList();
-      for (final med in activeMeds) {
-        await scheduleMedicineReminders(med);
-      }
-      debugPrint('[NotificationService] Rescheduled ${activeMeds.length} active medicines for $uid');
+    // 3. Ensure Android 13+ notification permission is requested when enabled
+    if (!await areNotificationsEnabled()) {
+      await requestPermissions();
     }
 
-    // 4. Reschedule daily EPDS reminder
+    // 4. Reschedule active medicines from MedicineService (SharedPreferences/Firestore/SQLite)
+    //    merged with any Hive cached medicines so nothing is ever missed.
+    if (prefs.medicineRemindersEnabled) {
+      final Map<String, MedicineModel> merged = {};
+      try {
+        final serviceMeds = await MedicineService.instance.getMedicines();
+        for (final m in serviceMeds) {
+          if (m.isActive) merged[m.medicineId] = m;
+        }
+      } catch (e) {
+        debugPrint('[NotificationService] Error loading medicines from MedicineService: $e');
+      }
+      try {
+        final hiveMeds = await LocalStorageService.instance.getCachedMedicines(uid);
+        for (final m in hiveMeds) {
+          if (m.isActive) merged.putIfAbsent(m.medicineId, () => m);
+        }
+      } catch (e) {
+        debugPrint('[NotificationService] Error loading medicines from Hive: $e');
+      }
+
+      for (final med in merged.values) {
+        await scheduleMedicineReminders(med);
+      }
+      debugPrint('[NotificationService] Rescheduled ${merged.length} active medicines for $uid');
+    }
+
+    // 5. Reschedule daily EPDS reminder
     if (prefs.epdsReminderEnabled) {
       await scheduleDailyEpdsReminder(
         hour: prefs.epdsReminderHour,

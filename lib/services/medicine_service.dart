@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/medicine_model.dart';
 import '../repositories/medication_repository.dart';
+import 'notification_service.dart';
 
 /// Centralized offline-first service for Medicine Tracking & Recurring Schedules.
 ///
@@ -211,6 +212,11 @@ class MedicineService {
       });
     }
 
+    // 4. Schedule local out-of-app reminders for every dose time
+    NotificationService.instance.scheduleMedicineReminders(medicine).catchError((e) {
+      debugPrint('[MedicineService] Notification schedule warning: $e');
+    });
+
     return medicine;
   }
 
@@ -218,6 +224,7 @@ class MedicineService {
   Future<void> updateMedicine(MedicineModel medicine) async {
     final updated = medicine.copyWith(updatedAt: DateTime.now());
     final idx = _memoryMeds.indexWhere((m) => m.medicineId == medicine.medicineId);
+    final oldTimes = idx != -1 ? _memoryMeds[idx].scheduledTimes : medicine.scheduledTimes;
     if (idx != -1) {
       _memoryMeds[idx] = updated;
     } else {
@@ -236,14 +243,35 @@ class MedicineService {
         debugPrint('[MedicineService] Firestore updateMedicine error: $e');
       });
     }
+
+    // Cancel prior times and reschedule updated reminders
+    NotificationService.instance
+        .cancelMedicineReminders(medicine.medicineId, scheduledTimes: oldTimes)
+        .then((_) => NotificationService.instance.scheduleMedicineReminders(updated))
+        .catchError((e) {
+      debugPrint('[MedicineService] Notification reschedule warning: $e');
+    });
   }
 
   /// Deletes a medicine (or soft-deletes) in memory + SharedPreferences + SQLite (+ Firestore sync).
   Future<void> deleteMedicine(String medicineId, {bool hardDelete = false}) async {
+    List<String>? existingTimes;
+    for (final m in _memoryMeds) {
+      if (m.medicineId == medicineId) {
+        existingTimes = List<String>.from(m.scheduledTimes);
+        break;
+      }
+    }
     _memoryMeds.removeWhere((m) => m.medicineId == medicineId);
     _saveMedsToPrefs();
 
     _localRepo.deleteMedicine(medicineId).catchError((_) {});
+
+    NotificationService.instance
+        .cancelMedicineReminders(medicineId, scheduledTimes: existingTimes)
+        .catchError((e) {
+      debugPrint('[MedicineService] Notification cancel warning: $e');
+    });
 
     final uid = _currentUid;
     if (uid != null) {
