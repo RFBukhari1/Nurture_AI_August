@@ -336,24 +336,31 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Expanded(
-                                child: Text(
-                                  isUrdu ? "آپ کی\nپیش رفت" : "your\nprogress",
-                                  style: isUrdu
-                                      ? GoogleFonts.notoNastaliqUrdu(
-                                          fontSize: 26,
-                                          fontWeight: FontWeight.w700,
-                                          color: forestGreen,
-                                          height: 1.5,
-                                        )
-                                      : GoogleFonts.cormorantGaramond(
-                                          fontSize: 38,
-                                          fontWeight: FontWeight.w700,
-                                          color: forestGreen,
-                                          height: 1.05,
-                                          letterSpacing: -0.4,
-                                        ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Text(
+                                    isUrdu ? "آپ کی\nپیش رفت" : "your\nprogress",
+                                    maxLines: 2,
+                                    softWrap: false,
+                                    style: isUrdu
+                                        ? GoogleFonts.notoNastaliqUrdu(
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.w700,
+                                            color: forestGreen,
+                                            height: 1.45,
+                                          )
+                                        : GoogleFonts.cormorantGaramond(
+                                            fontSize: 34,
+                                            fontWeight: FontWeight.w700,
+                                            color: forestGreen,
+                                            height: 1.05,
+                                            letterSpacing: -0.4,
+                                          ),
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               Padding(
                                 padding: const EdgeInsets.only(top: 6.0),
                                 child: Row(

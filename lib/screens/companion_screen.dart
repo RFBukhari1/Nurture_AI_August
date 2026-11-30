@@ -743,27 +743,34 @@ class _CompanionScreenState extends State<CompanionScreen> {
               ),
             ),
 
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
 
-            // Header Title (Cormorant Garamond for EN, Noto Nastaliq for Urdu)
+            // Header Title (Cormorant Garamond for EN, Noto Nastaliq for Urdu) — single line fit
             Expanded(
-              child: Text(
-                isUrdu ? "ساتھی اے آئی" : "AI Companion",
-                style: isUrdu
-                    ? GoogleFonts.notoNastaliqUrdu(
-                        fontSize: 18.5,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF233B27),
-                        height: 1.4,
-                      )
-                    : GoogleFonts.cormorantGaramond(
-                        fontSize: 27,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF233B27),
-                        letterSpacing: 0.2,
-                      ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  isUrdu ? "ساتھی اے آئی" : "AI Companion",
+                  maxLines: 1,
+                  softWrap: false,
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF233B27),
+                          height: 1.4,
+                        )
+                      : GoogleFonts.cormorantGaramond(
+                          fontSize: 25,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF233B27),
+                          letterSpacing: 0.2,
+                        ),
+                ),
               ),
             ),
+            const SizedBox(width: 6),
 
             // Bilingual Language Toggle Pill (EN / اردو)
             const LanguageTogglePill(isDarkHeader: false),

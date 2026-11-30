@@ -11,7 +11,6 @@ import 'profile_screen.dart';
 import 'baby_growth_screen.dart';
 import 'community_screen.dart';
 import 'journal_screen.dart';
-import 'resources_screen.dart';
 import 'sos_emergency_screen.dart';
 import '../models/baby_tracking_models.dart';
 import '../models/epds_assessment.dart';
@@ -1587,22 +1586,26 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         children: [
           Row(
             children: [
-              Text(
-                _isUpcomingForTomorrow
-                    ? (isUrdu ? "اگلی خوراک (کل)" : "Next Dose (Tomorrow)")
-                    : (isUrdu ? "اگلی دوائی" : "Next Medication"),
-                style: isUrdu
-                    ? GoogleFonts.notoNastaliqUrdu(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFFBAC8BC),
-                        height: 1.4,
-                      )
-                    : GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFFBAC8BC),
-                      ),
+              Flexible(
+                child: Text(
+                  _isUpcomingForTomorrow
+                      ? (isUrdu ? "اگلی خوراک (کل)" : "Next Dose (Tomorrow)")
+                      : (isUrdu ? "اگلی دوائی" : "Next Medication"),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: isUrdu
+                      ? GoogleFonts.notoNastaliqUrdu(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFFBAC8BC),
+                          height: 1.4,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFFBAC8BC),
+                        ),
+                ),
               ),
               const SizedBox(width: 4),
               const Text("💊", style: TextStyle(fontSize: 11)),
@@ -3196,19 +3199,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                             ? "موڈ اور بحالی کے تجزیاتی گراف اور تاریخی رپورٹس"
                             : "Longitudinal mood, EPDS & recovery analysis",
                         target: const ProgressDashboardScreen(),
-                        isUrdu: isUrdu,
-                      ),
-                      _buildMoreSheetTile(
-                        ctx: ctx,
-                        icon: Icons.menu_book_rounded,
-                        color: dustyRose,
-                        title: isUrdu
-                            ? "معاون معلوماتی وسائل"
-                            : "Helpful Resources",
-                        subtitle: isUrdu
-                            ? "مفید مضامین، آڈیو گائیڈز اور ڈاکٹرز کے اہم مشورے"
-                            : "Articles, guided audios & expert tips",
-                        target: const ResourcesScreen(),
                         isUrdu: isUrdu,
                       ),
                       _buildMoreSheetTile(

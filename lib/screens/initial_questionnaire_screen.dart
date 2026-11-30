@@ -911,7 +911,11 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return Directionality(
+      textDirection: _selectedLanguageMode == 'Urdu'
+          ? TextDirection.rtl
+          : TextDirection.ltr,
+      child: Scaffold(
       backgroundColor: const Color(0xFFECE7DF),
       body: Center(
         child: Container(
@@ -1019,6 +1023,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             ],
           ),
         ),
+      ),
       ),
     );
   }
