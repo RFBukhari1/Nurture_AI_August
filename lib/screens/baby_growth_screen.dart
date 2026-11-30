@@ -829,7 +829,13 @@ class _BabyGrowthScreenState extends State<BabyGrowthScreen> {
                         final dosage = doseCtrl.text.trim().isNotEmpty
                             ? doseCtrl.text.trim()
                             : "1 tablet";
-                        final timeStr = selectedTime.format(context);
+                        final period = selectedTime.hour >= 12 ? 'PM' : 'AM';
+                        final hour12 = selectedTime.hourOfPeriod == 0
+                            ? 12
+                            : selectedTime.hourOfPeriod;
+                        final minutePadded =
+                            selectedTime.minute.toString().padLeft(2, '0');
+                        final timeStr = '$hour12:$minutePadded $period';
                         Navigator.pop(context);
 
                         try {

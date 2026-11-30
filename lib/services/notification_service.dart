@@ -210,8 +210,9 @@ class NotificationService {
   // 3. MEDICINE REMINDERS (OFFLINE-FIRST)
   // ===========================================================================
 
-  /// Schedules a zoned notification using exact alarms when permitted,
-  /// and automatically falls back to inexact alarms if Android denies exact alarms.
+  /// Schedules a zoned notification using AlarmClock mode (exempt from Doze &
+  /// Xiaomi/MIUI battery throttling), falling back to exactAllowWhileIdle and
+  /// inexactAllowWhileIdle if restricted by the OS.
   Future<void> _scheduleZonedWithFallback({
     required int id,
     required String title,
@@ -224,35 +225,35 @@ class NotificationService {
     if (!_isInitialized) {
       await initialize();
     }
-    try {
-      await _localNotifications.zonedSchedule(
-        id,
-        title,
-        body,
-        scheduledDate,
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: matchDateTimeComponents,
-        payload: payload,
-      );
-    } catch (e) {
-      debugPrint(
-        '[NotificationService] Exact alarm failed ($e); falling back to inexactAllowWhileIdle.',
-      );
-      await _localNotifications.zonedSchedule(
-        id,
-        title,
-        body,
-        scheduledDate,
-        details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: matchDateTimeComponents,
-        payload: payload,
-      );
+    final modes = <AndroidScheduleMode>[
+      AndroidScheduleMode.alarmClock,
+      AndroidScheduleMode.exactAllowWhileIdle,
+      AndroidScheduleMode.inexactAllowWhileIdle,
+    ];
+    Object? lastError;
+    for (final mode in modes) {
+      try {
+        await _localNotifications.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduledDate,
+          details,
+          androidScheduleMode: mode,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          matchDateTimeComponents: matchDateTimeComponents,
+          payload: payload,
+        );
+        debugPrint('[NotificationService] Scheduled ID=$id at $scheduledDate with mode=$mode');
+        return;
+      } catch (e) {
+        lastError = e;
+        debugPrint('[NotificationService] Schedule mode $mode failed ($e); trying next fallback.');
+      }
+    }
+    if (lastError != null) {
+      throw lastError;
     }
   }
 
@@ -751,14 +752,28 @@ class NotificationService {
   // 9. TIME PARSING UTILITIES
   // ===========================================================================
 
-  /// Parses strings like "08:00 AM", "8:30 PM", or "14:15" into the next `tz.TZDateTime` occurrence.
+  /// Parses strings like "08:00 AM", "8:30 PM", "14:15", or Urdu-localized times
+  /// into the next `tz.TZDateTime` occurrence.
   tz.TZDateTime _parseNextOccurrence(String timeStr) {
     int hour = 8;
     int minute = 0;
 
-    final clean = timeStr.trim().toUpperCase();
-    final isPm = clean.contains('PM');
-    final isAm = clean.contains('AM');
+    // Normalize Urdu / Arabic-Indic digits to ASCII digits
+    var normalized = timeStr.trim();
+    const urduDigits = '۰۱۲۳۴۵۶۷۸۹';
+    const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+    for (int i = 0; i < 10; i++) {
+      normalized = normalized
+          .replaceAll(urduDigits[i], '$i')
+          .replaceAll(arabicDigits[i], '$i');
+    }
+
+    final clean = normalized.toUpperCase();
+    final isPm = clean.contains('PM') ||
+        normalized.contains('شام') ||
+        normalized.contains('رات') ||
+        normalized.contains('دوپہر');
+    final isAm = clean.contains('AM') || normalized.contains('صبح');
 
     final numbersOnly = clean.replaceAll(RegExp(r'[^0-9:]'), '');
     final parts = numbersOnly.split(':');
