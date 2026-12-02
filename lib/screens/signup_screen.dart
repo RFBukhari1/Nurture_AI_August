@@ -8,7 +8,6 @@ import '../widgets/language_toggle_pill.dart';
 import 'home_dashboard_screen.dart';
 import 'initial_questionnaire_screen.dart';
 import 'login_screen.dart';
-import 'otp_verification_screen.dart';
 
 /// Screen: Create Your Account / Sign Up Screen
 class SignUpScreen extends StatefulWidget {
@@ -109,180 +108,57 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
 
-    if (_isPhoneSelected) {
-      await _handlePhoneSignUp(name);
-    } else {
-      await _handleEmailSignUp(name);
-    }
+    await _handleCredentialSignUp(name);
   }
 
-  Future<void> _handlePhoneSignUp(String name) async {
-    final phoneNumber = _phoneController.text.trim();
-
-    if (phoneNumber.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
         width: 340,
         backgroundColor: const Color(0xFFDC6A73),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          content: Text(
-            "Please enter your phone number (+92...)",
-            style: GoogleFonts.plusJakartaSans(color: Colors.white),
-          ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        content: Text(
+          message,
+          style: GoogleFonts.plusJakartaSans(color: Colors.white),
         ),
-      );
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-    });
-
-    await AuthService.instance.sendPhoneOtp(
-      phoneNumber: phoneNumber,
-      onCodeSent: (verificationId, resendToken) {
-        if (!mounted) return;
-        setState(() {
-          _isLoading = false;
-        });
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => OtpVerificationScreen(
-              phoneNumber: phoneNumber,
-              isSignUp: true,
-              userName: name,
-              initialVerificationId: verificationId,
-              initialResendToken: resendToken,
-            ),
-          ),
-        );
-      },
-      onVerificationCompleted: (credential) async {
-        if (!mounted) return;
-        setState(() {
-          _isLoading = false;
-        });
-        try {
-          await AuthService.instance.signInWithPhoneCredential(
-            credential,
-            name: name,
-            isSignUp: true,
-          );
-          if (mounted) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (context) => const InitialQuestionnaireScreen(),
-              ),
-            );
-          }
-        } catch (_) {}
-      },
-      onVerificationFailed: (e) {
-        if (!mounted) return;
-        setState(() {
-          _isLoading = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFFDC6A73),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
-            content: Text(
-              AuthService.getFriendlyErrorMessage(e),
-              style: GoogleFonts.plusJakartaSans(color: Colors.white),
-            ),
-          ),
-        );
-      },
-      onCodeAutoRetrievalTimeout: (verificationId) {},
+      ),
     );
   }
 
-  Future<void> _handleEmailSignUp(String name) async {
-    final email = _emailController.text.trim();
+  Future<void> _handleCredentialSignUp(String name) async {
+    final identifier = _isPhoneSelected
+        ? _phoneController.text.trim()
+        : _emailController.text.trim();
     final password = _passwordController.text.trim();
     final confirmPassword = _confirmPasswordController.text.trim();
 
-    if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFFDC6A73),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          content: Text(
-            "Please enter your email address",
-            style: GoogleFonts.plusJakartaSans(color: Colors.white),
-          ),
-        ),
+    if (identifier.isEmpty) {
+      _showErrorSnackBar(
+        _isPhoneSelected
+            ? "Please enter your phone number (+92...)"
+            : "Please enter your email address",
       );
       return;
     }
 
     if (password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFFDC6A73),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          content: Text(
-            "Please create a password",
-            style: GoogleFonts.plusJakartaSans(color: Colors.white),
-          ),
-        ),
-      );
+      _showErrorSnackBar("Please create a password");
       return;
     }
 
     if (password.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFFDC6A73),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          content: Text(
-            "Password must be at least 6 characters long",
-            style: GoogleFonts.plusJakartaSans(color: Colors.white),
-          ),
-        ),
-      );
+      _showErrorSnackBar("Password must be at least 6 characters long");
       return;
     }
 
     if (confirmPassword.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFFDC6A73),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          content: Text(
-            "Please confirm your password",
-            style: GoogleFonts.plusJakartaSans(color: Colors.white),
-          ),
-        ),
-      );
+      _showErrorSnackBar("Please confirm your password");
       return;
     }
 
     if (password != confirmPassword) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFFDC6A73),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          content: Text(
-            "Passwords do not match. Please check and try again.",
-            style: GoogleFonts.plusJakartaSans(color: Colors.white),
-          ),
-        ),
-      );
+      _showErrorSnackBar("Passwords do not match. Please check and try again.");
       return;
     }
 
@@ -291,18 +167,26 @@ class _SignUpScreenState extends State<SignUpScreen> {
     });
 
     try {
-      await AuthService.instance.signUpWithEmailAndPassword(
-        name: name,
-        email: email,
-        password: password,
-      );
+      if (_isPhoneSelected) {
+        await AuthService.instance.registerWithPhoneAndPassword(
+          phoneNumber: identifier,
+          password: password,
+          name: name,
+        );
+      } else {
+        await AuthService.instance.signUpWithEmailAndPassword(
+          name: name,
+          email: identifier,
+          password: password,
+        );
+      }
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFF2C3E2D),
+          width: 340,
+          backgroundColor: const Color(0xFF2C3E2D),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           content: Text(
@@ -316,7 +200,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
       );
 
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (context) => const InitialQuestionnaireScreen()),
+        MaterialPageRoute(
+          builder: (context) => const InitialQuestionnaireScreen(),
+        ),
         (route) => false,
       );
     } catch (e) {
@@ -324,18 +210,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       setState(() {
         _isLoading = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFFDC6A73),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          content: Text(
-            AuthService.getFriendlyErrorMessage(e),
-            style: GoogleFonts.plusJakartaSans(color: Colors.white),
-          ),
-        ),
-      );
+      _showErrorSnackBar(AuthService.getFriendlyErrorMessage(e));
     }
   }
 
@@ -870,155 +745,153 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                   ),
                                 ),
                               ),
-                              // If Email is selected: show Password and Confirm Password fields
-                              if (!_isPhoneSelected) ...[
-                                const SizedBox(height: 12),
-                                Text(
-                                  isUrdu ? "پاس ورڈ" : "password",
-                                  style: isUrdu
-                                      ? GoogleFonts.notoNastaliqUrdu(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: textColor,
-                                          height: 1.7,
-                                        )
-                                      : GoogleFonts.plusJakartaSans(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: textColor,
-                                        ),
+                              // Password and Confirm Password fields (for both Phone and Email)
+                              const SizedBox(height: 12),
+                              Text(
+                                isUrdu ? "پاس ورڈ" : "password",
+                                style: isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: textColor,
+                                        height: 1.7,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: textColor,
+                                      ),
+                              ),
+                              const SizedBox(height: 5),
+                              TextField(
+                                controller: _passwordController,
+                                obscureText: _obscurePassword,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13.5,
+                                  color: textColor,
+                                  fontWeight: FontWeight.w500,
                                 ),
-                                const SizedBox(height: 5),
-                                TextField(
-                                  controller: _passwordController,
-                                  obscureText: _obscurePassword,
-                                  style: GoogleFonts.plusJakartaSans(
+                                decoration: InputDecoration(
+                                  hintText: "••••••••",
+                                  hintStyle: GoogleFonts.plusJakartaSans(
+                                    color: const Color(0xFFA5ACA8),
                                     fontSize: 13.5,
-                                    color: textColor,
-                                    fontWeight: FontWeight.w500,
                                   ),
-                                  decoration: InputDecoration(
-                                    hintText: "••••••••",
-                                    hintStyle: GoogleFonts.plusJakartaSans(
-                                      color: const Color(0xFFA5ACA8),
-                                      fontSize: 13.5,
-                                    ),
-                                    prefixIcon: const Icon(
-                                      Icons.lock_outline_rounded,
-                                      color: Color(0xFF5A665E),
+                                  prefixIcon: const Icon(
+                                    Icons.lock_outline_rounded,
+                                    color: Color(0xFF5A665E),
+                                    size: 18,
+                                  ),
+                                  suffixIcon: IconButton(
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      color: const Color(0xFF5A665E),
                                       size: 18,
                                     ),
-                                    suffixIcon: IconButton(
-                                      icon: Icon(
-                                        _obscurePassword
-                                            ? Icons.visibility_off_outlined
-                                            : Icons.visibility_outlined,
-                                        color: const Color(0xFF5A665E),
-                                        size: 18,
-                                      ),
-                                      onPressed: () {
-                                        setState(() {
-                                          _obscurePassword = !_obscurePassword;
-                                        });
-                                      },
+                                    onPressed: () {
+                                      setState(() {
+                                        _obscurePassword = !_obscurePassword;
+                                      });
+                                    },
+                                  ),
+                                  filled: true,
+                                  fillColor: Colors.white.withValues(alpha: 0.65),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 11,
+                                    horizontal: 14,
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide(
+                                      color: Colors.white.withValues(alpha: 0.90),
+                                      width: 1.0,
                                     ),
-                                    filled: true,
-                                    fillColor: Colors.white.withValues(alpha: 0.65),
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      vertical: 11,
-                                      horizontal: 14,
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                      borderSide: BorderSide(
-                                        color: Colors.white.withValues(alpha: 0.90),
-                                        width: 1.0,
-                                      ),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                      borderSide: const BorderSide(
-                                        color: textColor,
-                                        width: 1.5,
-                                      ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: const BorderSide(
+                                      color: textColor,
+                                      width: 1.5,
                                     ),
                                   ),
                                 ),
+                              ),
 
-                                const SizedBox(height: 12),
-                                Text(
-                                  isUrdu ? "پاس ورڈ کی تصدیق" : "confirm password",
-                                  style: isUrdu
-                                      ? GoogleFonts.notoNastaliqUrdu(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: textColor,
-                                          height: 1.7,
-                                        )
-                                      : GoogleFonts.plusJakartaSans(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: textColor,
-                                        ),
+                              const SizedBox(height: 12),
+                              Text(
+                                isUrdu ? "پاس ورڈ کی تصدیق" : "confirm password",
+                                style: isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: textColor,
+                                        height: 1.7,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: textColor,
+                                      ),
+                              ),
+                              const SizedBox(height: 5),
+                              TextField(
+                                controller: _confirmPasswordController,
+                                obscureText: _obscureConfirmPassword,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13.5,
+                                  color: textColor,
+                                  fontWeight: FontWeight.w500,
                                 ),
-                                const SizedBox(height: 5),
-                                TextField(
-                                  controller: _confirmPasswordController,
-                                  obscureText: _obscureConfirmPassword,
-                                  style: GoogleFonts.plusJakartaSans(
+                                decoration: InputDecoration(
+                                  hintText: "••••••••",
+                                  hintStyle: GoogleFonts.plusJakartaSans(
+                                    color: const Color(0xFFA5ACA8),
                                     fontSize: 13.5,
-                                    color: textColor,
-                                    fontWeight: FontWeight.w500,
                                   ),
-                                  decoration: InputDecoration(
-                                    hintText: "••••••••",
-                                    hintStyle: GoogleFonts.plusJakartaSans(
-                                      color: const Color(0xFFA5ACA8),
-                                      fontSize: 13.5,
-                                    ),
-                                    prefixIcon: const Icon(
-                                      Icons.lock_reset_rounded,
-                                      color: Color(0xFF5A665E),
+                                  prefixIcon: const Icon(
+                                    Icons.lock_reset_rounded,
+                                    color: Color(0xFF5A665E),
+                                    size: 18,
+                                  ),
+                                  suffixIcon: IconButton(
+                                    icon: Icon(
+                                      _obscureConfirmPassword
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      color: const Color(0xFF5A665E),
                                       size: 18,
                                     ),
-                                    suffixIcon: IconButton(
-                                      icon: Icon(
-                                        _obscureConfirmPassword
-                                            ? Icons.visibility_off_outlined
-                                            : Icons.visibility_outlined,
-                                        color: const Color(0xFF5A665E),
-                                        size: 18,
-                                      ),
-                                      onPressed: () {
-                                        setState(() {
-                                          _obscureConfirmPassword =
-                                              !_obscureConfirmPassword;
-                                        });
-                                      },
+                                    onPressed: () {
+                                      setState(() {
+                                        _obscureConfirmPassword =
+                                            !_obscureConfirmPassword;
+                                      });
+                                    },
+                                  ),
+                                  filled: true,
+                                  fillColor: Colors.white.withValues(alpha: 0.65),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 11,
+                                    horizontal: 14,
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide(
+                                      color: Colors.white.withValues(alpha: 0.90),
+                                      width: 1.0,
                                     ),
-                                    filled: true,
-                                    fillColor: Colors.white.withValues(alpha: 0.65),
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      vertical: 11,
-                                      horizontal: 14,
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                      borderSide: BorderSide(
-                                        color: Colors.white.withValues(alpha: 0.90),
-                                        width: 1.0,
-                                      ),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                      borderSide: const BorderSide(
-                                        color: textColor,
-                                        width: 1.5,
-                                      ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: const BorderSide(
+                                      color: textColor,
+                                      width: 1.5,
                                     ),
                                   ),
                                 ),
-                              ],
+                              ),
 
                               const SizedBox(height: 6),
 
@@ -1029,12 +902,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                   Expanded(
                                     child: Text(
                                       isUrdu
-                                          ? (_isPhoneSelected
-                                              ? "ہم تصدیق کے لیے ایس ایم ایس کوڈ بھیجیں گے"
-                                              : "حفاظت کے لیے کم از کم 6 حروف لکھیں")
-                                          : (_isPhoneSelected
-                                              ? "we'll send you an SMS OTP to verify"
-                                              : "use at least 6 characters for security"),
+                                          ? "حفاظت کے لیے کم از کم 6 حروف لکھیں"
+                                          : "use at least 6 characters for security",
                                       style: isUrdu
                                           ? GoogleFonts.notoNastaliqUrdu(
                                               fontSize: 11,
@@ -1174,7 +1043,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
                             const SizedBox(height: 12),
 
-                            // Primary Action Button: "send otp ->" OR "create account ->"
+                            // Primary Action Button: "create account ->"
                             SizedBox(
                               width: double.infinity,
                               height: 44,
@@ -1202,9 +1071,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
                                           Text(
-                                            isUrdu
-                                                ? (_isPhoneSelected ? "کوڈ بھیجیں" : "اکاؤنٹ بنائیں")
-                                                : (_isPhoneSelected ? "send otp" : "create account"),
+                                            isUrdu ? "اکاؤنٹ بنائیں" : "create account",
                                             style: isUrdu
                                                 ? GoogleFonts.notoNastaliqUrdu(
                                                     fontSize: 12.5,

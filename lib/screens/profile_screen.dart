@@ -82,10 +82,52 @@ class _ProfileOptionItem {
 class _ProfileScreenState extends State<ProfileScreen> {
   static const String _profileBgAsset = 'assets/images/profile_custom_bg.jpg';
 
+  UserModel? _userProfile;
+
   @override
   void initState() {
     super.initState();
     ProfilePhotoService.instance.loadPhoto();
+    _loadUserProfile();
+  }
+
+  Future<void> _loadUserProfile() async {
+    final user = AuthService.instance.currentUser;
+    if (user == null) return;
+    try {
+      final profile = await AuthService.instance.getUserProfile(user.uid);
+      if (mounted && profile != null) {
+        setState(() {
+          _userProfile = profile;
+        });
+      }
+    } catch (_) {
+      // Keep Firebase Auth fallback values if Firestore profile fetch fails.
+    }
+  }
+
+  String _resolveUserName(String? authDisplayName, bool isUrdu) {
+    final firestoreName = _userProfile?.name.trim();
+    if (firestoreName != null && firestoreName.isNotEmpty) {
+      return firestoreName;
+    }
+    final trimmedAuthName = authDisplayName?.trim();
+    if (trimmedAuthName != null && trimmedAuthName.isNotEmpty) {
+      return trimmedAuthName;
+    }
+    return isUrdu ? "نرچر مام" : "Nurture Mom";
+  }
+
+  String _resolveUserContact(String? authEmail, String? authPhone) {
+    final email = (authEmail ?? _userProfile?.email)?.trim();
+    if (email != null && email.isNotEmpty) {
+      return email;
+    }
+    final phone = (_userProfile?.phoneNumber ?? authPhone)?.trim();
+    if (phone != null && phone.isNotEmpty) {
+      return phone;
+    }
+    return '';
   }
 
   Future<void> _showPhotoOptions() async {
@@ -466,10 +508,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         final user = AuthService.instance.currentUser;
 
-        final userName =
-            user?.displayName ?? (isUrdu ? "امینہ سارہ" : "Sarah Ahmed");
+        final userName = _resolveUserName(user?.displayName, isUrdu);
 
-        final userEmail = user?.email ?? "sarah.ahmed@example.com";
+        final userEmail = _resolveUserContact(user?.email, user?.phoneNumber);
 
         final List<_ProfileOptionItem> options = [
           _ProfileOptionItem(
@@ -810,19 +851,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ),
                                     ),
 
-                                    const SizedBox(height: 4),
+                                    if (userEmail.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
 
-                                    Text(
-                                      userEmail,
+                                      Text(
+                                        userEmail,
 
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 12,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 12,
 
-                                        fontWeight: FontWeight.w500,
+                                          fontWeight: FontWeight.w500,
 
-                                        color: const Color(0xFF556057),
+                                          color: const Color(0xFF556057),
+                                        ),
                                       ),
-                                    ),
+                                    ],
 
                                     const SizedBox(height: 6),
 
