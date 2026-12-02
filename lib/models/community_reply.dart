@@ -57,7 +57,22 @@ class CommunityReply {
     };
   }
 
-  Map<String, dynamic> toMap() => toFirestore();
+  /// JSON & Hive-safe serialization (uses ISO-8601 strings, never raw Firestore Timestamps).
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'replyId': id,
+      'postId': postId,
+      'commentId': commentId,
+      'authorId': authorId,
+      'authorName': authorName,
+      'avatarEmoji': avatarEmoji,
+      'content': content,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String(),
+      'isEdited': isEdited,
+    };
+  }
 
   factory CommunityReply.fromFirestore(
     DocumentSnapshot doc, {

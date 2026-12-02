@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/community_post.dart';
 import 'auth_service.dart';
 import 'community_moderation_service.dart';
+import 'local_storage_service.dart';
 
 /// Scalable backend service managing "The Village" peer-support community feed.
 ///
@@ -25,7 +26,8 @@ class CommunityService {
   final FirebaseAuth? _authOverride;
   final CommunityModerationService _moderation = CommunityModerationService.instance;
 
-  static const String _storageKey = 'village_community_posts_v2';
+  static const String _sharedStorageKey = 'village_shared_community_posts_v3';
+  static const String _hiddenReportsPrefix = 'village_hidden_reports_';
 
   CommunityService({
     FirebaseFirestore? firestore,
@@ -42,10 +44,13 @@ class CommunityService {
   ValueListenable<List<CommunityPost>> get postsListenable => _postsNotifier;
 
   bool _isInitialized = false;
+  bool _hasFreshFirestoreData = false;
   String? _activeUid;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _postsSubscription;
   StreamSubscription<User?>? _authSubscription;
   final Set<String> _likeInFlight = <String>{};
+  final Set<String> _hiddenPostIdsForCurrentUser = <String>{};
+  String? lastSyncError;
 
   // List of anonymous avatars and maternal aliases (ensuring zero PII per Clinical Protocol4.2.3)
   static const List<String> _anonymousAvatars = ['🌸', '🌿', '✨', '🌻', '🕊️', '🌙', '🌼', '🌱'];
@@ -82,7 +87,8 @@ class CommunityService {
   CollectionReference<Map<String, dynamic>> get _postsCollection =>
       _firestore.collection('posts');
 
-  String get _scopedStorageKey => '${_storageKey}_${currentUserId ?? 'guest'}';
+  CollectionReference<Map<String, dynamic>> get _reportsCollection =>
+      _firestore.collection('community_reports');
 
   /// Initialize and start real-time Firestore synchronization
   Future<void> init() async {
@@ -96,7 +102,8 @@ class CommunityService {
     _isInitialized = true;
     _activeUid = uid;
 
-    // Listen to auth state changes so switching accounts clears stale state
+    // Listen to auth state changes so switching accounts updates personal like/report view
+    // while preserving the globally shared Community feed.
     try {
       _authSubscription ??= _auth.authStateChanges().listen((user) {
         final nextUid = user?.uid;
@@ -106,8 +113,17 @@ class CommunityService {
       });
     } catch (_) {}
 
-    // Load cached posts first for instant offline rendering
-    await _loadFromLocal();
+    await _loadHiddenReportsForCurrentUser();
+
+    // Load shared cached posts first for instant offline rendering (never overwrites fresh Firestore data)
+    if (!_hasFreshFirestoreData) {
+      await _loadFromLocal();
+    }
+
+    // Flush any queued offline community writes when signed in
+    if (uid != null && uid.isNotEmpty) {
+      unawaited(syncPendingWrites());
+    }
 
     // Start real-time Firestore stream listener if Firebase is available
     try {
@@ -117,13 +133,23 @@ class CommunityService {
     }
   }
 
-  /// Resets in-memory state, local cache binding, and Firestore listener on account switch.
+  /// Refreshes personal view flags (isLiked, hidden reports) and restarts the shared Firestore
+  /// listener on account switch WITHOUT clearing globally shared Community posts.
   Future<void> resetForAccountSwitch() async {
     _activeUid = currentUserId;
+    _hasFreshFirestoreData = false;
     await _postsSubscription?.cancel();
     _postsSubscription = null;
-    _postsNotifier.value = [];
+
+    await _loadHiddenReportsForCurrentUser();
+
+    // Keep globally shared cached posts visible immediately, re-computing `isLiked` for the new UID
     await _loadFromLocal();
+
+    if (_activeUid != null && _activeUid!.isNotEmpty) {
+      unawaited(syncPendingWrites());
+    }
+
     try {
       _listenToPosts();
     } catch (e) {
@@ -131,21 +157,74 @@ class CommunityService {
     }
   }
 
-  Future<({int count, bool isLikedByMe})> _resolvePostLikes(
+  Future<({int count, bool isLikedByMe, Set<String> likedByUids})> _resolvePostLikes(
     DocumentReference<Map<String, dynamic>> postRef,
     String? uid,
     int fallbackCount,
   ) async {
     try {
       final likesSnapshot = await postRef.collection('likes').get();
-      final count = likesSnapshot.docs.length;
-      final likedByMe = uid != null &&
-          uid.isNotEmpty &&
-          likesSnapshot.docs.any((d) => d.id == uid);
-      return (count: count, isLikedByMe: likedByMe);
-    } catch (_) {
-      return (count: max(0, fallbackCount), isLikedByMe: false);
+      final likedUids = likesSnapshot.docs.map((d) => d.id).toSet();
+      final count = likedUids.length;
+      final likedByMe = uid != null && uid.isNotEmpty && likedUids.contains(uid);
+      return (count: count, isLikedByMe: likedByMe, likedByUids: likedUids);
+    } catch (e) {
+      debugPrint('[CommunityService] Error resolving likes for post ${postRef.id}: $e');
+      return (count: max(0, fallbackCount), isLikedByMe: false, likedByUids: <String>{});
     }
+  }
+
+  Future<CommunityPost> _hydratePostDoc(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+    String? uid,
+  ) async {
+    final data = doc.data() ?? {};
+    final rawCount = (data['likeCount'] as num?)?.toInt() ?? 0;
+    final likesInfo = await _resolvePostLikes(doc.reference, uid, rawCount);
+
+    List<CommunityComment> commentsPreview = [];
+    try {
+      final commentsSnapshot = await doc.reference
+          .collection('comments')
+          .orderBy('createdAt', descending: false)
+          .limit(20)
+          .get();
+
+      for (final cDoc in commentsSnapshot.docs) {
+        List<CommunityReply> replies = [];
+        try {
+          final repliesSnap = await cDoc.reference
+              .collection('replies')
+              .orderBy('createdAt', descending: false)
+              .limit(20)
+              .get();
+          replies = repliesSnap.docs
+              .map((rDoc) => CommunityReply.fromFirestore(
+                    rDoc,
+                    postId: doc.id,
+                    commentId: cDoc.id,
+                  ))
+              .toList();
+        } catch (_) {}
+
+        final comment = CommunityComment.fromFirestore(cDoc, postId: doc.id);
+        commentsPreview.add(comment.copyWith(replies: replies));
+      }
+    } catch (e) {
+      debugPrint('[CommunityService] Error loading comments preview for ${doc.id}: $e');
+    }
+
+    final post = CommunityPost.fromFirestore(
+      doc,
+      isLikedByMe: likesInfo.isLikedByMe,
+      likedByUids: likesInfo.likedByUids,
+      loadedComments: commentsPreview,
+    );
+    post.likeCount = likesInfo.count;
+    if (commentsPreview.length > post.commentCount) {
+      post.commentCount = commentsPreview.length;
+    }
+    return post;
   }
 
   void _listenToPosts() {
@@ -161,37 +240,16 @@ class CommunityService {
           final List<CommunityPost> posts = [];
 
           for (final doc in snapshot.docs) {
-            final rawCount = (doc.data()['likeCount'] as num?)?.toInt() ?? 0;
-            final likesInfo = await _resolvePostLikes(doc.reference, uid, rawCount);
-
-            // Fetch top comments preview for UI compatibility
-            List<CommunityComment> commentsPreview = [];
-            try {
-              final commentsSnapshot = await doc.reference
-                  .collection('comments')
-                  .orderBy('createdAt', descending: false)
-                  .limit(20)
-                  .get();
-
-              commentsPreview = commentsSnapshot.docs
-                  .map((cDoc) => CommunityComment.fromFirestore(cDoc, postId: doc.id))
-                  .toList();
-            } catch (_) {}
-
-            final post = CommunityPost.fromFirestore(
-              doc,
-              isLikedByMe: likesInfo.isLikedByMe,
-              loadedComments: commentsPreview,
-            );
-            post.likeCount = likesInfo.count;
-
-            posts.add(post);
+            posts.add(await _hydratePostDoc(doc, uid));
           }
 
+          _hasFreshFirestoreData = true;
+          lastSyncError = null;
           _postsNotifier.value = posts;
           await _saveToLocal(posts);
         },
         onError: (error) {
+          lastSyncError = error.toString();
           debugPrint('[CommunityService] Firestore posts stream error: $error');
         },
       );
@@ -219,9 +277,12 @@ class CommunityService {
   // 1. POST OPERATIONS
   // ==========================================
 
-  /// Get current posts, optionally filtered by category
+  /// Get current posts, optionally filtered by category.
+  /// Excludes posts hidden locally by the current user after reporting.
   List<CommunityPost> getPosts({String? category}) {
-    final list = _postsNotifier.value.where((p) => !p.isReported).toList();
+    final list = _postsNotifier.value
+        .where((p) => !p.isReported && !_hiddenPostIdsForCurrentUser.contains(p.id))
+        .toList();
     if (category == null || category == 'All' || category.isEmpty) {
       return list;
     }
@@ -240,15 +301,8 @@ class CommunityService {
       final List<CommunityPost> posts = [];
 
       for (final doc in snapshot.docs) {
-        final rawCount = (doc.data()['likeCount'] as num?)?.toInt() ?? 0;
-        final likesInfo = await _resolvePostLikes(doc.reference, uid, rawCount);
-
-        final post = CommunityPost.fromFirestore(
-          doc,
-          isLikedByMe: likesInfo.isLikedByMe,
-        );
-        post.likeCount = likesInfo.count;
-        if (!post.isReported) {
+        final post = await _hydratePostDoc(doc, uid);
+        if (!post.isReported && !_hiddenPostIdsForCurrentUser.contains(post.id)) {
           if (category == null ||
               category == 'All' ||
               category.isEmpty ||
@@ -259,6 +313,19 @@ class CommunityService {
       }
       return posts;
     });
+  }
+
+  bool _isOfflineFirestoreError(Object error) {
+    if (error is FirebaseException) {
+      return error.code == 'unavailable' ||
+          error.code == 'network-request-failed' ||
+          error.code == 'deadline-exceeded';
+    }
+    final msg = error.toString().toLowerCase();
+    return msg.contains('unavailable') ||
+        msg.contains('network') ||
+        msg.contains('offline') ||
+        msg.contains('failed host lookup');
   }
 
   /// Fetches a single post by [postId]
@@ -305,14 +372,17 @@ class CommunityService {
       );
     }
 
-    // Automated moderation check
-    final moderationResult = _moderation.evaluate(content);
+    // Context-aware moderation check
+    final moderationResult = _moderation.evaluate(content, maxLength: 2000);
     if (!moderationResult.isApproved) {
       return moderationResult;
     }
 
     final user = currentUser;
-    final uid = user?.uid ?? 'anonymous_user';
+    final uid = user?.uid;
+    if (uid == null || uid.isEmpty) {
+      throw StateError('User must be signed in to publish a community post.');
+    }
 
     final random = Random();
     final authorName = await _resolveAuthorName(user, random);
@@ -338,20 +408,22 @@ class CommunityService {
       isReported: false,
     );
 
+    final firestorePayload = {
+      'authorId': uid,
+      'authorName': authorName,
+      'avatarEmoji': avatar,
+      'categoryTag': formattedCategory,
+      'content': content,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': null,
+      'likeCount': 0,
+      'commentCount': 0,
+      'isEdited': false,
+      'isReported': false,
+    };
+
     try {
-      await docRef.set({
-        'authorId': uid,
-        'authorName': authorName,
-        'avatarEmoji': avatar,
-        'categoryTag': formattedCategory,
-        'content': content,
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': null,
-        'likeCount': 0,
-        'commentCount': 0,
-        'isEdited': false,
-        'isReported': false,
-      });
+      await docRef.set(firestorePayload);
 
       // Update local notifier immediately without duplicating if stream already emitted
       final existing = _postsNotifier.value.where((p) => p.id != post.id).toList();
@@ -359,10 +431,29 @@ class CommunityService {
       _postsNotifier.value = updated;
       await _saveToLocal(updated);
     } catch (e) {
-      debugPrint('[CommunityService] Firestore save error (falling back locally): $e');
-      final updated = [post, ..._postsNotifier.value];
-      _postsNotifier.value = updated;
-      await _saveToLocal(updated);
+      if (_isOfflineFirestoreError(e)) {
+        debugPrint('[CommunityService] Device offline — queueing post ${post.id} for sync.');
+        await LocalStorageService.instance.queueCommunityPendingSync(
+          'create_post_${post.id}',
+          {
+            'type': 'create_post',
+            'postId': post.id,
+            'authorId': uid,
+            'authorName': authorName,
+            'avatarEmoji': avatar,
+            'categoryTag': formattedCategory,
+            'content': content,
+            'createdAt': now.toIso8601String(),
+          },
+        );
+        final existing = _postsNotifier.value.where((p) => p.id != post.id).toList();
+        final updated = [post, ...existing];
+        _postsNotifier.value = updated;
+        await _saveToLocal(updated);
+      } else {
+        debugPrint('[CommunityService] Firestore createPost failed (code/error): $e');
+        rethrow;
+      }
     }
 
     return ModerationResult.approved;
@@ -379,6 +470,11 @@ class CommunityService {
     }
     if (content.length > 2000) {
       throw ArgumentError('Post content exceeds the 2,000 character limit.');
+    }
+
+    final moderationResult = _moderation.evaluate(content, maxLength: 2000);
+    if (!moderationResult.isApproved) {
+      throw StateError(moderationResult.reason ?? 'Post could not be updated.');
     }
 
     final uid = currentUserId;
@@ -531,6 +627,11 @@ class CommunityService {
       if (idx != -1) {
         list[idx].isLiked = result.liked;
         list[idx].likeCount = result.count;
+        if (result.liked) {
+          list[idx].likedByUids.add(uid);
+        } else {
+          list[idx].likedByUids.remove(uid);
+        }
         _postsNotifier.value = list;
         await _saveToLocal(list);
       }
@@ -675,13 +776,16 @@ class CommunityService {
       );
     }
 
-    final moderationResult = _moderation.evaluate(content);
+    final moderationResult = _moderation.evaluate(content, maxLength: 1000);
     if (!moderationResult.isApproved) {
       return moderationResult;
     }
 
     final user = currentUser;
-    final uid = user?.uid ?? 'anonymous_user';
+    final uid = user?.uid;
+    if (uid == null || uid.isEmpty) {
+      throw StateError('User must be signed in to add a comment.');
+    }
 
     final random = Random();
     final authorName = await _resolveAuthorName(user, random);
@@ -727,15 +831,35 @@ class CommunityService {
         transaction.update(postRef, {'commentCount': currentCount + 1});
       });
     } catch (e) {
-      debugPrint('[CommunityService] Error adding comment to Firestore: $e');
+      if (_isOfflineFirestoreError(e)) {
+        debugPrint('[CommunityService] Offline — queueing comment ${commentRef.id} for sync.');
+        await LocalStorageService.instance.queueCommunityPendingSync(
+          'add_comment_${commentRef.id}',
+          {
+            'type': 'add_comment',
+            'postId': postId,
+            'commentId': commentRef.id,
+            'authorId': uid,
+            'authorName': authorName,
+            'avatarEmoji': avatar,
+            'content': content,
+            'createdAt': now.toIso8601String(),
+          },
+        );
+      } else {
+        debugPrint('[CommunityService] Firestore addComment failed: $e');
+        rethrow;
+      }
     }
 
-    // Update local state for immediate feedback
+    // Update local state for immediate feedback (avoid duplicates if stream already emitted)
     final currentList = List<CommunityPost>.from(_postsNotifier.value);
     final index = currentList.indexWhere((p) => p.id == postId);
     if (index != -1) {
-      currentList[index].comments.add(newComment);
-      currentList[index].commentCount += 1;
+      if (!currentList[index].comments.any((c) => c.id == newComment.id)) {
+        currentList[index].comments.add(newComment);
+        currentList[index].commentCount += 1;
+      }
       currentList[index].isCommentsExpanded = true;
       _postsNotifier.value = currentList;
       await _saveToLocal(currentList);
@@ -805,6 +929,11 @@ class CommunityService {
     }
     if (content.length > 1000) {
       throw ArgumentError('Comment exceeds the 1,000 character limit.');
+    }
+
+    final moderationResult = _moderation.evaluate(content, maxLength: 1000);
+    if (!moderationResult.isApproved) {
+      throw StateError(moderationResult.reason ?? 'Comment could not be updated.');
     }
 
     final uid = currentUserId;
@@ -910,13 +1039,16 @@ class CommunityService {
       );
     }
 
-    final moderationResult = _moderation.evaluate(content);
+    final moderationResult = _moderation.evaluate(content, maxLength: 1000);
     if (!moderationResult.isApproved) {
       return moderationResult;
     }
 
     final user = currentUser;
-    final uid = user?.uid ?? 'anonymous_user';
+    final uid = user?.uid;
+    if (uid == null || uid.isEmpty) {
+      throw StateError('User must be signed in to add a reply.');
+    }
 
     final random = Random();
     final authorName = await _resolveAuthorName(user, random);
@@ -925,6 +1057,7 @@ class CommunityService {
     final commentRef =
         _postsCollection.doc(postId).collection('comments').doc(commentId);
     final replyRef = commentRef.collection('replies').doc();
+    final now = DateTime.now();
 
     try {
       await _firestore.runTransaction((transaction) async {
@@ -951,7 +1084,26 @@ class CommunityService {
         transaction.update(commentRef, {'replyCount': currentCount + 1});
       });
     } catch (e) {
-      debugPrint('[CommunityService] Error adding reply to Firestore: $e');
+      if (_isOfflineFirestoreError(e)) {
+        debugPrint('[CommunityService] Offline — queueing reply ${replyRef.id} for sync.');
+        await LocalStorageService.instance.queueCommunityPendingSync(
+          'add_reply_${replyRef.id}',
+          {
+            'type': 'add_reply',
+            'postId': postId,
+            'commentId': commentId,
+            'replyId': replyRef.id,
+            'authorId': uid,
+            'authorName': authorName,
+            'avatarEmoji': avatar,
+            'content': content,
+            'createdAt': now.toIso8601String(),
+          },
+        );
+      } else {
+        debugPrint('[CommunityService] Firestore addReply failed: $e');
+        rethrow;
+      }
     }
 
     return ModerationResult.approved;
@@ -1010,6 +1162,11 @@ class CommunityService {
     if (content.isEmpty) throw ArgumentError('Reply cannot be empty.');
     if (content.length > 1000) throw ArgumentError('Reply exceeds 1,000 chars.');
 
+    final moderationResult = _moderation.evaluate(content, maxLength: 1000);
+    if (!moderationResult.isApproved) {
+      throw StateError(moderationResult.reason ?? 'Reply could not be updated.');
+    }
+
     final uid = currentUserId;
     if (uid == null) throw StateError('User must be signed in.');
 
@@ -1067,35 +1224,234 @@ class CommunityService {
   }
 
   // ==========================================
-  // 5. REPORTING & REFRESH
+  // 5. REPORTING, REFRESH & OFFLINE SYNC
   // ==========================================
 
-  /// Flags / reports a post violating community guidelines
-  Future<void> reportPost({
+  /// Submits a private, duplicate-safe report for a post, comment, or reply
+  /// in `community_reports/{contentType}_{contentId}_{reporterUid}`.
+  /// Does NOT globally hide the post for other users; hides it only for the reporter.
+  Future<bool> submitReport({
+    required String contentType, // 'post' | 'comment' | 'reply'
+    required String contentId,
     required String postId,
+    String? commentId,
+    String? replyId,
     required String reason,
   }) async {
     await init();
-    try {
-      await _postsCollection.doc(postId).update({
-        'isReported': true,
-        'reportReason': reason,
-        'reportedAt': FieldValue.serverTimestamp(),
-      });
-    } catch (_) {}
-
-    // Mark as reported locally so it hides from user's feed
-    final currentList = List<CommunityPost>.from(_postsNotifier.value);
-    final index = currentList.indexWhere((p) => p.id == postId);
-    if (index != -1) {
-      currentList[index].isReported = true;
-      _postsNotifier.value = currentList;
-      await _saveToLocal(currentList);
+    final uid = currentUserId;
+    if (uid == null || uid.isEmpty) {
+      throw StateError('User must be signed in to report content.');
     }
+
+    final reportId = '${contentType}_${contentId}_$uid';
+    final reportRef = _reportsCollection.doc(reportId);
+
+    // Prevent duplicate reports from the same user for the same content
+    final existing = await reportRef.get();
+    if (existing.exists) {
+      if (contentType == 'post') {
+        await _hidePostLocallyForCurrentUser(postId);
+      }
+      return false; // already reported by this user
+    }
+
+    await reportRef.set({
+      'reportId': reportId,
+      'contentType': contentType,
+      'contentId': contentId,
+      'postId': postId,
+      'commentId': commentId,
+      'replyId': replyId,
+      'reporterId': uid,
+      'reason': reason,
+      'status': 'pending_review',
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    if (contentType == 'post') {
+      await _hidePostLocallyForCurrentUser(postId);
+    }
+    return true;
   }
 
-  /// Pull-to-refresh: refreshes feed from Firestore
+  /// Reports a community post (hides it only for the reporting user).
+  Future<bool> reportPost({
+    required String postId,
+    required String reason,
+  }) {
+    return submitReport(
+      contentType: 'post',
+      contentId: postId,
+      postId: postId,
+      reason: reason,
+    );
+  }
+
+  /// Reports a community comment.
+  Future<bool> reportComment({
+    required String postId,
+    required String commentId,
+    required String reason,
+  }) {
+    return submitReport(
+      contentType: 'comment',
+      contentId: commentId,
+      postId: postId,
+      commentId: commentId,
+      reason: reason,
+    );
+  }
+
+  /// Reports a community reply.
+  Future<bool> reportReply({
+    required String postId,
+    required String commentId,
+    required String replyId,
+    required String reason,
+  }) {
+    return submitReport(
+      contentType: 'reply',
+      contentId: replyId,
+      postId: postId,
+      commentId: commentId,
+      replyId: replyId,
+      reason: reason,
+    );
+  }
+
+  Future<void> _loadHiddenReportsForCurrentUser() async {
+    _hiddenPostIdsForCurrentUser.clear();
+    final uid = currentUserId;
+    if (uid == null || uid.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList('$_hiddenReportsPrefix$uid') ?? const [];
+      _hiddenPostIdsForCurrentUser.addAll(list);
+    } catch (_) {}
+  }
+
+  Future<void> _hidePostLocallyForCurrentUser(String postId) async {
+    final uid = currentUserId;
+    _hiddenPostIdsForCurrentUser.add(postId);
+    if (uid != null && uid.isNotEmpty) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList(
+          '$_hiddenReportsPrefix$uid',
+          _hiddenPostIdsForCurrentUser.toList(),
+        );
+      } catch (_) {}
+    }
+    // Trigger listeners to re-filter without mutating the shared post globally
+    _postsNotifier.value = List<CommunityPost>.from(_postsNotifier.value);
+  }
+
+  /// Flushes any queued offline Community writes to Firestore without duplicating records.
+  Future<int> syncPendingWrites() async {
+    final uid = currentUserId;
+    if (uid == null || uid.isEmpty) return 0;
+
+    final pending = await LocalStorageService.instance.getCommunityPendingSyncItems();
+    if (pending.isEmpty) return 0;
+
+    int synced = 0;
+    for (final op in pending) {
+      final opId = op['opId'] as String? ?? '';
+      final type = op['type'] as String? ?? '';
+      // Only sync operations authored by the currently authenticated user
+      if (op['authorId'] != uid) continue;
+
+      try {
+        if (type == 'create_post') {
+          final postId = op['postId'] as String;
+          final ref = _postsCollection.doc(postId);
+          final existing = await ref.get();
+          if (!existing.exists) {
+            await ref.set({
+              'authorId': op['authorId'],
+              'authorName': op['authorName'],
+              'avatarEmoji': op['avatarEmoji'] ?? '🌸',
+              'categoryTag': op['categoryTag'] ?? 'In General',
+              'content': op['content'],
+              'createdAt': FieldValue.serverTimestamp(),
+              'updatedAt': null,
+              'likeCount': 0,
+              'commentCount': 0,
+              'isEdited': false,
+              'isReported': false,
+            });
+          }
+          await LocalStorageService.instance.removeCommunityPendingSync(opId);
+          synced++;
+        } else if (type == 'add_comment') {
+          final postId = op['postId'] as String;
+          final commentId = op['commentId'] as String;
+          final postRef = _postsCollection.doc(postId);
+          final commentRef = postRef.collection('comments').doc(commentId);
+          final existing = await commentRef.get();
+          if (!existing.exists) {
+            await _firestore.runTransaction((tx) async {
+              final pDoc = await tx.get(postRef);
+              if (!pDoc.exists) return;
+              tx.set(commentRef, {
+                'commentId': commentId,
+                'postId': postId,
+                'authorId': op['authorId'],
+                'authorName': op['authorName'],
+                'avatarEmoji': op['avatarEmoji'] ?? '🌸',
+                'content': op['content'],
+                'createdAt': FieldValue.serverTimestamp(),
+                'updatedAt': null,
+                'isEdited': false,
+                'replyCount': 0,
+              });
+              final c = (pDoc.data()?['commentCount'] as num?)?.toInt() ?? 0;
+              tx.update(postRef, {'commentCount': c + 1});
+            });
+          }
+          await LocalStorageService.instance.removeCommunityPendingSync(opId);
+          synced++;
+        } else if (type == 'add_reply') {
+          final postId = op['postId'] as String;
+          final commentId = op['commentId'] as String;
+          final replyId = op['replyId'] as String;
+          final commentRef = _postsCollection.doc(postId).collection('comments').doc(commentId);
+          final replyRef = commentRef.collection('replies').doc(replyId);
+          final existing = await replyRef.get();
+          if (!existing.exists) {
+            await _firestore.runTransaction((tx) async {
+              final cDoc = await tx.get(commentRef);
+              if (!cDoc.exists) return;
+              tx.set(replyRef, {
+                'replyId': replyId,
+                'postId': postId,
+                'commentId': commentId,
+                'authorId': op['authorId'],
+                'authorName': op['authorName'],
+                'avatarEmoji': op['avatarEmoji'] ?? '🌸',
+                'content': op['content'],
+                'createdAt': FieldValue.serverTimestamp(),
+                'updatedAt': null,
+                'isEdited': false,
+              });
+              final r = (cDoc.data()?['replyCount'] as num?)?.toInt() ?? 0;
+              tx.update(commentRef, {'replyCount': r + 1});
+            });
+          }
+          await LocalStorageService.instance.removeCommunityPendingSync(opId);
+          synced++;
+        }
+      } catch (e) {
+        debugPrint('[CommunityService] Pending sync failed for $opId: $e');
+      }
+    }
+    return synced;
+  }
+
+  /// Pull-to-refresh: flushes pending offline writes and refreshes full posts + comments from Firestore.
   Future<void> refresh() async {
+    await syncPendingWrites();
     try {
       final snapshot = await _postsCollection
           .orderBy('createdAt', descending: true)
@@ -1106,58 +1462,85 @@ class CommunityService {
       final List<CommunityPost> posts = [];
 
       for (final doc in snapshot.docs) {
-        final rawCount = (doc.data()['likeCount'] as num?)?.toInt() ?? 0;
-        final likesInfo = await _resolvePostLikes(doc.reference, uid, rawCount);
-
-        final post = CommunityPost.fromFirestore(
-          doc,
-          isLikedByMe: likesInfo.isLikedByMe,
-        );
-        post.likeCount = likesInfo.count;
-        posts.add(post);
+        posts.add(await _hydratePostDoc(doc, uid));
       }
 
+      _hasFreshFirestoreData = true;
+      lastSyncError = null;
       _postsNotifier.value = posts;
       await _saveToLocal(posts);
     } catch (e) {
+      lastSyncError = e.toString();
       debugPrint('[CommunityService] Error during refresh: $e');
-      await _loadFromLocal();
+      if (!_hasFreshFirestoreData) {
+        await _loadFromLocal();
+      }
     }
   }
 
   // ==========================================
-  // 6. LOCAL STORAGE SERIALIZATION
+  // 6. GLOBALLY SHARED LOCAL CACHE (HIVE + SHARED PREFS)
   // ==========================================
 
   Future<void> _saveToLocal(List<CommunityPost> posts) async {
+    final listMaps = posts.map((p) => p.toMap()).toList();
+    try {
+      await LocalStorageService.instance.saveSharedCommunityPosts(listMaps);
+    } catch (e) {
+      debugPrint('[CommunityService] Error saving shared Hive cache: $e');
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
-      final listMaps = posts.map((p) => p.toMap()).toList();
-      await prefs.setString(_scopedStorageKey, jsonEncode(listMaps));
+      await prefs.setString(_sharedStorageKey, jsonEncode(listMaps));
     } catch (e) {
-      debugPrint('[CommunityService] Error saving posts locally: $e');
+      debugPrint('[CommunityService] Error saving shared prefs cache: $e');
     }
   }
 
   Future<void> _loadFromLocal() async {
+    final uid = currentUserId;
+
+    // 1. Try globally shared Hive box first
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_scopedStorageKey);
-      if (raw != null && raw.isNotEmpty) {
-        final decoded = jsonDecode(raw) as List<dynamic>;
-        final posts = decoded
-            .map((item) => CommunityPost.fromMap(Map<String, dynamic>.from(item as Map)))
+      final hiveMaps = await LocalStorageService.instance.getSharedCommunityPosts();
+      if (hiveMaps.isNotEmpty) {
+        final posts = hiveMaps
+            .map((item) => CommunityPost.fromMap(item, currentUid: uid))
             .toList();
-        _postsNotifier.value = posts;
+        if (!_hasFreshFirestoreData) {
+          _postsNotifier.value = posts;
+        }
         return;
       }
     } catch (e) {
-      debugPrint('[CommunityService] Error loading posts locally: $e');
+      debugPrint('[CommunityService] Error reading shared Hive cache: $e');
     }
 
-    // Do not inject seed posts for authenticated users if cache is empty; Firestore stream will populate.
-    _postsNotifier.value =
-        (currentUserId == null || currentUserId!.isEmpty) ? _defaultSeedPosts : [];
+    // 2. Fallback to globally shared SharedPreferences cache
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_sharedStorageKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        final posts = decoded
+            .map((item) => CommunityPost.fromMap(
+                  Map<String, dynamic>.from(item as Map),
+                  currentUid: uid,
+                ))
+            .toList();
+        if (!_hasFreshFirestoreData) {
+          _postsNotifier.value = posts;
+        }
+        return;
+      }
+    } catch (e) {
+      debugPrint('[CommunityService] Error loading shared prefs cache: $e');
+    }
+
+    if (!_hasFreshFirestoreData) {
+      _postsNotifier.value =
+          (uid == null || uid.isEmpty) ? _defaultSeedPosts : [];
+    }
   }
 
   static final List<CommunityPost> _defaultSeedPosts = [

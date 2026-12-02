@@ -11,17 +11,14 @@ service cloud.firestore {
     // ==========================================
     // PHONE ACCOUNTS — BACKEND-ONLY (NO CLIENT ACCESS)
     // ==========================================
-    // This collection stores phone/password credential mappings.
-    // It MUST never be readable or writable by Flutter clients.
-    // Only Firebase Admin SDK (Cloud Functions) can access it.
     match /phone_accounts/{phone} {
       allow read, write: if false;
     }
 
     // ==========================================
-    // USER PROFILES — users/{userId}
+    // USER PROFILES & PERSONAL CLINICAL DATA — users/{userId}
     // ==========================================
-    // Only the authenticated user can read/write their own profile.
+    // Strictly isolated to the authenticated owner UID.
     match /users/{userId} {
       allow read, write: if isAuthenticated() && request.auth.uid == userId;
 
@@ -39,12 +36,18 @@ service cloud.firestore {
     }
 
     // ==========================================
-    // COMMUNITY POSTS, LIKES, COMMENTS & REPLIES
+    // GLOBALLY SHARED COMMUNITY — posts/{postId}
     // ==========================================
+    // Collection group read rule for "My Comments" queries
+    match /{path=**}/comments/{commentId} {
+      allow read: if isAuthenticated();
+    }
 
     match /posts/{postId} {
+      // Every authenticated user can read shared Community posts
       allow read: if isAuthenticated();
 
+      // Only authenticated users can create posts as themselves with zeroed counters
       allow create: if isAuthenticated()
                     && request.resource.data.authorId == request.auth.uid
                     && request.resource.data.content is string
@@ -54,13 +57,18 @@ service cloud.firestore {
                     && request.resource.data.commentCount == 0
                     && request.resource.data.isEdited == false;
 
+      // Author content edit OR atomic +/-1 likeCount coupled with likes/{uid}
+      // OR atomic +/-1 commentCount
       allow update: if isAuthenticated() && (
-        (request.resource.data.authorId == request.auth.uid
-         && resource.data.authorId == request.auth.uid
+        // 1. Author editing their own post content (cannot impersonate or alter counters)
+        (resource.data.authorId == request.auth.uid
+         && request.resource.data.authorId == request.auth.uid
+         && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['content', 'updatedAt', 'isEdited'])
          && request.resource.data.content is string
          && request.resource.data.content.size() > 0
-         && request.resource.data.content.size() <= 2000
-         && request.resource.data.likeCount == resource.data.likeCount)
+         && request.resource.data.content.size() <= 2000)
+        // 2. Atomic like/unlike transaction verified against likes/{request.auth.uid}
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
             && request.resource.data.likeCount is int
             && request.resource.data.likeCount >= 0
@@ -73,12 +81,17 @@ service cloud.firestore {
                && exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
                && !existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)))
             ))
-        || request.resource.data.diff(resource.data).affectedKeys()
-           .hasOnly(['commentCount', 'isReported', 'reportReason', 'reportedAt', 'congratsCount', 'sameCount'])
+        // 3. Atomic commentCount increment/decrement by exactly 1
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['commentCount'])
+            && request.resource.data.commentCount is int
+            && request.resource.data.commentCount >= 0
+            && (request.resource.data.commentCount == resource.data.commentCount + 1
+                || request.resource.data.commentCount == resource.data.commentCount - 1))
       );
 
       allow delete: if isAuthenticated() && resource.data.authorId == request.auth.uid;
 
+      // Likes subcollection: one document per user UID
       match /likes/{userId} {
         allow read: if isAuthenticated();
         allow create: if isAuthenticated()
@@ -88,6 +101,7 @@ service cloud.firestore {
         allow update: if false;
       }
 
+      // Comments subcollection
       match /comments/{commentId} {
         allow read: if isAuthenticated();
 
@@ -100,13 +114,20 @@ service cloud.firestore {
                       && request.resource.data.isEdited == false;
 
         allow update: if isAuthenticated() && (
+          // Author editing own comment (cannot impersonate or alter replyCount)
           (resource.data.authorId == request.auth.uid
            && request.resource.data.authorId == request.auth.uid
+           && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['content', 'updatedAt', 'isEdited'])
            && request.resource.data.content is string
            && request.resource.data.content.size() > 0
            && request.resource.data.content.size() <= 1000)
-          || request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['replyCount'])
+          // Atomic replyCount increment/decrement by exactly 1
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replyCount'])
+              && request.resource.data.replyCount is int
+              && request.resource.data.replyCount >= 0
+              && (request.resource.data.replyCount == resource.data.replyCount + 1
+                  || request.resource.data.replyCount == resource.data.replyCount - 1))
         );
 
         allow delete: if isAuthenticated() && (
@@ -114,6 +135,7 @@ service cloud.firestore {
           || get(/databases/$(database)/documents/posts/$(postId)).data.authorId == request.auth.uid
         );
 
+        // Nested Replies subcollection
         match /replies/{replyId} {
           allow read: if isAuthenticated();
 
@@ -127,6 +149,8 @@ service cloud.firestore {
           allow update: if isAuthenticated()
                         && resource.data.authorId == request.auth.uid
                         && request.resource.data.authorId == request.auth.uid
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['content', 'updatedAt', 'isEdited'])
                         && request.resource.data.content is string
                         && request.resource.data.content.size() > 0
                         && request.resource.data.content.size() <= 1000;
@@ -141,24 +165,38 @@ service cloud.firestore {
     }
 
     // ==========================================
-    // JOURNAL ENTRIES — journal_entries/{userId}/...
+    // COMMUNITY REPORTS — PRIVATE PER REPORTER
     // ==========================================
-    // Only the authenticated user can read/write their own journal entries.
+    // Deterministic doc ID `{contentType}_{contentId}_{reporterUid}` prevents duplicate reports.
+    // Ordinary users cannot read other users' reports or modify submitted reports.
+    match /community_reports/{reportId} {
+      allow create: if isAuthenticated()
+                    && request.resource.data.reporterId == request.auth.uid
+                    && request.resource.data.contentType in ['post', 'comment', 'reply']
+                    && request.resource.data.contentId is string
+                    && request.resource.data.reason is string
+                    && request.resource.data.reason.size() > 0
+                    && request.resource.data.reason.size() <= 500
+                    && reportId == request.resource.data.contentType + '_' + request.resource.data.contentId + '_' + request.auth.uid;
+
+      allow read: if isAuthenticated() && resource.data.reporterId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // ==========================================
+    // LEGACY USER-SCOPED COLLECTIONS
+    // ==========================================
     match /journal_entries/{userId}/{document=**} {
       allow read, write: if isAuthenticated() && request.auth.uid == userId;
     }
 
-    // ==========================================
-    // PERSONAL CONTACTS — personal_contacts/{userId}/...
-    // ==========================================
     match /personal_contacts/{userId}/{document=**} {
       allow read, write: if isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Default fallback: other authenticated collections not covered above.
-    // Restricted to authenticated users only.
+    // Default deny for any unspecified collection
     match /{document=**} {
-      allow read, write: if isAuthenticated();
+      allow read, write: if false;
     }
   }
 }

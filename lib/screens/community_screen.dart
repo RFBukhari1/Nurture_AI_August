@@ -202,14 +202,17 @@ class _CommunityScreenState extends State<CommunityScreen> {
     showDialog(
       context: context,
       builder: (ctx) {
-        String title = "Community Guidelines";
+        String title = "Community Safety";
         String icon = "🛡️ ";
         if (result.isCrisisRelated) {
           title = "We are here for you 🕊️";
           icon = "❤️ ";
-        } else if (result.violationType == ModerationViolationType.identifyingPii) {
+        } else if (result.category == ModerationCategory.identifyingPii) {
           title = "Privacy Protection 🔒";
           icon = "🛡️ ";
+        } else if (result.needsReview) {
+          title = "A Quick Check";
+          icon = "💬 ";
         }
 
         return AlertDialog(
@@ -235,26 +238,28 @@ class _CommunityScreenState extends State<CommunityScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                result.reason ?? "Your post could not be published.",
+                result.reason ??
+                    "We couldn't publish this message right now. Please review and try again.",
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 13.5,
                   color: const Color(0xFF2C3E2D),
                   height: 1.4,
                 ),
               ),
-              if (result.flaggedWords.isNotEmpty) ...[
+              if (result.category == ModerationCategory.identifyingPii &&
+                  result.flaggedWords.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
                     color: const Color(0xFFDC6A73).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFDC6A73).withValues(alpha: 0.35)),
+                    border: Border.all(
+                      color: const Color(0xFFDC6A73).withValues(alpha: 0.35),
+                    ),
                   ),
                   child: Text(
-                    result.violationType == ModerationViolationType.identifyingPii
-                        ? "Detected personal details: ${result.flaggedWords.join(', ')}"
-                        : "Flagged terms: ${result.flaggedWords.join(', ')}",
+                    "Detected personal details: ${result.flaggedWords.join(', ')}",
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12.5,
                       fontWeight: FontWeight.bold,
@@ -267,9 +272,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
               Text(
                 result.isCrisisRelated
                     ? "If you or your baby are in danger or feeling overwhelmed, please know you are never alone. Professional, confidential support is available 24/7."
-                    : (result.violationType == ModerationViolationType.identifyingPii
-                        ? "To maintain absolute safety from social stigma and protect your confidentiality, The Village never displays phone numbers, emails, or personal identifiers."
-                        : "The Village is an emotionally safe space for all mothers. Please rephrase your thoughts to adhere to our supportive community guidelines."),
+                    : (result.category == ModerationCategory.identifyingPii
+                        ? "To protect your confidentiality, The Village never displays phone numbers, emails, or personal identifiers."
+                        : "You are always welcome to share difficult emotions and personal experiences here—we only step in when a message could harm or threaten someone else."),
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 12,
                   fontStyle: FontStyle.italic,
@@ -286,7 +291,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   Navigator.pop(ctx);
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const CrisisContactsScreen()),
+                    MaterialPageRoute(
+                      builder: (context) => const CrisisContactsScreen(),
+                    ),
                   );
                 },
                 child: Text(
@@ -305,7 +312,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
               ),
               onPressed: () => Navigator.pop(ctx),
               child: Text(
-                "Edit Post",
+                "Review Message",
                 style: GoogleFonts.plusJakartaSans(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -319,14 +326,30 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   void _showReportDialog(CommunityPost post) {
+    _showReportContentDialog(
+      contentType: 'post',
+      contentId: post.id,
+      postId: post.id,
+      label: 'Post',
+    );
+  }
+
+  void _showReportContentDialog({
+    required String contentType,
+    required String contentId,
+    required String postId,
+    String? commentId,
+    String? replyId,
+    required String label,
+  }) {
     final messenger = ScaffoldMessenger.of(context);
-    String selectedReason = "Harassment or disrespect";
+    String selectedReason = "Encouragement of self-harm";
     final reasons = [
+      "Encouragement of self-harm",
+      "Threats or coercion",
       "Harassment or disrespect",
       "Harmful or unsafe medical advice",
-      "Inappropriate or abusive language",
-      "Self-harm or crisis concern",
-      "Spam or unwanted advertising",
+      "Other harmful behavior",
     ];
 
     showDialog(
@@ -342,7 +365,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   const Text("🚩 ", style: TextStyle(fontSize: 20)),
                   Expanded(
                     child: Text(
-                      "Report Post",
+                      "Report $label",
                       style: GoogleFonts.plusJakartaSans(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
@@ -357,7 +380,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Help us protect The Village. Why are you reporting this post?",
+                    "Help us protect The Village. Why are you reporting this ${label.toLowerCase()}?",
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 13,
                       color: const Color(0xFF5A665E),
@@ -421,30 +444,50 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   ),
                   onPressed: () async {
                     Navigator.pop(ctx);
-                    await CommunityService.instance.reportPost(
-                      postId: post.id,
-                      reason: selectedReason,
-                    );
-                    if (mounted) {
-                      setState(() {});
-                    }
-                    messenger.showSnackBar(
-                      SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFF2C3E2D),
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        content: Text(
-                          "Post reported and hidden from your feed. Thank you for protecting our village 🌸",
-                          style: GoogleFonts.plusJakartaSans(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w500,
+                    try {
+                      final created = await CommunityService.instance.submitReport(
+                        contentType: contentType,
+                        contentId: contentId,
+                        postId: postId,
+                        commentId: commentId,
+                        replyId: replyId,
+                        reason: selectedReason,
+                      );
+                      if (mounted) {
+                        setState(() {});
+                      }
+                      messenger.showSnackBar(
+                        SnackBar(
+                          width: 340,
+                          backgroundColor: const Color(0xFF2C3E2D),
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          content: Text(
+                            created
+                                ? "$label reported for review. Thank you for protecting our village 🌸"
+                                : "You have already reported this ${label.toLowerCase()}.",
+                            style: GoogleFonts.plusJakartaSans(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
-                      ),
-                    );
+                      );
+                    } catch (e) {
+                      messenger.showSnackBar(
+                        SnackBar(
+                          width: 340,
+                          backgroundColor: const Color(0xFFDC6A73),
+                          behavior: SnackBarBehavior.floating,
+                          content: Text(
+                            "Could not submit report. Please try again.",
+                            style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                          ),
+                        ),
+                      );
+                    }
                   },
                   child: Text(
                     "Submit Report",
@@ -741,24 +784,43 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 final replyText = controller.text.trim();
                 if (replyText.isEmpty) return;
                 Navigator.pop(ctx);
-                final res = await CommunityService.instance.addReply(
-                  postId: post.id,
-                  commentId: comment.id,
-                  text: replyText,
-                );
-                if (!res.isApproved) {
-                  if (mounted) _showModerationWarningDialog(res);
-                  return;
-                }
-                if (mounted) {
-                  setState(() {});
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFF2C3E2D),
-                      content: Text("Reply posted! 🌸", style: GoogleFonts.plusJakartaSans(color: Colors.white)),
-                    ),
+                try {
+                  final res = await CommunityService.instance.addReply(
+                    postId: post.id,
+                    commentId: comment.id,
+                    text: replyText,
                   );
+                  if (!res.isApproved) {
+                    if (mounted) _showModerationWarningDialog(res);
+                    return;
+                  }
+                  if (mounted) {
+                    setState(() {});
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        width: 340,
+                        backgroundColor: const Color(0xFF2C3E2D),
+                        content: Text(
+                          "Reply posted! 🌸",
+                          style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                        ),
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        width: 340,
+                        backgroundColor: const Color(0xFFDC6A73),
+                        behavior: SnackBarBehavior.floating,
+                        content: Text(
+                          "Could not post reply. Please try again.",
+                          style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                        ),
+                      ),
+                    );
+                  }
                 }
               },
               child: Text("Reply", style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -1105,14 +1167,31 @@ class _CommunityScreenState extends State<CommunityScreen> {
                         final content = textController.text.trim();
                         if (content.isEmpty) return;
 
-                        final result = await CommunityService.instance.createPost(
-                          text: content,
-                          categoryTag: selectedTag,
-                        );
+                        try {
+                          final result = await CommunityService.instance.createPost(
+                            text: content,
+                            categoryTag: selectedTag,
+                          );
 
-                        if (!result.isApproved) {
+                          if (!result.isApproved) {
+                            if (context.mounted) {
+                              _showModerationWarningDialog(result);
+                            }
+                            return;
+                          }
+                        } catch (e) {
                           if (context.mounted) {
-                            _showModerationWarningDialog(result);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                width: 340,
+                                backgroundColor: const Color(0xFFDC6A73),
+                                behavior: SnackBarBehavior.floating,
+                                content: Text(
+                                  'Could not publish post to Community. Please try again.',
+                                  style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                                ),
+                              ),
+                            );
                           }
                           return;
                         }
@@ -2147,8 +2226,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                     ],
                                     const Spacer(),
                                     if (CommunityService.instance.currentUserId != null &&
-                                        CommunityService.instance.currentUserId!.isNotEmpty &&
-                                        CommunityService.instance.currentUserId == comment.authorId)
+                                        CommunityService.instance.currentUserId!.isNotEmpty)
                                       PopupMenuButton<String>(
                                         icon: const Icon(Icons.more_horiz_rounded, size: 14, color: Color(0xFF5A665E)),
                                         padding: EdgeInsets.zero,
@@ -2160,20 +2238,41 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                             _showEditCommentDialog(post, comment);
                                           } else if (val == 'delete') {
                                             _showDeleteCommentConfirmDialog(post, comment);
+                                          } else if (val == 'report') {
+                                            _showReportContentDialog(
+                                              contentType: 'comment',
+                                              contentId: comment.id,
+                                              postId: post.id,
+                                              commentId: comment.id,
+                                              label: 'Comment',
+                                            );
                                           }
                                         },
-                                        itemBuilder: (context) => [
-                                          PopupMenuItem(
-                                            value: 'edit',
-                                            height: 32,
-                                            child: Text("Edit", style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFF233B27))),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'delete',
-                                            height: 32,
-                                            child: Text("Delete", style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFFDC6A73))),
-                                          ),
-                                        ],
+                                        itemBuilder: (context) {
+                                          final isCommentAuthor =
+                                              CommunityService.instance.currentUserId == comment.authorId;
+                                          if (isCommentAuthor) {
+                                            return [
+                                              PopupMenuItem(
+                                                value: 'edit',
+                                                height: 32,
+                                                child: Text("Edit", style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFF233B27))),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'delete',
+                                                height: 32,
+                                                child: Text("Delete", style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFFDC6A73))),
+                                              ),
+                                            ];
+                                          }
+                                          return [
+                                            PopupMenuItem(
+                                              value: 'report',
+                                              height: 32,
+                                              child: Text("Report", style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFFDC6A73))),
+                                            ),
+                                          ];
+                                        },
                                       ),
                                   ],
                                 ),
@@ -2269,7 +2368,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                                             ),
                                                           ],
                                                           const Spacer(),
-                                                          if (isReplyAuthor)
+                                                          if (CommunityService.instance.currentUserId != null &&
+                                                              CommunityService.instance.currentUserId!.isNotEmpty)
                                                             PopupMenuButton<String>(
                                                               icon: const Icon(Icons.more_horiz_rounded, size: 12, color: Color(0xFF5A665E)),
                                                               padding: EdgeInsets.zero,
@@ -2281,20 +2381,37 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                                                   _showEditReplyDialog(post, comment, reply);
                                                                 } else if (val == 'delete') {
                                                                   _showDeleteReplyConfirmDialog(post, comment, reply);
+                                                                } else if (val == 'report') {
+                                                                  _showReportContentDialog(
+                                                                    contentType: 'reply',
+                                                                    contentId: reply.id,
+                                                                    postId: post.id,
+                                                                    commentId: comment.id,
+                                                                    replyId: reply.id,
+                                                                    label: 'Reply',
+                                                                  );
                                                                 }
                                                               },
-                                                              itemBuilder: (context) => [
-                                                                PopupMenuItem(
-                                                                  value: 'edit',
-                                                                  height: 28,
-                                                                  child: Text("Edit", style: GoogleFonts.plusJakartaSans(fontSize: 11, color: const Color(0xFF233B27))),
-                                                                ),
-                                                                PopupMenuItem(
-                                                                  value: 'delete',
-                                                                  height: 28,
-                                                                  child: Text("Delete", style: GoogleFonts.plusJakartaSans(fontSize: 11, color: const Color(0xFFDC6A73))),
-                                                                ),
-                                                              ],
+                                                              itemBuilder: (context) => isReplyAuthor
+                                                                  ? [
+                                                                      PopupMenuItem(
+                                                                        value: 'edit',
+                                                                        height: 28,
+                                                                        child: Text("Edit", style: GoogleFonts.plusJakartaSans(fontSize: 11, color: const Color(0xFF233B27))),
+                                                                      ),
+                                                                      PopupMenuItem(
+                                                                        value: 'delete',
+                                                                        height: 28,
+                                                                        child: Text("Delete", style: GoogleFonts.plusJakartaSans(fontSize: 11, color: const Color(0xFFDC6A73))),
+                                                                      ),
+                                                                    ]
+                                                                  : [
+                                                                      PopupMenuItem(
+                                                                        value: 'report',
+                                                                        height: 28,
+                                                                        child: Text("Report", style: GoogleFonts.plusJakartaSans(fontSize: 11, color: const Color(0xFFDC6A73))),
+                                                                      ),
+                                                                    ],
                                                             ),
                                                         ],
                                                       ),
@@ -2377,14 +2494,31 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       final commentText = controller.text.trim();
                       if (commentText.isEmpty) return;
 
-                      final res = await CommunityService.instance.addComment(
-                        postId: post.id,
-                        text: commentText,
-                      );
+                      try {
+                        final res = await CommunityService.instance.addComment(
+                          postId: post.id,
+                          text: commentText,
+                        );
 
-                      if (!res.isApproved) {
+                        if (!res.isApproved) {
+                          if (context.mounted) {
+                            _showModerationWarningDialog(res);
+                          }
+                          return;
+                        }
+                      } catch (e) {
                         if (context.mounted) {
-                          _showModerationWarningDialog(res);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              width: 340,
+                              backgroundColor: const Color(0xFFDC6A73),
+                              behavior: SnackBarBehavior.floating,
+                              content: Text(
+                                'Could not post comment. Please try again.',
+                                style: GoogleFonts.plusJakartaSans(color: Colors.white),
+                              ),
+                            ),
+                          );
                         }
                         return;
                       }

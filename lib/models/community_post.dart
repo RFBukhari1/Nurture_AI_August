@@ -27,6 +27,7 @@ class CommunityPost {
   bool isEdited;
   bool isLiked;
   bool isReported;
+  final Set<String> likedByUids;
   final List<CommunityComment> comments;
   bool isCommentsExpanded;
 
@@ -44,6 +45,7 @@ class CommunityPost {
     this.isEdited = false,
     this.isLiked = false,
     this.isReported = false,
+    Set<String>? likedByUids,
     List<CommunityComment>? comments,
     this.isCommentsExpanded = false,
     // Backwards-compatibility for UI seed data
@@ -54,7 +56,8 @@ class CommunityPost {
     bool? isCongratulated,
     bool? isSame,
     String? text,
-  })  : comments = comments != null ? List<CommunityComment>.from(comments) : <CommunityComment>[] {
+  })  : likedByUids = likedByUids != null ? Set<String>.from(likedByUids) : <String>{},
+        comments = comments != null ? List<CommunityComment>.from(comments) : <CommunityComment>[] {
     if (supportCount != null && likeCount == 0) {
       likeCount = supportCount;
     }
@@ -106,6 +109,7 @@ class CommunityPost {
   factory CommunityPost.fromFirestore(
     DocumentSnapshot doc, {
     bool isLikedByMe = false,
+    Set<String>? likedByUids,
     List<CommunityComment>? loadedComments,
   }) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
@@ -137,6 +141,7 @@ class CommunityPost {
       isEdited: data['isEdited'] as bool? ?? false,
       isLiked: isLikedByMe,
       isReported: data['isReported'] as bool? ?? false,
+      likedByUids: likedByUids,
       comments: loadedComments,
     );
   }
@@ -158,6 +163,7 @@ class CommunityPost {
       'isEdited': isEdited,
       'isLiked': isLiked,
       'isReported': isReported,
+      'likedByUids': likedByUids.toList(),
       'supportCount': likeCount,
       'congratsCount': congratsCount,
       'sameCount': sameCount,
@@ -168,7 +174,7 @@ class CommunityPost {
     };
   }
 
-  factory CommunityPost.fromMap(Map<String, dynamic> map) {
+  factory CommunityPost.fromMap(Map<String, dynamic> map, {String? currentUid}) {
     DateTime parseTime(dynamic val) {
       if (val is Timestamp) return val.toDate();
       if (val is String) return DateTime.tryParse(val) ?? DateTime.now();
@@ -182,6 +188,13 @@ class CommunityPost {
     final rawCommentCount = (map['commentCount'] as num?)?.toInt() ??
         ((map['comments'] as List<dynamic>?)?.length ?? 0);
     final cCount = rawCommentCount < 0 ? 0 : rawCommentCount;
+    final likedSet = (map['likedByUids'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .toSet() ??
+        <String>{};
+    final resolvedIsLiked = (currentUid != null && currentUid.isNotEmpty)
+        ? likedSet.contains(currentUid)
+        : (map['isLiked'] as bool? ?? (map['isSupported'] as bool? ?? false));
 
     return CommunityPost(
       id: map['postId'] as String? ?? (map['id'] as String? ?? ''),
@@ -195,8 +208,9 @@ class CommunityPost {
       likeCount: lCount,
       commentCount: cCount,
       isEdited: map['isEdited'] as bool? ?? false,
-      isLiked: map['isLiked'] as bool? ?? (map['isSupported'] as bool? ?? false),
+      isLiked: resolvedIsLiked,
       isReported: map['isReported'] as bool? ?? false,
+      likedByUids: likedSet,
       comments: (map['comments'] as List<dynamic>?)
               ?.map((item) => CommunityComment.fromMap(Map<String, dynamic>.from(item as Map)))
               .toList() ??
@@ -219,6 +233,7 @@ class CommunityPost {
     bool? isEdited,
     bool? isLiked,
     bool? isReported,
+    Set<String>? likedByUids,
     List<CommunityComment>? comments,
     bool? isCommentsExpanded,
   }) {
@@ -236,6 +251,7 @@ class CommunityPost {
       isEdited: isEdited ?? this.isEdited,
       isLiked: isLiked ?? this.isLiked,
       isReported: isReported ?? this.isReported,
+      likedByUids: likedByUids ?? this.likedByUids,
       comments: comments ?? this.comments,
       isCommentsExpanded: isCommentsExpanded ?? this.isCommentsExpanded,
     );

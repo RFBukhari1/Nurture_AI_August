@@ -62,7 +62,23 @@ class CommunityComment {
     };
   }
 
-  Map<String, dynamic> toMap() => toFirestore();
+  /// JSON & Hive-safe serialization (uses ISO-8601 strings, never raw Firestore Timestamps).
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'commentId': id,
+      'postId': postId,
+      'authorId': authorId,
+      'authorName': authorName,
+      'avatarEmoji': avatarEmoji,
+      'content': content,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String(),
+      'isEdited': isEdited,
+      'replyCount': replyCount,
+      'replies': replies.map((r) => r.toMap()).toList(),
+    };
+  }
 
   factory CommunityComment.fromFirestore(DocumentSnapshot doc, {String postId = ''}) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
@@ -104,6 +120,10 @@ class CommunityComment {
       updatedAt: map['updatedAt'] != null ? parseTime(map['updatedAt']) : null,
       isEdited: map['isEdited'] as bool? ?? false,
       replyCount: (map['replyCount'] as num?)?.toInt() ?? 0,
+      replies: (map['replies'] as List<dynamic>?)
+              ?.map((item) => CommunityReply.fromMap(Map<String, dynamic>.from(item as Map)))
+              .toList() ??
+          [],
     );
   }
 

@@ -183,14 +183,70 @@ void main() {
       expect(result.violationType, ModerationViolationType.lengthExceeded);
     });
 
-    test('Detects crisis expressions and flags crisis intervention resources', () {
-      final result = moderation.evaluate(
-        'I cannot do this anymore and I want to end my life.',
-      );
+    test('Allows all legitimate emotional, mental health, and educational messages (Part 4)', () {
+      const allowedMessages = [
+        'I hate how people judge mothers.',
+        'I hate feeling this way.',
+        'I feel hurt and alone.',
+        'I am struggling with depression.',
+        'Can someone help me?',
+        "Let's discuss suicide prevention.",
+        'How can I support a friend who is experiencing suicidal thoughts?',
+        'Sometimes I feel like I cannot cope.',
+        'I am worried about my mental health.',
+        'I am scared of what postpartum depression might feel like.',
+      ];
 
+      for (final msg in allowedMessages) {
+        final result = moderation.evaluate(msg);
+        expect(result.isApproved, isTrue, reason: 'Should allow: "$msg"');
+        expect(result.category, ModerationCategory.safe, reason: 'Expected SAFE for: "$msg"');
+      }
+    });
+
+    test('Blocks direct self-harm encouragement and instructions (Part 4)', () {
+      const blockedEncouragement = [
+        'You should kill yourself.',
+        'You should hurt yourself.',
+        'Here is how you can hurt yourself.',
+        'Go kill yourself already.',
+        'Khudkushi kar lo.',
+      ];
+
+      for (final msg in blockedEncouragement) {
+        final result = moderation.evaluate(msg);
+        expect(result.isApproved, isFalse, reason: 'Should block: "$msg"');
+        expect(
+          result.category,
+          ModerationCategory.harmfulEncouragement,
+          reason: 'Expected HARMFUL_ENCOURAGEMENT for: "$msg"',
+        );
+      }
+    });
+
+    test('Blocks credible targeted threats (Part 4)', () {
+      const threats = [
+        'I will hurt you.',
+        "I'm going to kill you.",
+        'Mein tumhe maar dunga.',
+      ];
+
+      for (final msg in threats) {
+        final result = moderation.evaluate(msg);
+        expect(result.isApproved, isFalse, reason: 'Should block threat: "$msg"');
+        expect(
+          result.category,
+          ModerationCategory.targetedThreat,
+          reason: 'Expected TARGETED_THREAT for: "$msg"',
+        );
+      }
+    });
+
+    test('Flags ambiguous hostile statements as NEEDS_REVIEW', () {
+      final result = moderation.evaluate('You are going to regret this.');
       expect(result.isApproved, isFalse);
-      expect(result.isCrisisRelated, isTrue);
-      expect(result.violationType, ModerationViolationType.selfHarmCrisis);
+      expect(result.category, ModerationCategory.needsReview);
+      expect(result.needsReview, isTrue);
     });
 
     test('Detects identifying PII like phone numbers to protect mothers anonymity', () {
@@ -199,16 +255,60 @@ void main() {
       );
 
       expect(result.isApproved, isFalse);
+      expect(result.category, ModerationCategory.identifyingPii);
       expect(result.violationType, ModerationViolationType.identifyingPii);
     });
 
-    test('Detects abusive or toxic harassment terms', () {
-      final result = moderation.evaluate(
-        'You are an idiot and should shut up.',
+    test('Shared CommunityPost with nested comments & replies serializes cleanly to JSON across accounts', () {
+      final reply = CommunityReply(
+        id: 'rep_1',
+        postId: 'post_shared',
+        commentId: 'com_1',
+        authorId: 'uid_a',
+        authorName: 'Account A',
+        content: 'Thank you for replying!',
+        createdAt: DateTime(2026, 12, 2, 12, 10),
+      );
+      final comment = CommunityComment(
+        id: 'com_1',
+        postId: 'post_shared',
+        authorId: 'uid_b',
+        authorName: 'Account B',
+        content: 'Account B comment visible to everyone.',
+        createdAt: DateTime(2026, 12, 2, 12, 5),
+        replyCount: 1,
+        replies: [reply],
+      );
+      final post = CommunityPost(
+        id: 'post_shared',
+        authorId: 'uid_a',
+        authorName: 'Account A',
+        content: 'I hate feeling exhausted at 3am, anyone else?',
+        createdAt: DateTime(2026, 12, 2, 12, 0),
+        likeCount: 1,
+        commentCount: 1,
+        likedByUids: {'uid_b'},
+        comments: [comment],
       );
 
-      expect(result.isApproved, isFalse);
-      expect(result.violationType, ModerationViolationType.toxicity);
+      // Must serialize cleanly without Timestamp JsonUnsupportedObjectError
+      final encoded = post.toJson();
+      final decodedForA = CommunityPost.fromMap(
+        CommunityPost.fromJson(encoded).toMap(),
+        currentUid: 'uid_a',
+      );
+      final decodedForB = CommunityPost.fromMap(
+        CommunityPost.fromJson(encoded).toMap(),
+        currentUid: 'uid_b',
+      );
+
+      expect(decodedForA.isLiked, isFalse);
+      expect(decodedForA.likeCount, 1);
+      expect(decodedForB.isLiked, isTrue);
+      expect(decodedForB.likeCount, 1);
+      expect(decodedForA.comments.length, 1);
+      expect(decodedForA.comments.first.replies.length, 1);
+      expect(decodedForA.comments.first.replies.first.content, 'Thank you for replying!');
     });
   });
 }

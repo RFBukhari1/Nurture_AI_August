@@ -106,6 +106,10 @@ class LocalStorageService {
   static const String boxInitialQuestionnaire = 'initial_questionnaire';
   static const String boxSyncMetadata = 'sync_metadata';
 
+  // Globally shared Community Hive boxes (NOT scoped by UID, never cleared on logout)
+  static const String boxSharedCommunityPosts = 'shared_community_posts';
+  static const String boxSharedCommunitySync = 'shared_community_sync';
+
   // In-memory cache of currently open Hive boxes to avoid reopening
   final Map<String, Box<dynamic>> _openBoxes = {};
 
@@ -1081,5 +1085,90 @@ class LocalStorageService {
     }
 
     return syncedCount;
+  }
+
+  // ===========================================================================
+  // 11. GLOBALLY SHARED COMMUNITY CACHE & OFFLINE SYNC QUEUE (UNSCOPED BY UID)
+  // ===========================================================================
+
+  Future<Box<dynamic>?> _openSharedBox(String boxName) async {
+    if (!_isInitialized) {
+      await initialize();
+    }
+    try {
+      if (_openBoxes.containsKey(boxName) && _openBoxes[boxName]!.isOpen) {
+        return _openBoxes[boxName]!;
+      }
+      if (Hive.isBoxOpen(boxName)) {
+        final existing = Hive.box<dynamic>(boxName);
+        _openBoxes[boxName] = existing;
+        return existing;
+      }
+      final box = await Hive.openBox<dynamic>(boxName);
+      _openBoxes[boxName] = box;
+      return box;
+    } catch (e) {
+      debugPrint('[LocalStorageService] Could not open shared box $boxName: $e');
+      return null;
+    }
+  }
+
+  /// Saves globally shared Community posts (as JSON-safe maps) to the shared Hive box.
+  /// Never scoped by UID and never wiped on user sign-out.
+  Future<void> saveSharedCommunityPosts(List<Map<String, dynamic>> posts) async {
+    final box = await _openSharedBox(boxSharedCommunityPosts);
+    if (box == null) return;
+    await box.put('posts_list', posts);
+    await box.put('updated_at', DateTime.now().toIso8601String());
+  }
+
+  /// Reads globally shared Community posts from the shared Hive box.
+  Future<List<Map<String, dynamic>>> getSharedCommunityPosts() async {
+    final box = await _openSharedBox(boxSharedCommunityPosts);
+    if (box == null) return [];
+    final raw = box.get('posts_list');
+    if (raw is List) {
+      return raw
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .toList();
+    }
+    return [];
+  }
+
+  /// Queues a pending offline Community operation (post/comment/reply/like) keyed by [opId]
+  /// so duplicates are prevented when reconnecting.
+  Future<void> queueCommunityPendingSync(
+    String opId,
+    Map<String, dynamic> operation,
+  ) async {
+    final box = await _openSharedBox(boxSharedCommunitySync);
+    if (box == null) return;
+    await box.put(opId, operation);
+  }
+
+  /// Returns all pending offline Community operations in chronological order.
+  Future<List<Map<String, dynamic>>> getCommunityPendingSyncItems() async {
+    final box = await _openSharedBox(boxSharedCommunitySync);
+    if (box == null) return [];
+    final items = <Map<String, dynamic>>[];
+    for (final key in box.keys) {
+      final raw = box.get(key);
+      if (raw is Map) {
+        final map = Map<String, dynamic>.from(raw);
+        map['opId'] = key.toString();
+        items.add(map);
+      }
+    }
+    items.sort((a, b) =>
+        (a['createdAt'] as String? ?? '').compareTo(b['createdAt'] as String? ?? ''));
+    return items;
+  }
+
+  /// Removes a completed Community pending sync operation.
+  Future<void> removeCommunityPendingSync(String opId) async {
+    final box = await _openSharedBox(boxSharedCommunitySync);
+    if (box == null) return;
+    await box.delete(opId);
   }
 }
