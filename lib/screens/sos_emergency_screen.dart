@@ -846,35 +846,6 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
-
-                                  // Action button
-                                  ElevatedButton(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: primaryColor,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                      elevation: 2,
-                                      shadowColor: Colors.black.withValues(alpha: 0.2),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                    ),
-                                    onPressed: () => _triggerContactAction(item),
-                                    child: Text(
-                                      item.isSms ? (isUrdu ? "میسج" : "SMS") : (isUrdu ? "کال" : "Call"),
-                                      style: isUrdu
-                                          ? GoogleFonts.notoNastaliqUrdu(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w800,
-                                              height: 1.3,
-                                            )
-                                          : GoogleFonts.plusJakartaSans(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                    ),
-                                  ),
                                 ],
                               ),
                             );

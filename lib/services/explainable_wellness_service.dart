@@ -10,6 +10,7 @@ import 'baby_growth_service.dart';
 import 'hybrid_sentiment_service.dart';
 import 'journal_service.dart';
 import 'local_storage_service.dart';
+import 'medicine_service.dart';
 import 'postpartum_neural_model.dart';
 
 /// Represents one explainable factor's counterfactual attribution from the MLP neural network.
@@ -192,6 +193,8 @@ class ExplainableWellnessService {
     int nightFeeds72h = 0;
     int totalFeeds72h = 0;
     double? loggedSleepHours;
+    int hydrationGlasses = 0;
+    int medicinesTakenToday = 0;
 
     try {
       final allSessions = await BabyGrowthService.instance.getFeedingSessions();
@@ -215,6 +218,10 @@ class ExplainableWellnessService {
           "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
       final uidSuffix = uid ?? 'guest';
       loggedSleepHours = prefs.getDouble('nurture_sleep_${todayStr}_$uidSuffix');
+      hydrationGlasses = prefs.getInt('nurture_hydration_${todayStr}_$uidSuffix') ?? 0;
+
+      final medHistory = await MedicineService.instance.getHistoryForDate(todayStr);
+      medicinesTakenToday = medHistory.where((h) => h.isTaken).length;
     } catch (_) {}
 
     final bool hasCareData = totalFeeds72h > 0 || loggedSleepHours != null;
@@ -267,7 +274,7 @@ class ExplainableWellnessService {
     double mlpProb = PostpartumNeuralModel.instance.predictRiskProbability(features);
 
     // -------------------------------------------------------------------------
-    // 6. BAYESIAN LOG-ODDS TRAJECTORY UPDATE & CONFIDENCE QUANTIFICATION
+    // 6. BAYESIAN LOG-ODDS TRAJECTORY & SELF-CARE PROTECTIVE UPDATE
     // -------------------------------------------------------------------------
     final clampedP = mlpProb.clamp(0.02, 0.98);
     double logOdds = math.log(clampedP / (1.0 - clampedP));
@@ -275,6 +282,15 @@ class ExplainableWellnessService {
       logOdds += 0.45; // Rising clinical distress trajectory
     } else if (epdsSlope <= -3.0) {
       logOdds -= 0.35; // Improving recovery trajectory
+    }
+    // Protective self-care signals: hydration & taking scheduled medicines reduce strain
+    if (hydrationGlasses >= 6) {
+      logOdds -= 0.22;
+    } else if (hydrationGlasses >= 3) {
+      logOdds -= 0.10;
+    }
+    if (medicinesTakenToday > 0) {
+      logOdds -= 0.18;
     }
     double posteriorRisk = 1.0 / (1.0 + math.exp(-logOdds));
 

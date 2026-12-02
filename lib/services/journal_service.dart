@@ -114,15 +114,33 @@ class JournalService {
   }
 
   Future<void> saveEntry(JournalEntry entry) async {
+    final entryId = entry.id ??
+        'j_${DateTime.now().microsecondsSinceEpoch}_${entry.content.hashCode.abs()}';
+    final normalizedEntry = JournalEntry(
+      id: entryId,
+      dateStr: entry.dateStr,
+      content: entry.content,
+      leafAsset: entry.leafAsset,
+      mood: entry.mood,
+      createdAt: entry.createdAt,
+    );
+
+    // Prevent duplicate entries with the same id or identical content/timestamp
+    _memoryEntries.removeWhere((e) =>
+        (e.id != null && e.id == entryId) ||
+        (e.content == normalizedEntry.content &&
+            e.createdAt.difference(normalizedEntry.createdAt).inSeconds.abs() < 2 &&
+            e.mood == normalizedEntry.mood));
+
     // 1. Immediately store in-memory so UI updates instantly
-    _memoryEntries.add(entry);
+    _memoryEntries.add(normalizedEntry);
     _isLoaded = true;
     _entriesController.add(List.unmodifiable(_memoryEntries));
 
     // 2. Persist to SharedPreferences (survives screen navigation, page refresh, app restart)
     await _saveToPrefs();
 
-    // 3. Sync to Firestore in background
+    // 3. Sync to Firestore using deterministic doc ID so duplicates cannot happen
     try {
       final user = _auth?.currentUser;
       if (user != null && _firestore != null) {
@@ -130,8 +148,9 @@ class JournalService {
             .collection('users')
             .doc(user.uid)
             .collection('journal_entries')
-            .add({
-              ...entry.toMap(),
+            .doc(entryId)
+            .set({
+              ...normalizedEntry.toMap(),
               'createdAt': FieldValue.serverTimestamp(),
             });
       }

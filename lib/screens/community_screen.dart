@@ -1167,6 +1167,18 @@ class _CommunityScreenState extends State<CommunityScreen> {
                         final content = textController.text.trim();
                         if (content.isEmpty) return;
 
+                        // Check moderation synchronously before dismissing the sheet
+                        final preCheck = CommunityModerationService.instance
+                            .evaluate(content, maxLength: 2000);
+                        if (!preCheck.isApproved) {
+                          _showModerationWarningDialog(preCheck);
+                          return;
+                        }
+
+                        // Close the popup sheet immediately once content passes moderation
+                        final messenger = ScaffoldMessenger.of(this.context);
+                        Navigator.of(context).pop();
+
                         try {
                           final result = await CommunityService.instance.createPost(
                             text: content,
@@ -1174,49 +1186,53 @@ class _CommunityScreenState extends State<CommunityScreen> {
                           );
 
                           if (!result.isApproved) {
-                            if (context.mounted) {
+                            if (mounted) {
                               _showModerationWarningDialog(result);
                             }
                             return;
                           }
+                          if (mounted) setState(() {});
                         } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                width: 340,
-                                backgroundColor: const Color(0xFFDC6A73),
-                                behavior: SnackBarBehavior.floating,
-                                content: Text(
-                                  'Could not publish post to Community. Please try again.',
-                                  style: GoogleFonts.plusJakartaSans(color: Colors.white),
-                                ),
-                              ),
-                            );
-                          }
-                          return;
-                        }
-
-                        if (context.mounted) {
-                          Navigator.pop(context);
-                          setState(() {});
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          messenger.showSnackBar(
                             SnackBar(
-        width: 340,
-        backgroundColor: const Color(0xFF2C3E2D),
+                              width: 340,
+                              backgroundColor: const Color(0xFFDC6A73),
                               behavior: SnackBarBehavior.floating,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
                               content: Text(
-                                "Your post has been shared anonymously to The Village! 🌸",
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                                'Could not publish post to Community. Please try again.',
+                                style: GoogleFonts.plusJakartaSans(color: Colors.white),
                               ),
                             ),
                           );
+                          return;
                         }
+
+                        messenger.showSnackBar(
+                          SnackBar(
+                            width: 340,
+                            backgroundColor: const Color(0xFF2C3E2D),
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            content: Text(
+                              isUrdu
+                                  ? "آپ کی پوسٹ شیئر کر دی گئی ہے! 🌸"
+                                  : "Your post has been shared to The Village! 🌸",
+                              style: isUrdu
+                                  ? GoogleFonts.notoNastaliqUrdu(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 11.5,
+                                      height: 1.3,
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                            ),
+                          ),
+                        );
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFE07A7F), // Nurture pink/coral color

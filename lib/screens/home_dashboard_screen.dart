@@ -12,11 +12,15 @@ import 'baby_growth_screen.dart';
 import 'community_screen.dart';
 import 'journal_screen.dart';
 import 'sos_emergency_screen.dart';
+import '../models/activity.dart';
 import '../models/baby_tracking_models.dart';
 import '../models/epds_assessment.dart';
 import '../models/medicine_model.dart';
+import '../repositories/activity_repository.dart';
 import '../repositories/epds_repository.dart';
+import '../services/activity_recommendation_service.dart';
 import '../services/baby_growth_service.dart';
+import '../services/epds_service.dart';
 import '../services/medicine_service.dart';
 import '../services/progress_pdf_service.dart';
 import '../widgets/language_toggle_pill.dart';
@@ -67,6 +71,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   List<_ScheduledDoseCandidate> _todayDoses = [];
   BabyGrowthRecord? _latestGrowthRecord;
   FeedingSession? _latestFeedingSession;
+  RecommendedActivity? _topRecommendedActivity;
   Timer? _clockTimer;
 
   int? _parseTimeToMinutes(String raw) {
@@ -105,11 +110,23 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     _loadLatestEpds();
     _loadUpcomingMedication();
     _loadBabyVitals();
+    _loadRecommendedActivity();
     _clockTimer = Timer.periodic(const Duration(seconds: 15), (_) {
       if (mounted) {
         _loadUpcomingMedication();
       }
     });
+  }
+
+  Future<void> _loadRecommendedActivity() async {
+    try {
+      final result = await ActivityRecommendationService().getRecommendations();
+      if (mounted && result.topRecommendations.isNotEmpty) {
+        setState(() {
+          _topRecommendedActivity = result.topRecommendations.first;
+        });
+      }
+    } catch (_) {}
   }
 
   @override
@@ -254,8 +271,26 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   Future<void> _loadLatestEpds() async {
     try {
       final repo = LocalEpdsRepository();
-      final latest = await repo.getLatestAssessment();
-      final history = await repo.getAssessmentHistory();
+      List<EpdsAssessment> history = [];
+
+      // Fetch authoritative history from Firestore first so cross-device logins work seamlessly
+      try {
+        history = await EpdsService.instance.getAssessmentHistory();
+        for (final item in history) {
+          await repo.saveAssessment(item);
+        }
+      } catch (firestoreError) {
+        debugPrint('[HomeDashboard] Firestore EPDS fetch: $firestoreError');
+      }
+
+      if (history.isEmpty) {
+        history = await repo.getAssessmentHistory();
+      }
+
+      final latest = history.isNotEmpty
+          ? history.first
+          : await repo.getLatestAssessment();
+
       if (mounted) {
         setState(() {
           _latestEpdsAssessment = latest;
@@ -1876,9 +1911,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              isUrdu
-                  ? "5 منٹ کی پرسکون سانس کی مشق آزمائیں۔"
-                  : "Try a 5-minute breathing exercise.",
+              _topRecommendedActivity != null
+                  ? (_topRecommendedActivity!.activity.localizedTitle(isUrdu))
+                  : (isUrdu
+                      ? "5 منٹ کی پرسکون سانس کی مشق آزمائیں۔"
+                      : "Try a 5-minute breathing exercise."),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: isUrdu
                   ? GoogleFonts.notoNastaliqUrdu(
                       fontSize: 11,
@@ -1894,10 +1933,32 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             ),
             const SizedBox(height: 14),
             GestureDetector(
-              onTap: () {
+              onTap: () async {
+                final nextDone = !_isToolkitDone;
                 setState(() {
-                  _isToolkitDone = !_isToolkitDone;
+                  _isToolkitDone = nextDone;
                 });
+                final activeRec = _topRecommendedActivity;
+                if (nextDone && activeRec != null) {
+                  try {
+                    final now = DateTime.now();
+                    await LocalActivityRepository().recordCompletion(
+                      ActivityCompletion(
+                        completionId: 'comp_${now.millisecondsSinceEpoch}',
+                        activityId: activeRec.activity.id,
+                        startedAt: now,
+                        completedAt: now,
+                        durationSeconds: activeRec.activity.estimatedMinutes * 60,
+                        feedback: 'yes',
+                        createdAt: now,
+                      ),
+                    );
+                  } catch (_) {}
+                }
+                if (!context.mounted) return;
+                final doneLabel = activeRec != null
+                    ? activeRec.activity.localizedTitle(isUrdu)
+                    : (isUrdu ? "پرسکون سانس کی مشق" : "Mindful breathing");
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     width: 340,
@@ -1907,10 +1968,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     content: Text(
-                      _isToolkitDone
+                      nextDone
                           ? (isUrdu
-                                ? "پرسکون سانس کی مشق مکمل! 🌸"
-                                : "Mindful breathing completed! 🌸")
+                                ? "$doneLabel مکمل! 🌸"
+                                : "$doneLabel completed! 🌸")
                           : (isUrdu
                                 ? "سرگرمی منسوخ کر دی گئی۔"
                                 : "Activity marked as uncompleted."),

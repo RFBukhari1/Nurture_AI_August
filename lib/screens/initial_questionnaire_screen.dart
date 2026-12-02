@@ -2173,47 +2173,78 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 72,
-            height: 72,
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
             decoration: BoxDecoration(
-              color: const Color(0xFFE07A7F).withValues(alpha: 0.16),
-              shape: BoxShape.circle,
+              color: const Color(0xFFFAF6EE).withValues(alpha: 0.88),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.85),
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
-            child: const Center(
-              child: Icon(Icons.support_agent_rounded, color: Color(0xFFDC6A73), size: 36),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE07A7F).withValues(alpha: 0.16),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.support_agent_rounded,
+                      color: Color(0xFFDC6A73),
+                      size: 34,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  "you are not alone. 🤍",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.cormorantGaramond(
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFFA61E29),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "آپ اکیلی نہیں ہیں، ہم آپ کے ساتھ ہیں۔",
+                  textDirection: TextDirection.rtl,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.notoNastaliqUrdu(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF8A1F28),
+                    height: 1.75,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  "Please reach out to these free, confidential, 24/7 helplines right away. Talking to someone can bring light in the darkest moments.",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF1F2B22),
+                    height: 1.5,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            "you are not alone. 🤍",
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFFB32631),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            "آپ اکیلی نہیں ہیں، ہم آپ کے ساتھ ہیں۔",
-            textDirection: TextDirection.rtl,
-            style: GoogleFonts.notoNastaliqUrdu(
-              fontSize: 15.5,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF8F2830),
-              height: 1.75,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            "Please reach out to these free, confidential, 24/7 helplines right away. Talking to someone can bring light in the darkest moments.",
-            textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
-              color: const Color(0xFF3A433C),
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
 
           // Helpline 1
           _buildHelplineWidget(
@@ -2229,42 +2260,9 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
             urduName: "988 ایمرجنسی سپورٹ ہیلپ لائن",
             number: "Call or Text 988",
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
 
-          // Emergency Buttons
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    // Simulate phone call action
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-        width: 340,
-        content: Text("Simulating Call Hotline to 988...", style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
-                        backgroundColor: const Color(0xFF2C3E2D),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.phone_rounded, color: Colors.white),
-                  label: Text(
-                    "Call 988 Now",
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFDC6A73),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
+          // Support Action Buttons
           Row(
             children: [
               Expanded(
@@ -2303,8 +2301,8 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                     );
                   },
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: const Color(0xFFF0E3CC).withValues(alpha: 0.75),
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.72), width: 1.5),
+                    backgroundColor: const Color(0xFFFAF6EE).withValues(alpha: 0.92),
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.90), width: 1.5),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   ),
@@ -2313,7 +2311,7 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF3A433C),
+                      color: const Color(0xFF1F2B22),
                     ),
                   ),
                 ),
@@ -2331,32 +2329,44 @@ class _InitialQuestionnaireScreenState extends State<InitialQuestionnaireScreen>
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
           colors: [
-            const Color(0xFFF0E3CC).withValues(alpha: 0.94),
-            const Color(0xFFFAF3E6).withValues(alpha: 0.82),
-            const Color(0xFFFAF6EE).withValues(alpha: 0.30),
+            const Color(0xFFFAF6EE).withValues(alpha: 0.92),
+            const Color(0xFFF6EFE2).withValues(alpha: 0.88),
           ],
-          stops: const [0.0, 0.65, 1.0],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.72), width: 1.1),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(name, style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2C302E))),
-          const SizedBox(height: 2),
+          Text(
+            name,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 14.5,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF1F2B22),
+            ),
+          ),
+          const SizedBox(height: 4),
           Align(
             alignment: Alignment.centerRight,
             child: Text(
               urduName,
               textDirection: TextDirection.rtl,
               style: GoogleFonts.notoNastaliqUrdu(
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFF3A433C),
+                color: const Color(0xFF233B27),
                 height: 1.75,
               ),
             ),

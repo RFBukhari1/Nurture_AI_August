@@ -31,8 +31,14 @@ class _JournalScreenState extends State<JournalScreen> {
     Point(0.677, 0.525), // 12. IR (2)
   ];
 
+  static const int _leavesPerTree = 12;
+
   List<JournalEntry> _entries = [];
   StreamSubscription<List<JournalEntry>>? _journalSub;
+  final PageController _treePageController = PageController();
+  int _currentTreeIndex = 0;
+
+  int get _treeCount => (_entries.length ~/ _leavesPerTree) + 1;
 
   @override
   void initState() {
@@ -43,7 +49,24 @@ class _JournalScreenState extends State<JournalScreen> {
   @override
   void dispose() {
     _journalSub?.cancel();
+    _treePageController.dispose();
     super.dispose();
+  }
+
+  void _jumpToLatestTreeIfNeeded({bool animate = false}) {
+    final targetPage = (_treeCount - 1).clamp(0, _treeCount - 1);
+    if (_treePageController.hasClients) {
+      if (animate) {
+        _treePageController.animateToPage(
+          targetPage,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+        );
+      } else {
+        _treePageController.jumpToPage(targetPage);
+      }
+    }
+    _currentTreeIndex = targetPage;
   }
 
   Future<void> _loadEntries() async {
@@ -52,11 +75,17 @@ class _JournalScreenState extends State<JournalScreen> {
       setState(() {
         _entries = List.from(loaded);
       });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _jumpToLatestTreeIfNeeded();
+      });
     }
     _journalSub = JournalService.instance.entriesStream.listen((updated) {
       if (mounted) {
         setState(() {
           _entries = List.from(updated);
+          if (_currentTreeIndex >= _treeCount) {
+            _currentTreeIndex = _treeCount - 1;
+          }
         });
       }
     });
@@ -749,81 +778,107 @@ class _JournalScreenState extends State<JournalScreen> {
                   const SizedBox(height: 20),
 
                   // Save Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        if (entryController.text.trim().isEmpty) return;
+                  StatefulBuilder(
+                    builder: (btnCtx, setBtnState) {
+                      bool isSaving = false;
+                      return SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            final trimmed = entryController.text.trim();
+                            if (isSaving || trimmed.isEmpty) {
+                              return;
+                            }
+                            setBtnState(() => isSaving = true);
 
-                        final newEntry = JournalEntry(
-                          createdAt: selectedDate,
-                          dateStr: _formatJournalDate(selectedDate, isUrdu),
-                          content: entryController.text.trim(),
-                          leafAsset: selectedAsset,
-                          mood: selectedMood,
-                        );
+                            final newEntry = JournalEntry(
+                              createdAt: selectedDate,
+                              dateStr: _formatJournalDate(selectedDate, isUrdu),
+                              content: trimmed,
+                              leafAsset: selectedAsset,
+                              mood: selectedMood,
+                            );
 
-                        await JournalService.instance.saveEntry(newEntry);
-                        if (mounted) {
-                          setState(() {
-                            _entries = List.from(JournalService.instance.currentEntries);
-                          });
-                        }
+                            // Dismiss the popup sheet immediately
+                            final messenger = ScaffoldMessenger.of(this.context);
+                            Navigator.of(btnCtx).pop();
 
-                        if (context.mounted) {
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              width: 340,
-                              backgroundColor: const Color(0xFF2C3E2D),
-                              behavior: SnackBarBehavior.floating,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
+                            // Persist locally & sync to Firestore; tree updates immediately via stream/state
+                            JournalService.instance.saveEntry(newEntry).then((_) {
+                              if (mounted) {
+                                setState(() {
+                                  _entries = List.from(
+                                    JournalService.instance.currentEntries,
+                                  );
+                                });
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  if (mounted && _treePageController.hasClients) {
+                                    final placedTreeIndex =
+                                        ((_entries.length - 1) ~/ _leavesPerTree)
+                                            .clamp(0, _treeCount - 1);
+                                    _treePageController.animateToPage(
+                                      placedTreeIndex,
+                                      duration: const Duration(milliseconds: 350),
+                                      curve: Curves.easeOutCubic,
+                                    );
+                                  }
+                                });
+                              }
+                            });
+
+                            messenger.showSnackBar(
+                              SnackBar(
+                                width: 340,
+                                backgroundColor: const Color(0xFF2C3E2D),
+                                behavior: SnackBarBehavior.floating,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                content: Text(
+                                  isUrdu
+                                      ? "آپ کے یادوں کے درخت پر ایک نیا خوبصورت پتہ اگ آیا ہے! 🌿"
+                                      : "A new leaf has grown on your memory tree! 🌿",
+                                  style: isUrdu
+                                      ? GoogleFonts.notoNastaliqUrdu(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 11.5,
+                                          height: 1.3,
+                                        )
+                                      : GoogleFonts.plusJakartaSans(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                ),
                               ),
-                              content: Text(
-                                isUrdu
-                                    ? "آپ کے یادوں کے درخت پر ایک نیا خوبصورت پتہ اگ آیا ہے! 🌿"
-                                    : "A new leaf has grown on your memory tree! 🌿",
-                                style: isUrdu
-                                    ? GoogleFonts.notoNastaliqUrdu(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 11.5,
-                                        height: 1.3,
-                                      )
-                                    : GoogleFonts.plusJakartaSans(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF2C3E2D),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
                             ),
-                          );
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2C3E2D),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Text(
+                            isUrdu ? "یاد محفوظ کریں" : "Save Memory",
+                            style: isUrdu
+                                ? GoogleFonts.notoNastaliqUrdu(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    height: 1.3,
+                                  )
+                                : GoogleFonts.plusJakartaSans(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        isUrdu ? "یاد محفوظ کریں" : "Save Memory",
-                        style: isUrdu
-                            ? GoogleFonts.notoNastaliqUrdu(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                height: 1.3,
-                              )
-                            : GoogleFonts.plusJakartaSans(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -1034,98 +1089,187 @@ class _JournalScreenState extends State<JournalScreen> {
                               ),
                       ),
 
-                      // Tree and leaves container
+                      // Multi-Tree Swipeable Container (12 leaves per tree; sliding right reveals an empty tree when filled)
                       Expanded(
-                        child: Center(
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(vertical: 16),
-                            width: 360,
-                            height: 490,
-                            child: LayoutBuilder(
-                              builder: (context, constraints) {
-                                final double containerWidth = constraints.maxWidth;
-                                final double containerHeight = constraints.maxHeight;
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: PageView.builder(
+                                controller: _treePageController,
+                                physics: const BouncingScrollPhysics(),
+                                itemCount: _treeCount,
+                                onPageChanged: (idx) {
+                                  setState(() => _currentTreeIndex = idx);
+                                },
+                                itemBuilder: (context, treeIndex) {
+                                  final start = treeIndex * _leavesPerTree;
+                                  final end = min(start + _leavesPerTree, _entries.length);
+                                  final treeEntries = start < _entries.length
+                                      ? _entries.sublist(start, end)
+                                      : const <JournalEntry>[];
 
-                                // The tree image dimensions are 465 x 653.
-                                const double imageWidth = 465.0;
-                                const double imageHeight = 653.0;
-                                const double imageRatio = imageWidth / imageHeight; // 0.712
+                                  return Center(
+                                    child: Container(
+                                      margin: const EdgeInsets.symmetric(vertical: 10),
+                                      width: 360,
+                                      height: 490,
+                                      child: LayoutBuilder(
+                                        builder: (context, constraints) {
+                                          final double containerWidth = constraints.maxWidth;
+                                          final double containerHeight = constraints.maxHeight;
 
-                                final double containerRatio = containerWidth / containerHeight;
+                                          // The tree image dimensions are 465 x 653.
+                                          const double imageWidth = 465.0;
+                                          const double imageHeight = 653.0;
+                                          const double imageRatio = imageWidth / imageHeight;
 
-                                double actualTreeWidth;
-                                double actualTreeHeight;
-                                double treeLeftOffset;
-                                double treeTopOffset;
+                                          final double containerRatio =
+                                              containerWidth / containerHeight;
 
-                                if (imageRatio > containerRatio) {
-                                  // Width-limited scaling
-                                  actualTreeWidth = containerWidth;
-                                  actualTreeHeight = containerWidth / imageRatio;
-                                  treeLeftOffset = 0;
-                                  treeTopOffset = containerHeight - actualTreeHeight; // bottom aligned
-                                } else {
-                                  // Height-limited scaling
-                                  actualTreeHeight = containerHeight;
-                                  actualTreeWidth = containerHeight * imageRatio;
-                                  treeLeftOffset = (containerWidth - actualTreeWidth) / 2;
-                                  treeTopOffset = 0;
-                                }
+                                          double actualTreeWidth;
+                                          double actualTreeHeight;
+                                          double treeLeftOffset;
+                                          double treeTopOffset;
 
-                                return Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    // The bare tree artwork
-                                    Positioned.fill(
-                                      child: Image.asset(
-                                        'assets/images/bare_tree.png',
-                                        fit: BoxFit.contain,
-                                        alignment: Alignment.bottomCenter,
+                                          if (imageRatio > containerRatio) {
+                                            actualTreeWidth = containerWidth;
+                                            actualTreeHeight = containerWidth / imageRatio;
+                                            treeLeftOffset = 0;
+                                            treeTopOffset = containerHeight - actualTreeHeight;
+                                          } else {
+                                            actualTreeHeight = containerHeight;
+                                            actualTreeWidth = containerHeight * imageRatio;
+                                            treeLeftOffset =
+                                                (containerWidth - actualTreeWidth) / 2;
+                                            treeTopOffset = 0;
+                                          }
+
+                                          return Stack(
+                                            clipBehavior: Clip.none,
+                                            children: [
+                                              // The bare tree artwork
+                                              Positioned.fill(
+                                                child: Image.asset(
+                                                  'assets/images/bare_tree.png',
+                                                  fit: BoxFit.contain,
+                                                  alignment: Alignment.bottomCenter,
+                                                ),
+                                              ),
+
+                                              // Leaves on branches for this tree (up to 12)
+                                              ...List.generate(treeEntries.length, (localIndex) {
+                                                final entry = treeEntries[localIndex];
+                                                final preset = _presetCoordinates[localIndex];
+
+                                                final double left =
+                                                    treeLeftOffset + preset.x * actualTreeWidth;
+                                                final double top =
+                                                    treeTopOffset + preset.y * actualTreeHeight;
+
+                                                return Positioned(
+                                                  left: left - 14,
+                                                  top: top - 14,
+                                                  child: GestureDetector(
+                                                    onTap: () => _openEntryDetails(entry, isUrdu),
+                                                    child: MouseRegion(
+                                                      cursor: SystemMouseCursors.click,
+                                                      child: AnimatedContainer(
+                                                        duration: const Duration(milliseconds: 200),
+                                                        width: 28,
+                                                        height: 28,
+                                                        decoration: const BoxDecoration(
+                                                          shape: BoxShape.circle,
+                                                        ),
+                                                        child: Hero(
+                                                          tag: 'journal_leaf_${treeIndex}_$localIndex',
+                                                          child: Image.asset(entry.leafAsset),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                );
+                                              }),
+                                            ],
+                                          );
+                                        },
                                       ),
                                     ),
-
-                                    // Leaves on branches
-                                    ...List.generate(_entries.length, (index) {
-                                      final entry = _entries[index];
-                                      final coordIndex = index % _presetCoordinates.length;
-                                      final preset = _presetCoordinates[coordIndex];
-
-                                      // Calculate coordinates on the actual scaled image box
-                                      final double left = treeLeftOffset + preset.x * actualTreeWidth;
-                                      final double top = treeTopOffset + preset.y * actualTreeHeight;
-
-                                      // Apply a slight jitter for items above 12 so they look like distinct clusters of leaves
-                                      final double jitterX = index >= 12 ? (sin(index) * 10) : 0.0;
-                                      final double jitterY = index >= 12 ? (cos(index) * 10) : 0.0;
-
-                                      return Positioned(
-                                        left: left + jitterX - 14, // offset half size (leaf size is 28)
-                                        top: top + jitterY - 14,
-                                        child: GestureDetector(
-                                          onTap: () => _openEntryDetails(entry, isUrdu),
-                                          child: MouseRegion(
-                                            cursor: SystemMouseCursors.click,
-                                            child: AnimatedContainer(
-                                              duration: const Duration(milliseconds: 200),
-                                              width: 28,
-                                              height: 28,
-                                              decoration: const BoxDecoration(
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: Hero(
-                                                tag: 'journal_leaf_$index',
-                                                child: Image.asset(entry.leafAsset),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    }),
-                                  ],
-                                );
-                              },
+                                  );
+                                },
+                              ),
                             ),
-                          ),
+                            if (_treeCount > 1)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    IconButton(
+                                      icon: Icon(
+                                        Icons.chevron_left_rounded,
+                                        color: _currentTreeIndex > 0
+                                            ? const Color(0xFF3E5943)
+                                            : const Color(0xFF9EACA1),
+                                      ),
+                                      onPressed: _currentTreeIndex > 0
+                                          ? () {
+                                              _treePageController.previousPage(
+                                                duration: const Duration(milliseconds: 300),
+                                                curve: Curves.easeOutCubic,
+                                              );
+                                            }
+                                          : null,
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFAF6EE).withValues(alpha: 0.9),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: const Color(0xFF829474).withValues(alpha: 0.35),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        isUrdu
+                                            ? "درخت ${_currentTreeIndex + 1} از $_treeCount"
+                                            : "Tree ${_currentTreeIndex + 1} of $_treeCount",
+                                        style: isUrdu
+                                            ? GoogleFonts.notoNastaliqUrdu(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: const Color(0xFF233B27),
+                                                height: 1.3,
+                                              )
+                                            : GoogleFonts.plusJakartaSans(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: const Color(0xFF233B27),
+                                              ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: Icon(
+                                        Icons.chevron_right_rounded,
+                                        color: _currentTreeIndex < _treeCount - 1
+                                            ? const Color(0xFF3E5943)
+                                            : const Color(0xFF9EACA1),
+                                      ),
+                                      onPressed: _currentTreeIndex < _treeCount - 1
+                                          ? () {
+                                              _treePageController.nextPage(
+                                                duration: const Duration(milliseconds: 300),
+                                                curve: Curves.easeOutCubic,
+                                              );
+                                            }
+                                          : null,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ],

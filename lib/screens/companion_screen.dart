@@ -925,27 +925,27 @@ class _CompanionScreenState extends State<CompanionScreen> {
                 vertical: isUrduContent ? 12 : 15,
               ),
               decoration: BoxDecoration(
-                // Signature Pink & Green: Earthy botanical sage for user, crisp warm white for AI
+                // Translucent frosted sage for user, translucent frosted white for AI
                 color: isUser
-                    ? const Color(0xFF3E5943)
-                    : Colors.white.withValues(alpha: 0.95),
+                    ? const Color(0xFF3E5943).withValues(alpha: 0.78)
+                    : Colors.white.withValues(alpha: 0.62),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(22),
                   topRight: const Radius.circular(22),
                   bottomLeft: Radius.circular(isUser ? 22 : 6),
                   bottomRight: Radius.circular(isUser ? 6 : 22),
                 ),
-                border: isUser
-                    ? null
-                    : Border.all(
-                        color: const Color(0xFFE2E9E0).withValues(alpha: 0.8),
-                        width: 1,
-                      ),
+                border: Border.all(
+                  color: isUser
+                      ? Colors.white.withValues(alpha: 0.25)
+                      : Colors.white.withValues(alpha: 0.78),
+                  width: 1.1,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: isUser
-                        ? const Color(0xFF2D4B32).withValues(alpha: 0.25)
-                        : Colors.black.withValues(alpha: 0.05),
+                        ? const Color(0xFF2D4B32).withValues(alpha: 0.16)
+                        : Colors.black.withValues(alpha: 0.04),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -1090,16 +1090,20 @@ class _CompanionScreenState extends State<CompanionScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.92),
+            color: Colors.white.withValues(alpha: 0.62),
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(20),
               topRight: const Radius.circular(20),
               bottomLeft: Radius.circular(isUrdu ? 20 : 6),
               bottomRight: Radius.circular(isUrdu ? 6 : 20),
             ),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.78),
+              width: 1.1,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -1154,17 +1158,17 @@ class _CompanionScreenState extends State<CompanionScreen> {
         ),
         child: Container(
           height: 60,
-          padding: const EdgeInsets.only(left: 8, right: 8),
+          padding: const EdgeInsets.only(left: 20, right: 8),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.96),
+            color: Colors.white.withValues(alpha: 0.85),
             borderRadius: BorderRadius.circular(32),
             border: Border.all(
-              color: const Color(0xFFE2E9E0).withValues(alpha: 0.8),
-              width: 1,
+              color: Colors.white.withValues(alpha: 0.85),
+              width: 1.1,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 18,
                 offset: const Offset(0, 4),
               ),
@@ -1172,38 +1176,6 @@ class _CompanionScreenState extends State<CompanionScreen> {
           ),
           child: Row(
             children: [
-              // Microphone Audio Input Button on the left
-              GestureDetector(
-                key: const ValueKey('chat_mic_button'),
-                onTap: () => _toggleAudioRecording(isUrdu),
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: _isRecording
-                        ? const Color(0xFFC84B59).withValues(alpha: 0.18)
-                        : Colors.transparent,
-                    shape: BoxShape.circle,
-                    border: _isRecording
-                        ? Border.all(color: const Color(0xFFC84B59), width: 1.5)
-                        : null,
-                  ),
-                  child: Center(
-                    child: Icon(
-                      _isRecording ? Icons.mic_rounded : Icons.mic_none_rounded,
-                      color: _isRecording
-                          ? const Color(0xFFC84B59)
-                          : const Color(0xFF758277),
-                      size: 24,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 6),
-
               // Text Field
               Expanded(
                 child: TextField(
@@ -1227,24 +1199,20 @@ class _CompanionScreenState extends State<CompanionScreen> {
                           color: const Color(0xFF2C302E),
                         ),
                   decoration: InputDecoration(
-                    hintText: _isRecording
-                        ? (isUrdu ? "آواز سنی جا رہی ہے..." : "Listening to voice input...")
-                        : (isUrdu ? "اپنے دل کی بات یہاں لکھیں..." : "Write something..."),
+                    hintText: isUrdu
+                        ? "اپنے دل کی بات یہاں لکھیں..."
+                        : "Write something...",
                     hintStyle: isUrdu
                         ? GoogleFonts.notoNastaliqUrdu(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: _isRecording
-                                ? const Color(0xFF3E5943)
-                                : const Color(0xFF9EABA1),
+                            color: const Color(0xFF9EABA1),
                             height: 1.4,
                           )
                         : GoogleFonts.plusJakartaSans(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w500,
-                            color: _isRecording
-                                ? const Color(0xFF3E5943)
-                                : const Color(0xFF9EABA1),
+                            color: const Color(0xFF9EABA1),
                           ),
                     border: InputBorder.none,
                     isDense: true,

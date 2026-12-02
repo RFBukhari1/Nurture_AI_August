@@ -6,6 +6,7 @@ import '../models/mood_entry.dart';
 import '../repositories/activity_repository.dart';
 import '../repositories/epds_repository.dart';
 import '../repositories/initial_questionnaire_repository.dart';
+import 'explainable_wellness_service.dart';
 import 'initial_questionnaire_mapping_service.dart';
 import 'mood_service.dart';
 
@@ -130,7 +131,7 @@ class ActivityRecommendationService {
 
   /// Recent completion window during which an activity is deprioritized from "For You"
   /// to prevent immediate repetitive recommendations.
-  Duration recentRepetitionCooldown = const Duration(hours: 2);
+  Duration recentRepetitionCooldown = const Duration(hours: 24);
 
   ActivityRecommendationService({
     ActivityRepository? activityRepository,
@@ -189,6 +190,20 @@ class ActivityRecommendationService {
         await _questionnaireRepository.getLatestResult(userId: effectiveUserId);
     final latestEpds =
         await _epdsRepository.getLatestAssessment(userId: effectiveUserId);
+    final epdsHistory = await _epdsRepository.getAssessmentHistory(
+      userId: effectiveUserId,
+    );
+
+    // 1b. Evaluate user's multi-modal state with the trained 8->16->8->1 Postpartum Neural Network
+    ExplainableWellnessReport? xaiReport;
+    try {
+      xaiReport = await ExplainableWellnessService.instance.evaluate(
+        epdsHistory: epdsHistory.isNotEmpty
+            ? epdsHistory
+            : (latestEpds != null ? [latestEpds] : const []),
+        questionnaire: latestQuestionnaire,
+      );
+    } catch (_) {}
     final latestMoodEntry = (moodEntry != null ||
             (currentMood != null &&
                 energyLevel != null &&
@@ -225,11 +240,12 @@ class ActivityRecommendationService {
       }
     }
 
-    // 4. Safety Check (Evaluated strictly against latest assessment snapshots)
+    // 4. Safety Check (Evaluated strictly against latest assessment snapshots & XAI crisis guardrail)
     final hasQuestionnaireSafety =
         latestQuestionnaire?.safetyState.hasSafetyConcern ?? false;
     final hasEpdsSafety = (latestEpds?.item10Score ?? 0) > 0;
-    final hasActiveSafetyConcern = hasQuestionnaireSafety || hasEpdsSafety;
+    final hasActiveSafetyConcern =
+        hasQuestionnaireSafety || hasEpdsSafety || (xaiReport?.isCrisisOverride ?? false);
 
     // Determine presentation tone (Q30)
     final tonePref =
@@ -270,12 +286,13 @@ class ActivityRecommendationService {
       );
     }
 
-    // 5. If no questionnaire, EPDS, mood, energy, or time is available: fallback starter activities
+    // 5. If no questionnaire, EPDS, mood, energy, time, or neural signal is available: starter activities
     if (latestQuestionnaire == null &&
         latestEpds == null &&
         effectiveMood == null &&
         effectiveEnergy == null &&
-        effectiveTime == null) {
+        effectiveTime == null &&
+        (xaiReport == null || xaiReport.activeModalities == 0)) {
       final defaultList = [
         allActivities.firstWhere((a) => a.id == 'one_small_thing', orElse: () => allActivities[0]),
         allActivities.firstWhere((a) => a.id == 'sixty_second_reset', orElse: () => allActivities[1]),
@@ -391,6 +408,42 @@ class ActivityRecommendationService {
         epdsResponses[2] >= 2; // Item 3
 
     // 9. Personalization Ranking & Explainable Reason Calculation
+    final topFocusDomains = domainMap.entries
+        .where((e) => e.value >= 0.25)
+        .toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final top3DomainKeys = topFocusDomains.take(3).map((e) => e.key).toList();
+    final bool lowPhysicalNeed = latestQuestionnaire != null &&
+        (domainMap['physical'] ?? 0.0) <= 0.05 &&
+        !hasPhysicalDiscomfort;
+
+    ActivityCategory? categoryForDomain(String dom) {
+      switch (dom) {
+        case 'overwhelm':
+          return ActivityCategory.overwhelm;
+        case 'mood':
+          return ActivityCategory.mood;
+        case 'maternal':
+          return ActivityCategory.maternalConfidence;
+        case 'anxiety':
+          return ActivityCategory.anxiety;
+        case 'sleep':
+          return ActivityCategory.sleep;
+        case 'social':
+          return ActivityCategory.socialSupport;
+        case 'bonding':
+          return ActivityCategory.bonding;
+        case 'cognitive':
+          return ActivityCategory.thoughts;
+        case 'relationship':
+          return ActivityCategory.relationships;
+        case 'physical':
+          return ActivityCategory.physicalWellbeing;
+        default:
+          return null;
+      }
+    }
+
     final scoredList = <RecommendedActivity>[];
 
     for (final activity in suitableActivities) {
@@ -398,10 +451,31 @@ class ActivityRecommendationService {
       final matchedReasonsEn = <String>[];
       final matchedReasonsUr = <String>[];
 
-      // A. Domain Match (from Initial Questionnaire)
+      // Deprioritize Physical Wellbeing activities when Physical Recovery signal is 0%
+      if (lowPhysicalNeed && activity.category == ActivityCategory.physicalWellbeing) {
+        score -= 12.0;
+      }
+
+      // A. Domain Match (strongly weighted toward user's Top 3 Focus Domains)
+      for (int dIdx = 0; dIdx < top3DomainKeys.length; dIdx++) {
+        final dom = top3DomainKeys[dIdx];
+        final signal = domainMap[dom] ?? 0.0;
+        final expectedCat = categoryForDomain(dom);
+        final matchesCategory = expectedCat != null && activity.category == expectedCat;
+        final matchesDomain = activity.domains.contains(dom);
+        if (matchesCategory || matchesDomain) {
+          final rankBoost = (3 - dIdx) * 2.5; // #1: +7.5, #2: +5.0, #3: +2.5
+          score += rankBoost + (signal * 4.5) + (matchesCategory ? 3.5 : 0.0);
+          if (matchedReasonsEn.isEmpty) {
+            matchedReasonsEn.add(_domainReasonEn(dom));
+            matchedReasonsUr.add(_domainReasonUr(dom));
+          }
+        }
+      }
+
       for (final dom in activity.domains) {
         final signal = domainMap[dom] ?? 0.0;
-        if (signal > 0.15) {
+        if (signal > 0.15 && !top3DomainKeys.contains(dom)) {
           score += signal * domainMatchWeight;
           if (signal > 0.45 && matchedReasonsEn.isEmpty) {
             matchedReasonsEn.add(_domainReasonEn(dom));
@@ -624,14 +698,88 @@ class ActivityRecommendationService {
         }
       }
 
+      // G2. Trained Neural Model (PostpartumNeuralModel 8->16->8->1) Counterfactual Attribution Boost
+      // Uses live multi-modal risk drivers (EPDS + Journal/Chat NLP + Baby/Sleep strain + Support deficit)
+      if (xaiReport != null && xaiReport.activeModalities > 0) {
+        final sortedDrivers = List<FactorAttribution>.from(xaiReport.attributions)
+          ..sort((a, b) => b.deltaRisk.compareTo(a.deltaRisk));
+
+        for (final driver in sortedDrivers.take(3)) {
+          if (driver.deltaRisk <= 0.02 && driver.featureValue < 0.45) continue;
+          final weight = 5.5 + (driver.deltaRisk.clamp(0.0, 0.5) * 12.0);
+
+          if (driver.key == 'sleep' &&
+              (activity.domains.contains('sleep') ||
+                  activity.category == ActivityCategory.sleep ||
+                  activity.copingPreferences.contains('rest'))) {
+            score += weight;
+            matchedReasonsEn.insert(
+              0,
+              'Picked by your Wellness AI to ease recent sleep & nighttime caregiving strain.',
+            );
+            matchedReasonsUr.insert(
+              0,
+              'حالیہ نیند کی کمی اور رات کی دیکھ بھال کے دباؤ کو کم کرنے کے لیے اے آئی کی تجویز۔',
+            );
+          } else if (driver.key == 'epds' &&
+              (activity.domains.contains('mood') ||
+                  activity.domains.contains('overwhelm') ||
+                  activity.category == ActivityCategory.overwhelm ||
+                  activity.category == ActivityCategory.mood)) {
+            score += weight;
+            matchedReasonsEn.insert(
+              0,
+              'Picked by your Wellness AI based on your recent emotional screening trend.',
+            );
+            matchedReasonsUr.insert(
+              0,
+              'آپ کی حالیہ جذباتی اسکریننگ کو دیکھتے ہوئے دل کے سکون کے لیے منتخب۔',
+            );
+          } else if (driver.key == 'journal' &&
+              (activity.domains.contains('mood') ||
+                  activity.domains.contains('anxiety') ||
+                  activity.category == ActivityCategory.thoughts ||
+                  activity.evidenceFamily == 'self_compassion' ||
+                  activity.evidenceFamily == 'breathing')) {
+            score += weight;
+            matchedReasonsEn.insert(
+              0,
+              'Matched by your Wellness AI to the feelings expressed in your recent reflections.',
+            );
+            matchedReasonsUr.insert(
+              0,
+              'آپ کی حالیہ تحریروں اور گفتگو کے جذباتی انداز کے مطابق منتخب۔',
+            );
+          } else if (driver.key == 'support' &&
+              (activity.domains.contains('social') ||
+                  activity.category == ActivityCategory.socialSupport ||
+                  activity.category == ActivityCategory.maternalConfidence)) {
+            score += weight;
+            matchedReasonsEn.insert(
+              0,
+              'Suggested by your Wellness AI to strengthen connection and ease solo caregiving load.',
+            );
+            matchedReasonsUr.insert(
+              0,
+              'تنہائی کم کرنے اور سہارا محسوس کرنے کے لیے اے آئی کی تجویز۔',
+            );
+          }
+        }
+      }
+
       // H. Previous Helpfulness Feedback Boost
       if (helpfulIds.contains(activity.id)) {
         score += previouslyHelpfulWeight;
       }
 
-      // I. Recent Repetition Cooldown (Deprioritize immediately repeated activities)
+      // I. Recent Repetition Cooldown & Multi-Day Variety Rotation
       if (recentlyCompletedIds.contains(activity.id)) {
-        score -= 15.0; // Pushes it down while allowing it to surface in Explore
+        score -= 22.0; // Strong 24h cooldown so completed activities rotate out
+      } else {
+        // Gentle deterministic daily rotation (+0.0 .. +2.4) among closely matched activities
+        final dayBucket = now.year * 1000 + now.month * 32 + now.day;
+        final rotationHash = ((dayBucket * 31 + activity.id.hashCode) & 0xFF) / 255.0;
+        score += rotationHash * 2.4;
       }
 
       // Compile final explainable reason
