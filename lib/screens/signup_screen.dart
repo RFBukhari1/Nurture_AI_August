@@ -126,6 +126,25 @@ class _SignUpScreenState extends State<SignUpScreen> {
     );
   }
 
+  String? _validatePassword(String password) {
+    if (password.length < 8) {
+      return "Password must be at least 8 characters long";
+    }
+    if (!RegExp(r'[a-z]').hasMatch(password)) {
+      return "Password must include at least one lowercase letter";
+    }
+    if (!RegExp(r'[A-Z]').hasMatch(password)) {
+      return "Password must include at least one uppercase letter";
+    }
+    if (!RegExp(r'[0-9]').hasMatch(password)) {
+      return "Password must include at least one number";
+    }
+    if (!RegExp(r'[^a-zA-Z0-9\s]').hasMatch(password)) {
+      return "Password must include at least one special character";
+    }
+    return null;
+  }
+
   Future<void> _handleCredentialSignUp(String name) async {
     final identifier = _isPhoneSelected
         ? _phoneController.text.trim()
@@ -147,8 +166,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
 
-    if (password.length < 6) {
-      _showErrorSnackBar("Password must be at least 6 characters long");
+    final passwordError = _validatePassword(password);
+    if (passwordError != null) {
+      _showErrorSnackBar(passwordError);
       return;
     }
 
@@ -902,8 +922,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                   Expanded(
                                     child: Text(
                                       isUrdu
-                                          ? "حفاظت کے لیے کم از کم 6 حروف لکھیں"
-                                          : "use at least 6 characters for security",
+                                          ? "کم از کم 8 حروف، بڑا اور چھوٹا حرف، عدد اور خاص علامت شامل کریں"
+                                          : "use at least 8 characters with uppercase, lowercase, number & special character",
                                       style: isUrdu
                                           ? GoogleFonts.notoNastaliqUrdu(
                                               fontSize: 11,
