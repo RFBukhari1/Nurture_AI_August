@@ -144,6 +144,8 @@ class DataErasureService {
               where: '${DatabaseHelper.colGrowthUserId} = ?', whereArgs: [uid]);
           await txn.delete(DatabaseHelper.tableBabyFeedingSessions,
               where: '${DatabaseHelper.colFeedUserId} = ?', whereArgs: [uid]);
+          await txn.delete(DatabaseHelper.tableActivityCompletions,
+              where: '${DatabaseHelper.colActCompUserId} = ?', whereArgs: [uid]);
         });
       } else {
         await _dbHelper.wipeAllData();
@@ -172,6 +174,12 @@ class DataErasureService {
       await JournalService.instance.clearAllEntries();
     } catch (e) {
       debugPrint('[DataErasureService] Journal wipe error: $e');
+    }
+    if (uid != null && uid.isNotEmpty) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('nurture_activity_completions_$uid');
+      } catch (_) {}
     }
 
     // 4. Wipe custom profile photo for current user

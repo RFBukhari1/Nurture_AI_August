@@ -1,3 +1,8 @@
+import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import '../data/activity_catalogue.dart';
 import '../models/activity.dart';
@@ -36,12 +41,119 @@ abstract class ActivityRepository {
   });
 }
 
-/// Production SQLite & in-memory catalogue implementation of [ActivityRepository]
+/// Production SQLite, SharedPreferences & Firestore-synced implementation of [ActivityRepository]
 class LocalActivityRepository implements ActivityRepository {
   final DatabaseHelper _dbHelper;
+  final Set<String> _hydratedUids = <String>{};
 
   LocalActivityRepository({DatabaseHelper? dbHelper})
       : _dbHelper = dbHelper ?? DatabaseHelper.instance;
+
+  bool get _isFirebaseReady {
+    try {
+      return Firebase.apps.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  String? _resolveUserId(String? userId) {
+    if (userId != null && userId.isNotEmpty) return userId;
+    if (_isFirebaseReady) {
+      try {
+        return FirebaseAuth.instance.currentUser?.uid;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  String _prefsKey(String uid) => 'nurture_activity_completions_$uid';
+
+  Future<void> _saveToPrefs(String uid, ActivityCompletion completion) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _prefsKey(uid);
+      final raw = prefs.getString(key);
+      final List<dynamic> list = raw != null && raw.isNotEmpty
+          ? jsonDecode(raw) as List<dynamic>
+          : <dynamic>[];
+      list.removeWhere(
+        (item) =>
+            item is Map && item['completion_id'] == completion.completionId,
+      );
+      list.insert(0, completion.toMap());
+      await prefs.setString(key, jsonEncode(list));
+    } catch (_) {}
+  }
+
+  Future<void> _hydrateIfNeeded(String? effectiveUid) async {
+    if (effectiveUid == null || effectiveUid.isEmpty) return;
+    if (_hydratedUids.contains(effectiveUid)) return;
+    _hydratedUids.add(effectiveUid);
+
+    try {
+      final db = await _dbHelper.database;
+      final existing = await db.query(
+        DatabaseHelper.tableActivityCompletions,
+        columns: [DatabaseHelper.colCompletionId],
+        where: '${DatabaseHelper.colActCompUserId} = ?',
+        whereArgs: [effectiveUid],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) return;
+
+      final List<ActivityCompletion> restored = [];
+
+      // 1. Restore from UID-scoped SharedPreferences
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getString(_prefsKey(effectiveUid));
+        if (raw != null && raw.isNotEmpty) {
+          final decoded = jsonDecode(raw) as List<dynamic>;
+          for (final item in decoded) {
+            if (item is Map) {
+              restored.add(
+                ActivityCompletion.fromMap(Map<String, dynamic>.from(item)),
+              );
+            }
+          }
+        }
+      } catch (_) {}
+
+      // 2. Restore/merge from Firestore users/{uid}/activity_completions
+      if (_isFirebaseReady) {
+        try {
+          final snap = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(effectiveUid)
+              .collection('activity_completions')
+              .orderBy('completed_at', descending: true)
+              .limit(100)
+              .get();
+          for (final doc in snap.docs) {
+            final data = doc.data();
+            data['user_id'] ??= effectiveUid;
+            final comp = ActivityCompletion.fromMap(data);
+            if (!restored.any((c) => c.completionId == comp.completionId)) {
+              restored.add(comp);
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (restored.isNotEmpty) {
+        final batch = db.batch();
+        for (final comp in restored) {
+          batch.insert(
+            DatabaseHelper.tableActivityCompletions,
+            comp.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+        }
+        await batch.commit(noResult: true);
+      }
+    } catch (_) {}
+  }
 
   @override
   Future<List<Activity>> getAllActivities() async {
@@ -60,12 +172,44 @@ class LocalActivityRepository implements ActivityRepository {
 
   @override
   Future<void> recordCompletion(ActivityCompletion completion) async {
+    final effectiveUid = _resolveUserId(completion.userId);
+    final scopedCompletion =
+        (completion.userId == null || completion.userId!.isEmpty) &&
+                effectiveUid != null
+            ? ActivityCompletion(
+                completionId: completion.completionId,
+                activityId: completion.activityId,
+                userId: effectiveUid,
+                startedAt: completion.startedAt,
+                completedAt: completion.completedAt,
+                durationSeconds: completion.durationSeconds,
+                feedback: completion.feedback,
+                createdAt: completion.createdAt,
+              )
+            : completion;
+
     final db = await _dbHelper.database;
     await db.insert(
       DatabaseHelper.tableActivityCompletions,
-      completion.toMap(),
+      scopedCompletion.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+
+    if (effectiveUid != null && effectiveUid.isNotEmpty) {
+      await _saveToPrefs(effectiveUid, scopedCompletion);
+      if (_isFirebaseReady) {
+        try {
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(effectiveUid)
+              .collection('activity_completions')
+              .doc(scopedCompletion.completionId)
+              .set(scopedCompletion.toMap());
+        } catch (_) {
+          // Offline / Firestore unavailable: local SQLite & SharedPreferences still persist.
+        }
+      }
+    }
   }
 
   @override
@@ -73,14 +217,17 @@ class LocalActivityRepository implements ActivityRepository {
     String? userId,
     int limit = 50,
   }) async {
+    final effectiveUid = _resolveUserId(userId);
+    await _hydrateIfNeeded(effectiveUid);
+
     final db = await _dbHelper.database;
     final List<Map<String, dynamic>> maps;
 
-    if (userId != null && userId.isNotEmpty) {
+    if (effectiveUid != null && effectiveUid.isNotEmpty) {
       maps = await db.query(
         DatabaseHelper.tableActivityCompletions,
         where: '${DatabaseHelper.colActCompUserId} = ?',
-        whereArgs: [userId],
+        whereArgs: [effectiveUid],
         orderBy: '${DatabaseHelper.colActCompCompletedAt} DESC',
         limit: limit,
       );
@@ -97,15 +244,18 @@ class LocalActivityRepository implements ActivityRepository {
 
   @override
   Future<Set<String>> getCompletedActivityIds({String? userId}) async {
+    final effectiveUid = _resolveUserId(userId);
+    await _hydrateIfNeeded(effectiveUid);
+
     final db = await _dbHelper.database;
     final List<Map<String, dynamic>> maps;
 
-    if (userId != null && userId.isNotEmpty) {
+    if (effectiveUid != null && effectiveUid.isNotEmpty) {
       maps = await db.query(
         DatabaseHelper.tableActivityCompletions,
         columns: [DatabaseHelper.colActCompActivityId],
         where: '${DatabaseHelper.colActCompUserId} = ?',
-        whereArgs: [userId],
+        whereArgs: [effectiveUid],
         distinct: true,
       );
     } else {
@@ -121,15 +271,18 @@ class LocalActivityRepository implements ActivityRepository {
 
   @override
   Future<Set<String>> getHelpfulActivityIds({String? userId}) async {
+    final effectiveUid = _resolveUserId(userId);
+    await _hydrateIfNeeded(effectiveUid);
+
     final db = await _dbHelper.database;
     final List<Map<String, dynamic>> maps;
 
-    if (userId != null && userId.isNotEmpty) {
+    if (effectiveUid != null && effectiveUid.isNotEmpty) {
       maps = await db.query(
         DatabaseHelper.tableActivityCompletions,
         columns: [DatabaseHelper.colActCompActivityId],
         where: '${DatabaseHelper.colActCompUserId} = ? AND (${DatabaseHelper.colFeedback} = ? OR ${DatabaseHelper.colFeedback} = ?)',
-        whereArgs: [userId, 'yes', 'a_little'],
+        whereArgs: [effectiveUid, 'yes', 'a_little'],
         distinct: true,
       );
     } else {
@@ -150,14 +303,17 @@ class LocalActivityRepository implements ActivityRepository {
     String activityId, {
     String? userId,
   }) async {
+    final effectiveUid = _resolveUserId(userId);
+    await _hydrateIfNeeded(effectiveUid);
+
     final db = await _dbHelper.database;
     final List<Map<String, dynamic>> maps;
 
-    if (userId != null && userId.isNotEmpty) {
+    if (effectiveUid != null && effectiveUid.isNotEmpty) {
       maps = await db.query(
         DatabaseHelper.tableActivityCompletions,
         where: '${DatabaseHelper.colActCompActivityId} = ? AND ${DatabaseHelper.colActCompUserId} = ?',
-        whereArgs: [activityId, userId],
+        whereArgs: [activityId, effectiveUid],
         orderBy: '${DatabaseHelper.colActCompCompletedAt} DESC',
         limit: 1,
       );
