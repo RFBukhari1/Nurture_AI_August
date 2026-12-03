@@ -543,7 +543,64 @@ class _ProgressDashboardScreenState extends State<ProgressDashboardScreen> {
                             ),
                           ),
 
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 10),
+
+                          // Direct "View Initial Questionnaire" Button
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                Navigator.of(context)
+                                    .push(
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const InitialQuestionnaireScreen(),
+                                      ),
+                                    )
+                                    .then((_) => _loadDashboardData());
+                              },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: forestGreen,
+                                backgroundColor:
+                                    Colors.white.withValues(alpha: 0.48),
+                                side: BorderSide(
+                                  color: matchaGreen.withValues(alpha: 0.42),
+                                  width: 1.1,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.quiz_outlined,
+                                size: 17,
+                                color: forestGreen,
+                              ),
+                              label: Text(
+                                isUrdu
+                                    ? "ابتدائی سوالنامہ دیکھیں"
+                                    : "View Initial Questionnaire",
+                                style: isUrdu
+                                    ? GoogleFonts.notoNastaliqUrdu(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: forestGreen,
+                                        height: 1.4,
+                                      )
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: forestGreen,
+                                      ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 12),
 
                           // Active View Container
                           Expanded(
