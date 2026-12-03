@@ -8,6 +8,7 @@ import '../widgets/language_toggle_pill.dart';
 import 'home_dashboard_screen.dart';
 import 'initial_questionnaire_screen.dart';
 import 'login_screen.dart';
+import 'otp_verification_screen.dart';
 
 /// Screen: Create Your Account / Sign Up Screen
 class SignUpScreen extends StatefulWidget {
@@ -188,8 +189,27 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
     try {
       if (_isPhoneSelected) {
+        final otpBundle = await AuthService.instance.sendNativeSmsOtp(identifier);
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+
+        final verified = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => OtpVerificationScreen(
+              phoneNumber: otpBundle.normalizedPhone,
+              expectedOtp: otpBundle.code,
+              smsDispatched: otpBundle.smsResult.sent,
+              smsFallbackReason: otpBundle.smsResult.errorMessage,
+              isSignUp: true,
+              userName: name,
+            ),
+          ),
+        );
+        if (verified != true || !mounted) return;
+        setState(() => _isLoading = true);
+
         await AuthService.instance.registerWithPhoneAndPassword(
-          phoneNumber: identifier,
+          phoneNumber: otpBundle.normalizedPhone,
           password: password,
           name: name,
         );

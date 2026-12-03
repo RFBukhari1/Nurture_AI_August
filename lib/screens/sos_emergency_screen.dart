@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/app_language_service.dart';
+import '../services/native_sms_service.dart';
 import '../widgets/language_toggle_pill.dart';
 import 'home_dashboard_screen.dart';
 
@@ -263,32 +264,57 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
     );
   }
 
-  void _triggerPersonalContactAction(SosPersonalContact contact) {
-    Clipboard.setData(ClipboardData(text: contact.phoneNumber));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        width: 360,
-        backgroundColor: const Color(0xFF4A7250),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: Row(
-          children: [
-            const Icon(Icons.call_rounded, color: Colors.white, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                "Dialing ${contact.name} (${contact.phoneNumber})...",
-                style: GoogleFonts.plusJakartaSans(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+  Future<void> _triggerPersonalContactAction(SosPersonalContact contact) async {
+    final isUrdu = AppLanguageService.instance.isUrdu;
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await NativeSmsService.instance.sendSms(
+      phoneNumber: contact.phoneNumber,
+      message:
+          'NurtureAI SOS Alert: I need support right now. Please check on me or call me as soon as possible.',
     );
+
+    if (!mounted) return;
+
+    if (result.sent) {
+      messenger.showSnackBar(
+        SnackBar(
+          width: 360,
+          backgroundColor: const Color(0xFF4A7250),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          content: Text(
+            isUrdu
+                ? "${contact.name} کو سم کے ذریعے ایس او ایس پیغام بھیج دیا گیا 🌸"
+                : "Offline SOS SMS sent via SIM to ${contact.name} 🌸",
+            style: GoogleFonts.plusJakartaSans(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      );
+    } else {
+      Clipboard.setData(ClipboardData(text: contact.phoneNumber));
+      messenger.showSnackBar(
+        SnackBar(
+          width: 360,
+          backgroundColor: const Color(0xFF4A7250),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          content: Text(
+            result.isUnsupportedPlatform
+                ? "Copied ${contact.name} (${contact.phoneNumber}) — offline SIM SMS works on Android phone."
+                : "Could not send SIM SMS (${result.errorMessage ?? 'error'}). Copied ${contact.phoneNumber}.",
+            style: GoogleFonts.plusJakartaSans(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 12.5,
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   void _showSafetyNetModal() {
@@ -483,7 +509,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                           _triggerPersonalContactAction(contact);
                         },
                         child: Text(
-                          isUrdu ? "کال کریں" : "Call",
+                          isUrdu ? "ایس او ایس میسج" : "Send SOS SMS",
                           style: isUrdu
                               ? GoogleFonts.notoNastaliqUrdu(
                                   fontSize: 11,

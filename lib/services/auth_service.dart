@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/user_model.dart';
+import 'native_sms_service.dart';
 
 /// Centralized Firebase Authentication and Firestore User Profile Service for NurtureAI.
 ///
@@ -249,66 +251,134 @@ class AuthService {
     }
   }
 
-  /// Registers a new account using a phone number and password via Cloud Function.
+  /// Normalizes a phone number (e.g. `0300-1234567` or `+923001234567` -> `+923001234567`).
+  String normalizePhoneNumber(String rawPhone) {
+    var cleaned = rawPhone.replaceAll(RegExp(r'[\s\-\(\)]'), '').trim();
+    if (cleaned.startsWith('03') && cleaned.length == 11) {
+      cleaned = '+92${cleaned.substring(1)}';
+    } else if (cleaned.startsWith('92') && !cleaned.startsWith('+')) {
+      cleaned = '+$cleaned';
+    }
+    return cleaned;
+  }
+
+  /// Maps a normalized phone number to an internal Firebase Auth identifier
+  /// so phone+password accounts work directly via Firebase Auth without needing Cloud Functions.
+  String _phoneToAuthEmail(String rawPhone) {
+    final normalized = normalizePhoneNumber(rawPhone);
+    final digits = normalized.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length < 8) {
+      throw FirebaseAuthException(
+        code: 'invalid-phone-number',
+        message: 'Please enter a valid phone number with country code.',
+      );
+    }
+    return 'phone_$digits@phone.nurtureai.app';
+  }
+
+  /// Generates a 6-digit OTP and dispatches it via Android's offline cellular `SmsManager`.
+  Future<({String code, NativeSmsResult smsResult, String normalizedPhone})>
+      sendNativeSmsOtp(String phoneNumber) async {
+    final normalized = normalizePhoneNumber(phoneNumber);
+    final digits = normalized.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length < 8) {
+      throw FirebaseAuthException(
+        code: 'invalid-phone-number',
+        message: 'Please enter a valid phone number (e.g. +923001234567).',
+      );
+    }
+    final code = (100000 + Random.secure().nextInt(900000)).toString();
+    final smsResult = await NativeSmsService.instance.sendSms(
+      phoneNumber: normalized,
+      message: 'Your NurtureAI verification code is: $code',
+    );
+    return (code: code, smsResult: smsResult, normalizedPhone: normalized);
+  }
+
+  /// Registers a new account using a phone number and password directly via Firebase Auth
+  /// (no external Cloud Function required, avoiding network/CORS failures).
   Future<UserCredential> registerWithPhoneAndPassword({
     required String phoneNumber,
     required String password,
     required String name,
   }) async {
     try {
-      final response = await _callCloudFunction(
-        functionName: 'registerWithPhoneAndPassword',
-        body: {
-          'phoneNumber': phoneNumber.trim(),
-          'password': password,
-          'name': name.trim(),
-        },
+      final normalizedPhone = normalizePhoneNumber(phoneNumber);
+      final syntheticEmail = _phoneToAuthEmail(normalizedPhone);
+
+      final userCredential = await _auth.createUserWithEmailAndPassword(
+        email: syntheticEmail,
+        password: password.trim(),
       );
 
-      final customToken = response['customToken'] as String?;
-      if (customToken == null || customToken.isEmpty) {
-        throw FirebaseAuthException(
-          code: 'internal-error',
-          message:
-              'Registration succeeded but no authentication token was returned.',
+      final user = userCredential.user;
+      if (user != null) {
+        await user.updateDisplayName(name.trim());
+        await createUserProfile(
+          uid: user.uid,
+          name: name.trim(),
+          email: null,
+          phoneNumber: normalizedPhone,
+          authMethod: 'phone',
         );
       }
 
-      return await _auth.signInWithCustomToken(customToken);
-    } on FirebaseAuthException {
+      return userCredential;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'email-already-in-use') {
+        throw FirebaseAuthException(
+          code: 'already-exists',
+          message: 'An account already exists with this phone number. Please log in.',
+        );
+      }
       rethrow;
-    } on _CloudFunctionException catch (e) {
-      throw FirebaseAuthException(code: e.code, message: e.message);
     } catch (e) {
       debugPrint('[AuthService] registerWithPhoneAndPassword error: $e');
       rethrow;
     }
   }
 
-  /// Logs in using a phone number and password via Cloud Function.
+  /// Logs in using a phone number and password directly via Firebase Auth.
   Future<UserCredential> loginWithPhoneAndPassword({
     required String phoneNumber,
     required String password,
   }) async {
     try {
-      final response = await _callCloudFunction(
-        functionName: 'loginWithPhoneAndPassword',
-        body: {'phoneNumber': phoneNumber.trim(), 'password': password},
+      final normalizedPhone = normalizePhoneNumber(phoneNumber);
+      final syntheticEmail = _phoneToAuthEmail(normalizedPhone);
+
+      final userCredential = await _auth.signInWithEmailAndPassword(
+        email: syntheticEmail,
+        password: password.trim(),
       );
 
-      final customToken = response['customToken'] as String?;
-      if (customToken == null || customToken.isEmpty) {
-        throw FirebaseAuthException(
-          code: 'internal-error',
-          message: 'Login succeeded but no authentication token was returned.',
-        );
+      final user = userCredential.user;
+      if (user != null) {
+        final doc = await _usersCollection.doc(user.uid).get();
+        if (!doc.exists) {
+          await createUserProfile(
+            uid: user.uid,
+            name: user.displayName ?? 'Nurture Mom',
+            email: null,
+            phoneNumber: normalizedPhone,
+            authMethod: 'phone',
+          );
+        } else {
+          await _usersCollection.doc(user.uid).update({
+            'updatedAt': Timestamp.now(),
+          });
+        }
       }
 
-      return await _auth.signInWithCustomToken(customToken);
-    } on FirebaseAuthException {
+      return userCredential;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') {
+        throw FirebaseAuthException(
+          code: 'user-not-found',
+          message: 'No account found with this phone number. Please sign up first.',
+        );
+      }
       rethrow;
-    } on _CloudFunctionException catch (e) {
-      throw FirebaseAuthException(code: e.code, message: e.message);
     } catch (e) {
       debugPrint('[AuthService] loginWithPhoneAndPassword error: $e');
       rethrow;

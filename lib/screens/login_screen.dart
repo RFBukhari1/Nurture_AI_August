@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'home_dashboard_screen.dart';
+import 'otp_verification_screen.dart';
 import 'signup_screen.dart';
 import '../services/app_language_service.dart';
 import '../services/auth_service.dart';
@@ -85,8 +86,29 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
+      // 1. Send 6-digit OTP via Android offline SmsManager before completing login
+      final otpBundle = await AuthService.instance.sendNativeSmsOtp(phoneNumber);
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      final verified = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => OtpVerificationScreen(
+            phoneNumber: otpBundle.normalizedPhone,
+            expectedOtp: otpBundle.code,
+            smsDispatched: otpBundle.smsResult.sent,
+            smsFallbackReason: otpBundle.smsResult.errorMessage,
+            isSignUp: false,
+          ),
+        ),
+      );
+      if (verified != true || !mounted) return;
+
+      setState(() => _isLoading = true);
+
+      // 2. Complete Firebase Phone + Password Sign-In
       await AuthService.instance.loginWithPhoneAndPassword(
-        phoneNumber: phoneNumber,
+        phoneNumber: otpBundle.normalizedPhone,
         password: password,
       );
 
