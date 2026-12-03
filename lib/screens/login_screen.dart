@@ -1012,82 +1012,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
 
-                              const SizedBox(height: 20),
-
-                              // Divider
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Divider(
-                                      color: const Color(0xFF849467)
-                                          .withValues(alpha: 0.25),
-                                      thickness: 1,
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12.0),
-                                    child: Text(
-                                      isUrdu ? 'یا اس کے ساتھ لاگ اِن کریں' : 'or continue with',
-                                      style: isUrdu
-                                          ? GoogleFonts.notoNastaliqUrdu(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w500,
-                                              color: const Color(0xFF6B726E),
-                                              height: 1.6,
-                                            )
-                                          : GoogleFonts.plusJakartaSans(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
-                                              color: const Color(0xFF6B726E),
-                                            ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Divider(
-                                      color: const Color(0xFF849467)
-                                          .withValues(alpha: 0.25),
-                                      thickness: 1,
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 18),
-
-                              // Social Buttons (decorative)
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  _buildSocialButton(
-                                    child: Text(
-                                      'G',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 19,
-                                        fontWeight: FontWeight.bold,
-                                        color: const Color(0xFF4285F4),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  _buildSocialButton(
-                                    child: const Icon(
-                                      Icons.apple_rounded,
-                                      color: textColor,
-                                      size: 22,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  _buildSocialButton(
-                                    child: const Icon(
-                                      Icons.eco_outlined,
-                                      color: Color(0xFF536E52),
-                                      size: 20,
-                                    ),
-                                  ),
-                                ],
-                              ),
-
                               const SizedBox(height: 22),
 
                               // Sign Up Link
@@ -1144,22 +1068,6 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
       },
-    );
-  }
-
-  Widget _buildSocialButton({required Widget child}) {
-    return Container(
-      width: 52,
-      height: 46,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.40),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.85),
-          width: 1.0,
-        ),
-      ),
-      child: Center(child: child),
     );
   }
 }
