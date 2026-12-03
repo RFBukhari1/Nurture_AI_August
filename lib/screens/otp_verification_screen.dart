@@ -5,14 +5,15 @@ import '../services/app_language_service.dart';
 import '../services/auth_service.dart';
 import '../widgets/language_toggle_pill.dart';
 
-/// Phone OTP Verification Screen using Android's offline cellular `SmsManager`
-/// (with clean fallback notice when testing on Web or devices without a SIM).
+/// OTP Verification Screen supporting both offline SIM `SmsManager` (Phone)
+/// and Gmail Apps Script OTP (Email Sign-Up), with clean fallback notice.
 class OtpVerificationScreen extends StatefulWidget {
   final String phoneNumber;
   final String expectedOtp;
   final bool smsDispatched;
   final String? smsFallbackReason;
   final bool isSignUp;
+  final bool isEmail;
   final String? userName;
 
   const OtpVerificationScreen({
@@ -22,6 +23,7 @@ class OtpVerificationScreen extends StatefulWidget {
     required this.smsDispatched,
     this.smsFallbackReason,
     this.isSignUp = false,
+    this.isEmail = false,
     this.userName,
   });
 
@@ -58,7 +60,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       return;
     }
     if (entered != _activeOtp) {
-      setState(() => _errorText = 'Incorrect code. Please check your SMS and try again.');
+      setState(() => _errorText = widget.isEmail
+          ? 'Incorrect code. Please check your email and try again.'
+          : 'Incorrect code. Please check your SMS and try again.');
       return;
     }
     Navigator.of(context).pop(true);
@@ -71,6 +75,31 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       _errorText = null;
     });
     try {
+      if (widget.isEmail) {
+        final res = await AuthService.instance.sendEmailOtp(widget.phoneNumber);
+        if (!mounted) return;
+        setState(() {
+          _activeOtp = res.code;
+          _smsDispatched = res.sent;
+          _fallbackReason = res.fallbackReason;
+          _isResending = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            width: 340,
+            backgroundColor: const Color(0xFF2C3E2D),
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              res.sent
+                  ? 'Verification code resent to ${widget.phoneNumber}!'
+                  : 'New verification code generated.',
+              style: GoogleFonts.plusJakartaSans(color: Colors.white),
+            ),
+          ),
+        );
+        return;
+      }
+
       final res = await AuthService.instance.sendNativeSmsOtp(widget.phoneNumber);
       if (!mounted) return;
       setState(() {
@@ -139,15 +168,19 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         color: const Color(0xFF849467).withValues(alpha: 0.16),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.sms_rounded,
+                      child: Icon(
+                        widget.isEmail
+                            ? Icons.mark_email_read_outlined
+                            : Icons.sms_rounded,
                         size: 34,
-                        color: Color(0xFF2C3E2D),
+                        color: const Color(0xFF2C3E2D),
                       ),
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      isUrdu ? 'فون نمبر کی تصدیق' : 'Verify Your Phone',
+                      widget.isEmail
+                          ? (isUrdu ? 'ای میل کی تصدیق' : 'Verify Your Email')
+                          : (isUrdu ? 'فون نمبر کی تصدیق' : 'Verify Your Phone'),
                       style: isUrdu
                           ? GoogleFonts.notoNastaliqUrdu(
                               fontSize: 22,
@@ -162,13 +195,21 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _smsDispatched
-                          ? (isUrdu
-                              ? '${widget.phoneNumber} پر سم کے ذریعے 6 ہندسوں کا کوڈ بھیجا گیا ہے'
-                              : 'We sent a 6-digit SMS code via your SIM to ${widget.phoneNumber}')
-                          : (isUrdu
-                              ? '${widget.phoneNumber} کے لیے 6 ہندسوں کا تصدیقی کوڈ درج کریں'
-                              : 'Enter the 6-digit verification code for ${widget.phoneNumber}'),
+                      widget.isEmail
+                          ? (_smsDispatched
+                              ? (isUrdu
+                                  ? '${widget.phoneNumber} پر ${AuthService.senderGmailAddress} سے 6 ہندسوں کا کوڈ بھیجا گیا ہے'
+                                  : 'We sent a 6-digit code from ${AuthService.senderGmailAddress} to ${widget.phoneNumber}')
+                              : (isUrdu
+                                  ? '${widget.phoneNumber} کے لیے 6 ہندسوں کا تصدیقی کوڈ درج کریں'
+                                  : 'Enter the 6-digit verification code for ${widget.phoneNumber}'))
+                          : (_smsDispatched
+                              ? (isUrdu
+                                  ? '${widget.phoneNumber} پر سم کے ذریعے 6 ہندسوں کا کوڈ بھیجا گیا ہے'
+                                  : 'We sent a 6-digit SMS code via your SIM to ${widget.phoneNumber}')
+                              : (isUrdu
+                                  ? '${widget.phoneNumber} کے لیے 6 ہندسوں کا تصدیقی کوڈ درج کریں'
+                                  : 'Enter the 6-digit verification code for ${widget.phoneNumber}')),
                       textAlign: TextAlign.center,
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13.5,
@@ -271,7 +312,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       child: Text(
                         _isResending
                             ? 'Sending...'
-                            : (isUrdu ? 'کوڈ دوبارہ بھیجیں' : 'Resend Code via SMS'),
+                            : (widget.isEmail
+                                ? (isUrdu
+                                    ? 'ای میل پر کوڈ دوبارہ بھیجیں'
+                                    : 'Resend Code via Email')
+                                : (isUrdu
+                                    ? 'کوڈ دوبارہ بھیجیں'
+                                    : 'Resend Code via SMS')),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,

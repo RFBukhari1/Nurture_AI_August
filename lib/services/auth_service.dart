@@ -276,6 +276,14 @@ class AuthService {
     return 'phone_$digits@phone.nurtureai.app';
   }
 
+  /// Sender address and Google Apps Script Web App URL used to dispatch
+  /// Email Sign-Up OTP codes (works free on both Android & Web without CORS issues).
+  static const String senderGmailAddress = 'ssc.rooomah.201056@gmail.com';
+  static const String emailOtpWebhookUrl = String.fromEnvironment(
+    'EMAIL_OTP_WEBHOOK_URL',
+    defaultValue: 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL',
+  );
+
   /// Generates a 6-digit OTP and dispatches it via Android's offline cellular `SmsManager`.
   Future<({String code, NativeSmsResult smsResult, String normalizedPhone})>
       sendNativeSmsOtp(String phoneNumber) async {
@@ -293,6 +301,86 @@ class AuthService {
       message: 'Your NurtureAI verification code is: $code',
     );
     return (code: code, smsResult: smsResult, normalizedPhone: normalized);
+  }
+
+  /// Generates a 6-digit OTP and sends it to [email] from [senderGmailAddress]
+  /// via the configured Google Apps Script Web App endpoint.
+  Future<({String code, bool sent, String? fallbackReason, String normalizedEmail})>
+      sendEmailOtp(String email) async {
+    final cleanEmail = email.trim();
+    if (cleanEmail.isEmpty ||
+        !cleanEmail.contains('@') ||
+        !cleanEmail.contains('.')) {
+      throw FirebaseAuthException(
+        code: 'invalid-email',
+        message: 'Please enter a valid email address.',
+      );
+    }
+
+    final code = (100000 + Random.secure().nextInt(900000)).toString();
+    if (emailOtpWebhookUrl.isEmpty ||
+        emailOtpWebhookUrl == 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+      return (
+        code: code,
+        sent: false,
+        fallbackReason:
+            'Configure Google Apps Script webhook to send from $senderGmailAddress.',
+        normalizedEmail: cleanEmail,
+      );
+    }
+
+    try {
+      // Use text/plain so Flutter Web skips CORS preflight OPTIONS on Apps Script.
+      final response = await http
+          .post(
+            Uri.parse(emailOtpWebhookUrl),
+            headers: {'Content-Type': 'text/plain; charset=utf-8'},
+            body: jsonEncode({
+              'to': cleanEmail,
+              'otp': code,
+              'from': senderGmailAddress,
+              'appName': 'NurtureAI',
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+
+      if (response.statusCode >= 200 && response.statusCode < 400) {
+        try {
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map<String, dynamic> && decoded['ok'] == false) {
+            return (
+              code: code,
+              sent: false,
+              fallbackReason:
+                  decoded['error']?.toString() ?? 'Email dispatch failed.',
+              normalizedEmail: cleanEmail,
+            );
+          }
+        } catch (_) {
+          // Redirect or non-JSON 2xx/3xx from Apps Script still indicates delivery.
+        }
+        return (
+          code: code,
+          sent: true,
+          fallbackReason: null,
+          normalizedEmail: cleanEmail,
+        );
+      }
+
+      return (
+        code: code,
+        sent: false,
+        fallbackReason: 'Email service returned HTTP ${response.statusCode}.',
+        normalizedEmail: cleanEmail,
+      );
+    } catch (e) {
+      return (
+        code: code,
+        sent: false,
+        fallbackReason: 'Could not reach email service: $e',
+        normalizedEmail: cleanEmail,
+      );
+    }
   }
 
   /// Registers a new account using a phone number and password directly via Firebase Auth

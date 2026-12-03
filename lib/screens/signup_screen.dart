@@ -214,9 +214,30 @@ class _SignUpScreenState extends State<SignUpScreen> {
           name: name,
         );
       } else {
+        final emailOtpBundle =
+            await AuthService.instance.sendEmailOtp(identifier);
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+
+        final verified = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => OtpVerificationScreen(
+              phoneNumber: emailOtpBundle.normalizedEmail,
+              expectedOtp: emailOtpBundle.code,
+              smsDispatched: emailOtpBundle.sent,
+              smsFallbackReason: emailOtpBundle.fallbackReason,
+              isSignUp: true,
+              isEmail: true,
+              userName: name,
+            ),
+          ),
+        );
+        if (verified != true || !mounted) return;
+        setState(() => _isLoading = true);
+
         await AuthService.instance.signUpWithEmailAndPassword(
           name: name,
-          email: identifier,
+          email: emailOtpBundle.normalizedEmail,
           password: password,
         );
       }
