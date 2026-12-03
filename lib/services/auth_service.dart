@@ -278,7 +278,7 @@ class AuthService {
 
   /// Sender address and Google Apps Script Web App URL used to dispatch
   /// Email Sign-Up OTP codes (works free on both Android & Web without CORS issues).
-  static const String senderGmailAddress = 'ssc.rooomah.201056@gmail.com';
+  static const String senderGmailAddress = 'ssc.roomah.201056@gmail.com';
   static const String emailOtpWebhookUrl = String.fromEnvironment(
     'EMAIL_OTP_WEBHOOK_URL',
     defaultValue:
