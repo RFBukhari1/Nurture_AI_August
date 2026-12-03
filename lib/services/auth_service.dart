@@ -281,7 +281,8 @@ class AuthService {
   static const String senderGmailAddress = 'ssc.rooomah.201056@gmail.com';
   static const String emailOtpWebhookUrl = String.fromEnvironment(
     'EMAIL_OTP_WEBHOOK_URL',
-    defaultValue: 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL',
+    defaultValue:
+        'https://script.google.com/macros/s/AKfycbxtu6KD7BBQL_s9-QMqfMqRT2WTuVR-daJQ89lY0Vi1IT9wuKLc3IHMacgPFXxyMQlK/exec',
   );
 
   /// Generates a 6-digit OTP and dispatches it via Android's offline cellular `SmsManager`.
